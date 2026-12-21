@@ -101,7 +101,7 @@ def test_exchange_gold_bar_view_handles_database_error(monkeypatch, client, djan
     resp = client.post(reverse("trade:exchange_gold_bar"), {"quantity": "1"})
     assert resp.status_code == 302
     msgs = [m.message for m in get_messages(resp.wsgi_request)]
-    assert any("操作失败，请稍后重试" in m for m in msgs)
+    assert any("操作失败，请稍后再试" in m for m in msgs)
 
 
 @pytest.mark.django_db

@@ -44,7 +44,7 @@ from .templates import (
 
 logger = logging.getLogger(__name__)
 TROOP_RECRUITMENT_DEFAULT_MAX_QUANTITY = 10
-GUILD_ONLY_RECRUITMENT_ERROR = "该护院由帮会统一训练，请在帮会资产使用贡献兑换"
+GUILD_ONLY_RECRUITMENT_ERROR = "该护院由帮会统一训练，请在帮会仓库使用贡献度兑换"
 __all__ = [
     "calculate_recruitment_duration",
     "check_recruitment_requirements",
@@ -273,7 +273,10 @@ def check_recruitment_requirements(
         if required_tech_level >= tech_level_required:
             result["tech_satisfied"] = True
         else:
-            result["errors"].append(f"需要{_get_tech_name(required_tech_key)}{tech_level_required}级")
+            tech_prefix = "帮会科技" if guild_tech_key else "个人科技"
+            result["errors"].append(
+                f"需要{tech_prefix}「{_get_tech_name(required_tech_key)}」达到 {tech_level_required} 级"
+            )
     else:
         result["tech_satisfied"] = True
 
@@ -302,7 +305,9 @@ def check_recruitment_requirements(
             all_equipment_satisfied = False
             item = item_templates.get(item_key)
             if item:
-                result["errors"].append(f"{item.name}不足（需要{required}，拥有{have}）")
+                result["errors"].append(
+                    f"{item.name}不足（需非绑定 {required} 件，当前可用 {have} 件；绑定装备不可用于募兵）"
+                )
             else:
                 result["errors"].append("所需装备不足")
 
@@ -637,9 +642,21 @@ def quote_troop_recruitment(
     actual_duration = calculate_recruitment_duration(base_duration, manor) * quantity
     retainer_cost = safe_positive_int(recruit_config.get("retainer_cost"), 1) * quantity
 
+    from ...models import ItemTemplate
+
+    equipment_template_names = (
+        dict(ItemTemplate.objects.filter(key__in=[k for k, _ in equipment_costs]).values_list("key", "name"))
+        if equipment_costs
+        else {}
+    )
     for item_key, required in equipment_costs:
-        if safe_non_negative_int(equipment_stock.get(item_key, 0)) < required:
-            raise TroopRecruitmentError("所需装备不足", item_key=item_key)
+        avail = safe_non_negative_int(equipment_stock.get(item_key, 0))
+        if avail < required:
+            item_name = equipment_template_names.get(item_key, "所需装备")
+            raise TroopRecruitmentError(
+                f"{item_name}不足（需非绑定 {required} 件，当前可用 {avail} 件；绑定装备不可用于募兵）",
+                item_key=item_key,
+            )
     if safe_non_negative_int(manor.retainer_count) < retainer_cost:
         raise TroopRecruitmentError(f"家丁不足，需要{retainer_cost}")
 
@@ -698,8 +715,13 @@ def _consume_equipment_costs_for_recruitment(
 
     for item_key, required in equipment_costs.items():
         item = locked_items.get(item_key)
-        if not item or item.unbound_quantity < required:
-            raise TroopRecruitmentError("所需装备不足（绑定装备不可用于募兵）", item_key=item_key)
+        avail = item.unbound_quantity if item else 0
+        if not item or avail < required:
+            item_name = item.template.name if item else "所需装备"
+            raise TroopRecruitmentError(
+                f"{item_name}不足（需非绑定 {required} 件，当前可用 {avail} 件；绑定装备不可用于募兵）",
+                item_key=item_key,
+            )
         item.quantity -= required
         if item.quantity <= 0:
             delete_ids.append(item.id)

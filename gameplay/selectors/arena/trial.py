@@ -247,7 +247,7 @@ def get_arena_trial_page_context(
         {
             "rank": idx,
             "manor_name": row.manor.name,
-            "username": row.manor.user.username,
+            "display_name": row.manor.display_name,
             "highest_cleared_floor": int(row.highest_cleared_floor),
             "total_clear_rounds": int(row.total_clear_rounds),
             "is_me": row.manor_id == manor.pk,

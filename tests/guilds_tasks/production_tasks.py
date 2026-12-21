@@ -9,7 +9,7 @@ from tests.guilds_tasks.support import dispatch_immediately
 
 @pytest.mark.django_db
 def test_guild_tech_daily_production_runs_and_updates_last_production_at(monkeypatch, django_user_model):
-    from guilds.models import Guild, GuildTechnology
+    from guilds.models import Guild, GuildTechnology, GuildWarehouse
     from guilds.tasks import guild_tech_daily_production
 
     monkeypatch.setattr(
@@ -20,7 +20,8 @@ def test_guild_tech_daily_production_runs_and_updates_last_production_at(monkeyp
     monkeypatch.setattr("core.utils.celery.safe_apply_async", dispatch_immediately)
 
     founder = django_user_model.objects.create_user(username="g_founder", password="pass")
-    guild = Guild.objects.create(name="G1", founder=founder, is_active=True)
+    guild = Guild.objects.create(name="G1", founder=founder, is_active=True, silver=100_000_000)
+    GuildWarehouse.objects.create(guild=guild, item_key="grain", quantity=100_000_000)
 
     for key in ("forging_equipment_forge", "hero_skill_books", "sheep_grain_card"):
         GuildTechnology.objects.create(guild=guild, tech_key=key, level=2)

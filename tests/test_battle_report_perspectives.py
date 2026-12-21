@@ -241,16 +241,16 @@ def test_fist_heal_is_compact_and_preserves_viewer_visibility(viewer, side, heal
     )
     summary = document.select_one(".event-heal-summary")
     assert summary is not None
-    expected = "拳圣五气朝元恢复生命120"
+    expected = "拳圣五气朝元恢复+120生命"
     if heal_strength is not None:
-        expected += f"恢复人数{heal_strength}"
+        expected += f"，恢复人数{heal_strength}"
     assert _text(summary) == expected
     assert not summary.select(".event-unit-summary, .event-unit-name, .event-unit-skills")
     bars = summary.select(".battle-unit-state")
     assert len(bars) == (1 if viewer == side else 0)
     if bars:
         assert bars[0]["data-unit-state-side"] == viewer
-        assert summary.find_all(recursive=False)[-1] == bars[0]
+        assert summary.find_all(recursive=False)[1] == bars[0]
 
 
 @pytest.mark.parametrize("battle_type", ["raid", "arena"])
@@ -403,7 +403,8 @@ def test_public_arena_page_for_all_viewers_and_results(client, django_user_model
                 "right_name": manors["defender"].display_name,
             }
         if winner == "draw":
-            assert "不分胜负" in _text(doc.select_one(".battle-result"))
+            expected_draw = "本场结果：平局" if viewer == "spectator" else "本场平局"
+            assert expected_draw in _text(doc.select_one(".battle-result"))
             assert "战斗失败" not in _text(doc.select_one(".battle-settlement-card"))
         elif viewer == "spectator":
             assert f"{'进攻方' if winner == 'attacker' else '防守方'}胜利" in _text(doc.select_one(".battle-result"))

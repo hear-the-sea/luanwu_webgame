@@ -121,7 +121,8 @@ def donate_resource(member, resource_type, amount):
 
     # 验证捐赠数量
     if resource_type not in ITEM_DONATION_KEYS and amount < guild_constants.MIN_DONATION_AMOUNT:
-        raise GuildContributionError(f"单次捐赠最少{guild_constants.MIN_DONATION_AMOUNT}单位")
+        label = DONATION_RESOURCE_LABELS.get(resource_type, resource_type)
+        raise GuildContributionError(f"单次捐献最少 {guild_constants.MIN_DONATION_AMOUNT:,} {label}")
     if resource_type in ITEM_DONATION_KEYS and amount < 1:
         label = DONATION_RESOURCE_LABELS.get(resource_type, resource_type)
         raise GuildContributionError(f"{label}捐赠数量必须大于0")
@@ -129,7 +130,8 @@ def donate_resource(member, resource_type, amount):
     # 安全修复：添加单次捐赠上限，防止整数溢出和异常数据
     MAX_DONATION_AMOUNT = 100_000_000  # 1亿上限
     if amount > MAX_DONATION_AMOUNT:
-        raise GuildContributionError(f"单次捐赠最多{MAX_DONATION_AMOUNT:,}单位")
+        label = DONATION_RESOURCE_LABELS.get(resource_type, resource_type)
+        raise GuildContributionError(f"单次捐献最多 {MAX_DONATION_AMOUNT:,} {label}")
 
     contribution = calculate_resource_contribution(resource_type, amount)
 
@@ -167,7 +169,7 @@ def donate_resource(member, resource_type, amount):
             raise GuildContributionError("不支持该捐赠资源", resource_type=resource_type)
         if daily_limit is not None and daily_totals[resource_type] + amount > daily_limit:
             label = DONATION_RESOURCE_LABELS.get(resource_type, resource_type)
-            raise GuildContributionError(f"今日{label}捐赠已达上限（{daily_limit}）")
+            raise GuildContributionError(f"今日{label}捐献已达上限（{daily_limit:,}）")
         daily_totals[resource_type] += amount
 
         # 安全修复：检查贡献度累积上限，防止整数溢出
@@ -179,7 +181,7 @@ def donate_resource(member, resource_type, amount):
             try:
                 consume_available_gold_bars_locked(manor, amount, allow_bound=False)
             except ItemInsufficientError:
-                raise GuildContributionError("金条不足")
+                raise GuildContributionError("可用金条不足（绑定及拍卖冻结的金条不可捐献）")
             except ItemNotFoundError as exc:
                 raise GuildContributionError("金条物品不存在，请联系管理员") from exc
         elif resource_type == RED_RUBY_ITEM_KEY:
@@ -271,6 +273,7 @@ def donate_resource(member, resource_type, amount):
             related_user=member_locked.user,
             note=f"捐赠{amount}{DONATION_RESOURCE_LABELS.get(resource_type, resource_type)}，获得{contribution}贡献",
         )
+        return {"contribution_gained": contribution}
 
 
 def reset_weekly_contributions():

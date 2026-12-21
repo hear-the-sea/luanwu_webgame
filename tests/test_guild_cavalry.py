@@ -223,7 +223,7 @@ def test_technology_popup_training_and_warehouse_exchange_flow(cavalry_world, cl
     response = client.get(reverse("guilds:technology"))
     assert response.status_code == 200 and "训练人数" in response.content.decode()
     assert "data-cavalry-training-form" in response.content.decode()
-    assert "每名消耗帮会 2000 银两、8000 粮草" in response.content.decode()
+    assert "每名消耗帮会 2000 银两、8000 粮食" in response.content.decode()
     response = client.post(reverse("guilds:recruit_cavalry"), {"quantity": "2"})
     assert response.status_code == 302
     assert response.url == reverse("guilds:technology") + "?node=wolf_bloodthirsty_cavalry"
@@ -496,7 +496,9 @@ def test_mobility_migrations_match_yaml_without_changing_owned_troops(cavalry_wo
     template.refresh_from_db()
     owned.refresh_from_db()
     yaml_template = load_troop_templates_from_yaml()[CAVALRY_ITEM_KEY]
-    for field in ("base_attack", "base_defense", "base_hp", "speed_bonus", "description"):
+    for field in ("base_attack", "base_defense", "base_hp", "speed_bonus"):
         assert getattr(template, field) == yaml_template[field]
+    # 0036 历史迁移曾将“帮会仓库”改写为“帮会资产”，现行 YAML 已统一回“帮会仓库”
+    assert template.description.replace("帮会资产", "帮会仓库") == yaml_template["description"]
     assert template.priority == -1
     assert owned.count == 123 and owned.troop_template_id == template.pk

@@ -130,7 +130,7 @@ def test_exchange_item_still_rejects_other_free_unusable_items(guild_member_with
     )
     GuildWarehouse.objects.create(guild=guild, item_key=item_key, quantity=1, contribution_cost=0)
 
-    with pytest.raises(GuildWarehouseError, match="此物品不可在帮会资产中直接使用"):
+    with pytest.raises(GuildWarehouseError, match="此物品暂不可在帮会仓库中兑换"):
         exchange_item(member, item_key, 1)
 
 
@@ -344,7 +344,7 @@ def test_exchange_item_rejects_member_moved_to_another_guild(guild_member_with_w
     new_guild = Guild.objects.create(name="新帮会", founder=stale_member.user, is_active=True)
     GuildMember.objects.filter(pk=stale_member.pk).update(guild=new_guild, current_contribution=5_000)
 
-    with pytest.raises(GuildWarehouseError, match="您不在帮会中"):
+    with pytest.raises(GuildWarehouseError, match="你不在帮会中"):
         exchange_item(stale_member, "guild_wh_item", 1)
 
     old_guild.refresh_from_db()
@@ -419,7 +419,7 @@ def test_exchange_item_rejects_when_weekly_item_limit_is_exhausted(
         assert warehouse_config.get_weekly_personal_limit("guild_wh_item") == 2
         assert get_member_weekly_exchange_quantity(member, "guild_wh_item") == 2
 
-        with pytest.raises(GuildWarehouseError, match="本周该物品兑换次数已达上限（2件）"):
+        with pytest.raises(GuildWarehouseError, match="本周该物品兑换数量已达上限（2 件）"):
             exchange_item(member, "guild_wh_item", 1)
 
         member.refresh_from_db()

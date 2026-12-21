@@ -34,7 +34,7 @@ def _gather_warehouse_summary(defender: Manor) -> dict[str, Any]:
     equipment_count = sum(row["count"] for row in rarity_counts)
     rarity_labels = dict(GuestRarity.choices)
     highest_rarities = [
-        {"name": rarity_labels.get(row["template__rarity"], "未知品质"), "count": row["count"]}
+        {"name": rarity_labels.get(row["template__rarity"], "未知稀有度"), "count": row["count"]}
         for row in rarity_counts[:2]
     ]
     materials = items.filter(template__effect_type=ItemTemplate.EffectType.RESOURCE).exclude(

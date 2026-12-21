@@ -7,7 +7,7 @@ from typing import Any
 
 from common.utils.random_utils import weighted_random_choice
 from core.exceptions import ItemNotConfiguredError, ItemNotUsableError
-from gameplay.models import InventoryItem, ItemTemplate, JailPrisoner, Manor
+from gameplay.models import InventoryItem, ItemTemplate, Manor
 from gameplay.services.equipment_affixes import roll_equipment_reward_items_locked
 from guests.constants import GENIE_TEMPLATE_KEY, JINTONG_TEMPLATE_KEY, YUNV_TEMPLATE_KEY
 from guests.services.template_identity import get_owned_non_repeatable_template_ids
@@ -337,16 +337,10 @@ def resolve_lamp_opening_dialogue(prior_wish_count: int, *, has_genie: bool) -> 
 
 
 def manor_has_aladdin_guest(manor: Manor, *, template_key: str, card_key: str) -> bool:
-    """检查庄园是否已持有指定神灯隐藏门客（在庄、升阶同源、持卡或被俘未归均算持有）。"""
+    """检查庄园是否已持有指定神灯隐藏门客（在庄、升阶同源或持卡均算持有；被俘/待归还允许重新获取）。"""
     if manor.guests.filter(template__key=template_key).exists():
         return True
     if InventoryItem.objects.filter(manor=manor, template__key=card_key, quantity__gt=0).exists():
-        return True
-    if JailPrisoner.objects.filter(
-        original_manor=manor,
-        guest_template__key=template_key,
-        status__in=(JailPrisoner.Status.HELD, JailPrisoner.Status.PENDING_RETURN),
-    ).exists():
         return True
     from guests.models import GuestTemplate
 

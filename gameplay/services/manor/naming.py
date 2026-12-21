@@ -118,7 +118,7 @@ def rename_manor(manor: Manor, new_name: str, consume_item: bool = True) -> None
         try:
             rename_card = ItemTemplate.objects.get(key="manor_rename_card")
         except ItemTemplate.DoesNotExist:
-            raise ManorRenameItemError("庄园命名卡道具未配置")
+            raise ManorRenameItemError("更名功能暂不可用，请联系管理员")
 
         inventory_item = (
             InventoryItem.objects.select_for_update()
@@ -132,7 +132,7 @@ def rename_manor(manor: Manor, new_name: str, consume_item: bool = True) -> None
         )
 
         if not inventory_item:
-            raise ManorRenameItemError("您没有庄园命名卡")
+            raise ManorRenameItemError("你没有庄园命名卡")
 
         from gameplay.services.inventory.core import consume_inventory_item_locked
 
@@ -156,7 +156,7 @@ def rename_manor(manor: Manor, new_name: str, consume_item: bool = True) -> None
                 manor=manor,
                 kind=Message.Kind.SYSTEM,
                 title="庄园更名成功",
-                body=f"您的庄园已从「{old_name}」更名为「{new_name}」",
+                body=f"你的庄园已从「{old_name}」更名为「{new_name}」",
             )
         except MANOR_MESSAGE_BEST_EFFORT_EXCEPTIONS as exc:
             logger.warning(

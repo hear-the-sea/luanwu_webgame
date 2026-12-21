@@ -474,7 +474,7 @@ class TestProductionViews:
         assert response.status_code == 302
         assert response.url == reverse("gameplay:stable")
         messages = [str(m) for m in get_messages(response.wsgi_request)]
-        assert any("操作失败，请稍后重试" in m for m in messages)
+        assert any("操作失败，请稍后再试" in m for m in messages)
 
     def test_start_horse_production_known_error_shows_message(self, manor_with_user, monkeypatch):
         _manor, client = manor_with_user
@@ -569,7 +569,7 @@ class TestProductionViews:
         assert response.status_code == 302
         assert response.url == reverse("gameplay:ranch")
         messages = [str(m) for m in get_messages(response.wsgi_request)]
-        assert any("操作失败，请稍后重试" in m for m in messages)
+        assert any("操作失败，请稍后再试" in m for m in messages)
 
     def test_start_livestock_production_known_error_shows_message(self, manor_with_user, monkeypatch):
         _manor, client = manor_with_user
@@ -640,7 +640,7 @@ class TestProductionViews:
         assert response.status_code == 302
         assert response.url == reverse("gameplay:smithy")
         messages = [str(m) for m in get_messages(response.wsgi_request)]
-        assert any("操作失败，请稍后重试" in m for m in messages)
+        assert any("操作失败，请稍后再试" in m for m in messages)
 
     def test_start_smelting_production_known_error_shows_message(self, manor_with_user, monkeypatch):
         _manor, client = manor_with_user

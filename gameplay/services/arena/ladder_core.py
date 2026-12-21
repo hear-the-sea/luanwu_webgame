@@ -874,7 +874,7 @@ def simulate_ladder_wheel_battle(
             return LadderWheelSimulationResult(
                 attacker_won=(b2.winner_side == "attacker"),
                 bouts=bouts,
-                summary_note="一队同归于尽，二队决胜" + ("攻方获胜" if b2.winner_side == "attacker" else "守方获胜"),
+                summary_note="一队同归于尽，二队决胜：" + ("攻方获胜" if b2.winner_side == "attacker" else "守方获胜"),
             )
         if atk_t2 and not def_t2:
             return LadderWheelSimulationResult(
@@ -890,7 +890,7 @@ def simulate_ladder_wheel_battle(
         # 第二战：攻方一队残队（带疲敝） vs 守方二队（满血）
         b2 = _simulate_single_bout(
             bout_number=2,
-            label="第二战 · 攻方一队(疲敝) vs 守方二队",
+            label="第二战 · 攻方一队（疲敝） vs 守方二队",
             attacker_manor=attacker_manor,
             defender_manor=defender_manor,
             attacker_team_no=1,
@@ -910,7 +910,7 @@ def simulate_ladder_wheel_battle(
             return LadderWheelSimulationResult(
                 attacker_won=won,
                 bouts=bouts,
-                summary_note="第二战同归于尽，" + ("攻方二队犹存获胜" if won else "双方皆尽守方胜"),
+                summary_note="第二战同归于尽，" + ("攻方二队犹存，攻方获胜" if won else "双方后备皆尽，守方获胜"),
             )
         # 守方二队反杀成功 -> 进入决胜战
         if not atk_t2:
@@ -919,7 +919,7 @@ def simulate_ladder_wheel_battle(
             )
         b3 = _simulate_single_bout(
             bout_number=3,
-            label="决胜战 · 攻方二队 vs 守方二队(疲敝)",
+            label="决胜战 · 攻方二队 vs 守方二队（疲敝）",
             attacker_manor=attacker_manor,
             defender_manor=defender_manor,
             attacker_team_no=2,
@@ -935,8 +935,8 @@ def simulate_ladder_wheel_battle(
         return LadderWheelSimulationResult(
             attacker_won=(b3.winner_side == "attacker"),
             bouts=bouts,
-            summary_note="决胜战"
-            + ("攻方二队完成收割获胜" if b3.winner_side == "attacker" else "守方二队顶住疲敝守擂成功"),
+            summary_note="决胜战："
+            + ("攻方二队一举定胜" if b3.winner_side == "attacker" else "守方二队顶住疲敝，守擂成功"),
         )
 
     # b1.winner_side == "defender"
@@ -944,7 +944,7 @@ def simulate_ladder_wheel_battle(
         return LadderWheelSimulationResult(attacker_won=False, bouts=bouts, summary_note="守方一队击溃攻方全阵")
     b2 = _simulate_single_bout(
         bout_number=2,
-        label="第二战 · 攻方二队 vs 守方一队(疲敝)",
+        label="第二战 · 攻方二队 vs 守方一队（疲敝）",
         attacker_manor=attacker_manor,
         defender_manor=defender_manor,
         attacker_team_no=2,
@@ -964,7 +964,7 @@ def simulate_ladder_wheel_battle(
         return LadderWheelSimulationResult(
             attacker_won=won,
             bouts=bouts,
-            summary_note="第二战同归于尽，" + ("守方无后备队攻方胜" if won else "守方二队犹存守擂成功"),
+            summary_note="第二战同归于尽，" + ("守方无后备队，攻方获胜" if won else "守方二队犹存，守擂成功"),
         )
     if not def_t2:
         return LadderWheelSimulationResult(
@@ -972,7 +972,7 @@ def simulate_ladder_wheel_battle(
         )
     b3 = _simulate_single_bout(
         bout_number=3,
-        label="决胜战 · 攻方二队(疲敝) vs 守方二队",
+        label="决胜战 · 攻方二队（疲敝） vs 守方二队",
         attacker_manor=attacker_manor,
         defender_manor=defender_manor,
         attacker_team_no=2,
@@ -988,8 +988,8 @@ def simulate_ladder_wheel_battle(
     return LadderWheelSimulationResult(
         attacker_won=(b3.winner_side == "attacker"),
         bouts=bouts,
-        summary_note="决胜战"
-        + ("攻方二队顶住疲敝逆转获胜" if b3.winner_side == "attacker" else "守方二队满血收割守擂成功"),
+        summary_note="决胜战："
+        + ("攻方二队顶住疲敝，逆转获胜" if b3.winner_side == "attacker" else "守方二队以逸待劳，守擂成功"),
     )
 
 
@@ -1529,7 +1529,7 @@ def buy_extra_ladder_challenge(manor: Manor, *, now: datetime | None = None) -> 
 
     coin_cost = int(costs[bought])
     if int(locked_manor.arena_coins) < coin_cost:
-        raise ArenaLadderError(f"角斗币不足，需要 {coin_cost} 角斗币（当前 {locked_manor.arena_coins}）")
+        raise ArenaLadderError(f"角斗币不足，补买需 {coin_cost} 枚（当前 {locked_manor.arena_coins} 枚）")
 
     Manor.objects.filter(pk=locked_manor.pk).update(arena_coins=F("arena_coins") - coin_cost)
     locked_manor.arena_coins = int(locked_manor.arena_coins) - coin_cost
@@ -1590,7 +1590,7 @@ def _lookup_existing_match_for_action_token(
     if existing_match is None:
         return None
     if int(existing_match.attacker_manor_id) != int(attacker_manor_id):
-        raise ArenaLadderError("操作凭证已用于其他庄园")
+        raise ArenaLadderError("本次请求已失效或重复提交，请刷新页面后重试")
     return existing_match
 
 
@@ -1622,7 +1622,7 @@ def challenge_ladder_opponent(
         if source_match is None:
             raise ArenaLadderError("要复仇的对战记录不存在")
         if int(source_match.defender_manor_id) != int(manor.pk) or not source_match.attacker_won:
-            raise ArenaLadderError("只能对击败过自己的防守记录发起复仇")
+            raise ArenaLadderError("只能对被对方击败的防守记录发起复仇")
         resolved_target_id = int(source_match.attacker_manor_id)
     else:
         if target_manor_id is None or int(target_manor_id) <= 0:
@@ -1692,6 +1692,9 @@ def challenge_ladder_opponent(
 
         total_allowed = free_limit + int(atk_p.daily_extra_buys)
         if int(atk_p.daily_challenges_used) >= total_allowed:
+            extra_costs = list(rules["entry"].get("extra_purchase_costs") or [])
+            if int(atk_p.daily_extra_buys) >= len(extra_costs):
+                raise ArenaLadderError("今日排位挑战与补买次数均已用尽，明日再来再战")
             raise ArenaLadderError("今日排位挑战次数已用尽，可消耗角斗币补买次数")
 
         if ap_cost > 0 and get_current_action_points(atk_manor, now=current_time) < ap_cost:
@@ -1705,9 +1708,10 @@ def challenge_ladder_opponent(
                 .first()
             )
             if locked_revenge_source is None:
-                raise ArenaLadderError("该防守战败记录无法复仇")
+                raise ArenaLadderError("该防守战败记录不存在或不符合复仇条件")
+            revenge_window_hours = int(rules["entry"]["revenge_window_hours"])
             if locked_revenge_source.created_at < current_time - revenge_window:
-                raise ArenaLadderError("超过 48 小时的对战记录不可复仇")
+                raise ArenaLadderError(f"超过 {revenge_window_hours} 小时的对战记录不可复仇")
             if ArenaLadderMatch.objects.filter(revenge_of=locked_revenge_source).exists():
                 raise ArenaLadderError("该场对战已经发起过复仇")
         else:

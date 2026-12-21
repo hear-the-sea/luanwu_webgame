@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load gameplay_extras static %}
 
-{% block title %}技术研究{% endblock %}
+{% block title %}科技研究{% endblock %}
 
 {% block extra_head %}
 <link rel="stylesheet" href="{% static 'css/technology.css' %}">
@@ -10,11 +10,11 @@
 {% block content %}
 <section class="dashboard research-page" data-research-page>
     <header class="research-heading">
-        <h1>技术研究</h1>
+        <h1>科技研究</h1>
         <div class="research-treasury"><span>府库银两</span><strong>{{ manor.silver }}</strong></div>
     </header>
 
-    <nav class="research-tabs" aria-label="技术分类">
+    <nav class="research-tabs" aria-label="科技分类">
         {% for category in categories %}
         <a href="?tab={{ category.key }}" class="research-tab{% if current_tab == category.key %} is-selected{% endif %}"{% if current_tab == category.key %} aria-current="page"{% endif %}>
             <img class="research-tab-art" src="{% if category.key == 'basic' %}{% static 'images/technology/qstyle/category_basic.webp' %}{% elif category.key == 'martial' %}{% static 'images/technology/qstyle/category_martial.webp' %}{% else %}{% static 'images/technology/qstyle/category_production.webp' %}{% endif %}" alt="" width="48" height="48">
@@ -45,7 +45,7 @@
                 {% include "gameplay/includes/technology_node.html" %}
             {% endfor %}
             {% if not martial_groups and not technologies %}
-            <p class="research-empty">典籍尚未收录，暂无可研究的技术。</p>
+            <p class="research-empty">典籍尚未收录，暂无可研究的科技。</p>
             {% endif %}
         </div>
         <footer class="research-legend" aria-label="科技状态说明"><span><i class="research-dot research-dot--ready"></i>可研究</span><span><i class="research-dot research-dot--studying"></i>研究中</span><span><i class="research-dot research-dot--maxed"></i>已满级</span></footer>

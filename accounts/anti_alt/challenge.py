@@ -108,10 +108,10 @@ def _generate_arithmetic_prompt() -> tuple[str, int]:
     left = secrets.randbelow(20) + 10
     right = secrets.randbelow(19) + 5
     if secrets.randbelow(2) == 0:
-        return f"请计算 {left} + {right} = ?", left + right
+        return f"请计算 {left} + {right} = ？", left + right
     if left < right:
         left, right = right, left
-    return f"请计算 {left} - {right} = ?", left - right
+    return f"请计算 {left} - {right} = ？", left - right
 
 
 def issue_risk_challenge(

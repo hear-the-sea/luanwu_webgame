@@ -33,8 +33,8 @@ def test_draw_enemy_blades_uses_tenfold_weight_without_stacking_between_rounds()
         assert _weighted_choice([marked, other], SimpleNamespace(random=lambda: 0.90)) is marked
         assert _weighted_choice([marked, other], SimpleNamespace(random=lambda: 0.92)) is other
 
-    assert "10" not in skill["description"]
-    assert "权重" not in skill["description"]
+    assert "10倍" in skill["description"]
+    assert "权重" in skill["description"]
 
 
 def test_neutral_target_weights_preserve_choice_and_rng_sequence():

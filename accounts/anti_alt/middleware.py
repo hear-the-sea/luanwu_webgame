@@ -109,7 +109,7 @@ class AntiAltGuardMiddleware:
                 messages.error(
                     request,
                     format_html(
-                        '{}（处罚单号 #{}）<a href="{}" class="underline">提交自助申诉</a>',
+                        '{}（处罚单号 #{}）<a href="{}" class="underline">点击提交自助申诉</a>。',
                         message_text,
                         int(sanction_id),
                         appeal_url,
@@ -119,7 +119,7 @@ class AntiAltGuardMiddleware:
                 messages.error(
                     request,
                     format_html(
-                        '{} <a href="{}" class="underline">提交自助申诉</a>',
+                        '{} <a href="{}" class="underline">点击提交自助申诉</a>。',
                         message_text,
                         appeal_url,
                     ),

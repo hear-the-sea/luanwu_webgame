@@ -209,7 +209,7 @@ def _normalize_troop_device_bonus_source(raw_source: Any) -> TroopDeviceBonusSou
 
     raw_template_name = raw_source.get("template_name")
     template_name = (
-        raw_template_name.strip() if isinstance(raw_template_name, str) and raw_template_name.strip() else template_key
+        raw_template_name.strip() if isinstance(raw_template_name, str) and raw_template_name.strip() else "器械"
     )
 
     raw_bonuses = raw_source.get("bonuses")
@@ -358,7 +358,7 @@ def build_troop_device_bonus_summary(guests: Iterable[Any]) -> TroopDeviceBonusS
         devices.append(
             {
                 "template_key": "",
-                "name": "器械加成（旧快照）",
+                "name": "原有器械加成",
                 "equipped_count": None,
                 "effective_count": None,
                 "capped": False,

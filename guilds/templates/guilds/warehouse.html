@@ -1,13 +1,13 @@
 {% extends "guilds/base.html" %}
 {% load static gameplay_extras %}
 
-{% block title %}帮会资产 - {{ guild.name }}{% endblock %}
+{% block title %}帮会仓库 - {{ guild.name }}{% endblock %}
 
 {% block guild_content %}
 <section class="dashboard tw-guild-assets-page">
     <div class="tw-section-header">
         <div>
-            <h1>帮会资产</h1>
+            <h1>帮会仓库</h1>
             <p class="caption">
                 {{ guild.name }} · 我的贡献度：{{ member.current_contribution|floatformat:0 }}
                 {% if reserved_contribution > 0 %}
@@ -18,11 +18,11 @@
         <div class="flex gap-2">
             {% if member.can_manage %}
                 <a href="{% url 'guilds:exchange_requests' %}" class="tw-btn-primary">
-                    领用审批{% if pending_exchange_request_count %} ({{ pending_exchange_request_count }}){% endif %}
+                    领用审批{% if pending_exchange_request_count %}（{{ pending_exchange_request_count }}）{% endif %}
                 </a>
             {% else %}
                 <a href="{% url 'guilds:exchange_requests' %}" class="tw-btn-secondary">
-                    我的申请{% if my_pending_exchange_request_count %} ({{ my_pending_exchange_request_count }}){% endif %}
+                    我的申请{% if my_pending_exchange_request_count %}（{{ my_pending_exchange_request_count }}）{% endif %}
                 </a>
             {% endif %}
             <a href="{% url 'guilds:exchange_logs' %}" class="tw-btn-secondary">兑换记录</a>
@@ -31,10 +31,10 @@
 
     <section class="tw-guild-section tw-guild-collection">
         <h2>物品与道具</h2>
-        <p class="tw-muted mb-2">银两、粮食、红宝石与金条仅用于帮会建设与维护，不可兑换（余额请在帮会首页查看）；帮会资产兑换所得物品均为绑定物品。</p>
+        <p class="tw-muted mb-2">银两、粮食、红宝石与金条仅用于帮会建设与维护，不可兑换（余额请在帮会总览页查看）；帮会仓库兑换所得物品均为绑定物品。</p>
         {% if pagination.warehouse_exchange_wait_seconds > 0 %}
             <div class="tw-warning-banner mb-3" role="status">
-                <strong>新入帮观察期：</strong>加入帮会满 {{ pagination.warehouse_exchange_tenure_label|default:"72小时" }} 后方可兑换帮会资产物资{% if pagination.warehouse_exchange_wait_label %}（还需等待 {{ pagination.warehouse_exchange_wait_label }}）{% endif %}，请稍后再试。
+                <strong>新入帮观察期：</strong>加入帮会满 {{ pagination.warehouse_exchange_tenure_label|default:"72小时" }} 后方可兑换帮会仓库物资{% if pagination.warehouse_exchange_wait_label %}（还需等待 {{ pagination.warehouse_exchange_wait_label }}）{% endif %}，请稍后再试。
             </div>
         {% endif %}
         {% if pagination.total_count > 0 %}
@@ -201,7 +201,7 @@
                 {% endfor %}
             </div>
             {% else %}
-            <div class="tw-guild-empty-state"><strong>暂无帮会护院</strong><p>成员可捐赠护院，帮主或管理员也可研究狼系天赋，训练嗜血铁骑。</p></div>
+            <div class="tw-guild-empty-state"><strong>暂无帮会护院</strong><p>成员可捐献护院，帮主或管理员也可研究狼系科技，训练嗜血铁骑。</p></div>
             {% endif %}
         </div>
     </details>

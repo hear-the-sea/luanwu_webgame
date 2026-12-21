@@ -102,7 +102,7 @@ def test_learn_guest_skill_rejects_book_from_another_manor(django_user_model):
     guest = _create_guest(owner_manor)
     skill, item = _create_skill_book_item(other_manor)
 
-    with pytest.raises(GuestItemOwnershipError, match="不属于您的庄园"):
+    with pytest.raises(GuestItemOwnershipError, match="不属于你的庄园"):
         learn_guest_skill(guest, skill, item)
 
     item.refresh_from_db(fields=["quantity"])
@@ -121,7 +121,7 @@ def test_learn_guest_skill_rejects_mismatched_skill_identity(django_user_model):
         name="另一个技能",
     )
 
-    with pytest.raises(GuestItemConfigurationError, match="技能书配置有误"):
+    with pytest.raises(GuestItemConfigurationError, match="该技能书信息异常，暂不可使用，请联系管理员"):
         learn_guest_skill(guest, other_skill, item)
 
     item.refresh_from_db(fields=["quantity"])
@@ -156,7 +156,7 @@ def test_learn_guest_skill_locked_revalidates_warehouse_location(django_user_mod
     skill, item = _create_skill_book_item(manor)
     InventoryItem.objects.filter(pk=item.pk).update(storage_location=InventoryItem.StorageLocation.TREASURY)
 
-    with pytest.raises(GuestItemOwnershipError, match="不属于您的庄园"):
+    with pytest.raises(GuestItemOwnershipError, match="不属于你的庄园"):
         with transaction.atomic():
             locked_manor = type(manor).objects.select_for_update().get(pk=manor.pk)
             locked_guest = Guest.objects.select_for_update().get(pk=guest.pk)
@@ -181,7 +181,7 @@ def test_learn_guest_skill_rejects_busy_guest_without_consuming_book(django_user
     guest.save(update_fields=["status"])
     skill, item = _create_skill_book_item(manor)
 
-    with pytest.raises(GuestNotIdleError, match="非空闲状态"):
+    with pytest.raises(GuestNotIdleError, match="打工中"):
         learn_guest_skill(guest, skill, item)
 
     item.refresh_from_db(fields=["quantity"])
@@ -238,10 +238,10 @@ def test_learn_guest_skill_rejects_borrowed_gear_until_base_attribute_reaches_fl
     guest.refresh_from_db()
     assert guest.force == 320
     skill, item = _create_skill_book_item(manor, rarity="purple", required_force=300)
-    assert "非装备武力需 ≥ 210" in collect_skill_requirements(skill)
-    assert collect_unmet_skill_requirements(guest, skill) == ["非装备武力需 ≥ 210（当前 150）"]
+    assert "武力（不含装备与套装加成）需 ≥ 210" in collect_skill_requirements(skill)
+    assert collect_unmet_skill_requirements(guest, skill) == ["武力（不含装备与套装加成）需 ≥ 210（当前 150）"]
 
-    with pytest.raises(GuestNotRequirementError, match="非装备武力不足"):
+    with pytest.raises(GuestNotRequirementError, match="武力（不含装备与套装加成）不足"):
         learn_guest_skill(guest, skill, item)
     item.refresh_from_db(fields=["quantity"])
     assert item.quantity == 2
@@ -273,8 +273,8 @@ def test_set_defense_counts_toward_total_but_not_non_equipment_skill_floor(djang
 
     assert guest.defense_stat == 201
     assert collect_non_equipment_skill_attributes(guest)["defense"] == 120
-    assert "非装备防御需 ≥ 131" in collect_skill_requirements(skill)
-    assert collect_unmet_skill_requirements(guest, skill) == ["非装备防御需 ≥ 131（当前 120）"]
+    assert "防御（不含装备与套装加成）需 ≥ 131" in collect_skill_requirements(skill)
+    assert collect_unmet_skill_requirements(guest, skill) == ["防御（不含装备与套装加成）需 ≥ 131（当前 120）"]
 
 
 @pytest.mark.django_db

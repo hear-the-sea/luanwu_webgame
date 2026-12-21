@@ -200,12 +200,13 @@ def test_permissions_and_cross_guild_isolation(approval_world):
     resp_cross = outsider_client.post(reverse("guilds:approve_exchange_request", args=[req.id]))
     assert resp_cross.status_code == 404
 
-    # 资产页与审批页渲染权限正确，且资产页不包含禁用文案“帮会仓库”
+    # 资产页与审批页渲染权限正确，且仓库页文案已统一为“帮会仓库”
     member_client = Client()
     assert member_client.login(username="approval_member", password="pass12345")
     wh_html = member_client.get(reverse("guilds:warehouse")).content.decode("utf-8")
-    assert "帮会仓库" not in wh_html
-    assert "我的申请 (1)" in wh_html
+    assert "帮会仓库" in wh_html
+    assert "帮会资产" not in wh_html
+    assert "我的申请（1）" in wh_html
     req_html = member_client.get(reverse("guilds:exchange_requests")).content.decode("utf-8")
     assert "我的领用申请" in req_html
     assert reverse("guilds:cancel_exchange_request", args=[req.id]) in req_html

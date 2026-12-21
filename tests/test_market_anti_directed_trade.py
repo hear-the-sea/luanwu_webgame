@@ -368,9 +368,9 @@ def test_market_anonymity_hides_seller_and_buyer_identities_in_ui_and_emails(cli
 
     # 2) 成交后双端邮件均匿名
     market_service.purchase_listing(buyer, listing.id)
-    buyer_mail = Message.objects.filter(manor=buyer, title__contains="您购买的物品已送达").latest("id")
-    seller_mail = Message.objects.filter(manor=seller, title__contains="您的物品已售出").latest("id")
-    assert "- 卖家：匿名商户" in buyer_mail.body
+    buyer_mail = Message.objects.filter(manor=buyer, title__contains="你购买的物品已送达").latest("id")
+    seller_mail = Message.objects.filter(manor=seller, title__contains="你的物品已售出").latest("id")
+    assert "- 卖家：匿名卖家" in buyer_mail.body
     assert "机密卖家庄园" not in buyer_mail.body
     assert "anon_seller_secret_id" not in buyer_mail.body
     assert "- 买家：匿名买家" in seller_mail.body
@@ -382,7 +382,7 @@ def test_market_anonymity_hides_seller_and_buyer_identities_in_ui_and_emails(cli
     my_resp = client.get(reverse("trade:trade"), {"tab": "market", "view": "my_listings"})
     assert my_resp.status_code == 200
     my_html = my_resp.content.decode("utf-8")
-    assert "已匿名成交" in my_html
+    assert "已售出" in my_html
     assert "机密买家庄园" not in my_html
     assert "anon_buyer_secret_id" not in my_html
 
@@ -454,8 +454,8 @@ def test_market_edge_cases_partial_rules_naive_date_joined_and_zero_price_buy_to
     assert my_pending_resp.status_code == 200
     my_pending_html = my_pending_resp.content.decode("utf-8")
     assert "tw-market-status-pending" in my_pending_html
-    assert "审核公示中" in my_pending_html
-    assert "即将随机公开" in my_pending_html
+    assert "随机公示中" in my_pending_html
+    assert "数分钟内随机公开" in my_pending_html
     assert "data-expires=" not in my_pending_html
 
     MarketListing.objects.filter(pk=listing.pk).update(visible_at=timezone.now() - timedelta(seconds=1))
@@ -548,7 +548,7 @@ def test_locked_out_player_retains_cancel_escape_hatch_and_degraded_pricing_and_
 
     client.force_login(seller_user)
     locked_mkt_html = client.get(reverse("trade:trade"), {"tab": "market"}).content.decode("utf-8")
-    assert "集市未解锁" in locked_mkt_html
+    assert "集市交易未解锁（仍可撤回在售挂单）" in locked_mkt_html
     assert "浏览购买" not in locked_mkt_html
     assert "存量撤回玉" in locked_mkt_html
     assert reverse("trade:market_cancel", args=[listing.id]) in locked_mkt_html
@@ -982,7 +982,7 @@ def test_purchase_listing_blocks_banned_seller_without_charging_buyer(django_use
     seller_user.save(update_fields=["ban_status"])
     buyer_silver_before = buyer.silver
 
-    with pytest.raises(TradeValidationError, match="封禁状态"):
+    with pytest.raises(TradeValidationError, match="该挂单已失效，暂无法购买"):
         market_service.purchase_listing(buyer, listing.id)
 
     buyer.refresh_from_db()
@@ -997,7 +997,7 @@ def test_purchase_listing_blocks_banned_seller_without_charging_buyer(django_use
     seller_user.ban_status = seller_user.BanStatus.TEMPORARY
     seller_user.banned_until = timezone.now() + timedelta(days=2)
     seller_user.save(update_fields=["ban_status", "banned_until"])
-    with pytest.raises(TradeValidationError, match="封禁状态"):
+    with pytest.raises(TradeValidationError, match="该挂单已失效，暂无法购买"):
         market_service.purchase_listing(buyer, listing.id)
     buyer.refresh_from_db()
     assert buyer.silver == buyer_silver_before

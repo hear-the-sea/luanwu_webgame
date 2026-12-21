@@ -174,8 +174,8 @@ def _apply_extra_target_true_damage(
             "type": "passive",
             "side": actor.side,
             "unit": actor.name,
-            "effect": str(effect.get("log_name") or "被动技能"),
-            "message": "当前目标追加伤害" if fallback_to_selected_target else "随机追加目标",
+            "effect": str(effect.get("log_name") or "追加打击"),
+            "message": "对当前目标追加真实伤害" if fallback_to_selected_target else "随机追加一名目标造成真实伤害",
             "unit_state": snapshot_unit_state(actor),
         }
     ]
@@ -467,7 +467,7 @@ def _perform_single_attack(
                         "type": "passive",
                         "side": actor.side,
                         "unit": actor.name,
-                        "effect": str(effect.get("log_name") or "被动技能"),
+                        "effect": str(effect.get("log_name") or "真实伤害"),
                         "message": "本次攻击追加真实伤害",
                         "unit_state": snapshot_unit_state(actor),
                     }

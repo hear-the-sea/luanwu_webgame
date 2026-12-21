@@ -206,16 +206,16 @@ def resolve_forfeit_winner(
 ) -> ArenaEntry | None:
     if attacker_snapshot_invalid and defender_snapshot_invalid:
         winner_entry = rng.choice([attacker_entry, defender_entry])
-        note = "双方报名快照均无效，使用对局 tie_break 子流裁决"
+        note = "双方参赛阵容异常，已随机裁定胜负"
     elif attacker_snapshot_invalid:
         winner_entry = defender_entry
-        note = "攻击方报名快照无效，判定防守方晋级"
+        note = "攻击方参赛阵容异常，判定防守方晋级"
     elif defender_snapshot_invalid:
         winner_entry = attacker_entry
-        note = "防守方报名快照无效，判定攻击方晋级"
+        note = "防守方参赛阵容异常，判定攻击方晋级"
     elif not attacker_guests and not defender_guests:
         winner_entry = rng.choice([attacker_entry, defender_entry])
-        note = "双方均无可用门客，使用对局 tie_break 子流裁决"
+        note = "双方均无可用门客，已随机裁定胜负"
     elif not attacker_guests:
         winner_entry = defender_entry
         note = "攻击方无可用门客，判负"
@@ -321,7 +321,9 @@ def resolve_report_winner(
     defender_hp_ratio = _team_hp_ratio(getattr(report, "defender_team", None))
     if attacker_hp_ratio != defender_hp_ratio:
         winner = attacker_entry if attacker_hp_ratio > defender_hp_ratio else defender_entry
-        return winner, f"平局裁决：剩余有效HP比例 {attacker_hp_ratio} : {defender_hp_ratio}"
+        return winner, (
+            f"平局裁决：剩余生命比例 {float(attacker_hp_ratio) * 100:.2f}% : {float(defender_hp_ratio) * 100:.2f}%"
+        )
 
     attacker_damage, attacker_kills = _side_combat_metrics(report, "attacker")
     defender_damage, defender_kills = _side_combat_metrics(report, "defender")
@@ -340,7 +342,7 @@ def resolve_report_winner(
         )
 
     winner = rng.choice([attacker_entry, defender_entry])
-    return winner, "平局裁决：全部确定性指标相同，使用对局 tie_break 子流"
+    return winner, "平局裁决：各项战绩相同，已随机裁定胜负"
 
 
 def resolve_match_locked(

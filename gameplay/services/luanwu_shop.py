@@ -324,20 +324,20 @@ _DEFAULT_SELECT_RANDOM_DEVICE_BLUEPRINT_KEY = select_random_device_blueprint_key
 
 def _normalize_purchase_quantity(quantity: int) -> int:
     if isinstance(quantity, bool):
-        raise GameError("购买数量无效")
+        raise GameError("兑换数量无效")
     try:
         normalized_quantity = int(quantity)
     except (TypeError, ValueError) as exc:
-        raise GameError("购买数量无效") from exc
+        raise GameError("兑换数量无效") from exc
     if normalized_quantity <= 0:
-        raise GameError("购买数量无效")
+        raise GameError("兑换数量无效")
     if normalized_quantity > LUANWU_SHOP_MAX_PURCHASE_QUANTITY:
-        raise GameError(f"单次最多兑换{LUANWU_SHOP_MAX_PURCHASE_QUANTITY}份")
+        raise GameError(f"单次最多兑换 {LUANWU_SHOP_MAX_PURCHASE_QUANTITY} 份")
     return normalized_quantity
 
 
 def _build_reward_summary(grants: dict[str, int], names: dict[str, str]) -> str:
-    return "、".join(f"{names.get(item_key, item_key)}×{quantity}" for item_key, quantity in grants.items())
+    return "、".join(f"{names.get(item_key, '未知物品')}×{quantity}" for item_key, quantity in grants.items())
 
 
 def _resolve_product_display_name(product: LuanwuShopProductConfig) -> str:
@@ -347,7 +347,7 @@ def _resolve_product_display_name(product: LuanwuShopProductConfig) -> str:
         template_name = ItemTemplate.objects.filter(key=product.item_key).values_list("name", flat=True).first()
         if template_name:
             return str(template_name)
-    return product.key
+    return "未知商品"
 
 
 def _product_limit_unit(product: LuanwuShopProductConfig) -> str:
@@ -394,8 +394,8 @@ def purchase_luanwu_shop_item(
             display_name = _resolve_product_display_name(product)
             unit = _product_limit_unit(product)
             if remaining_today <= 0:
-                raise GameError(f"{display_name}今日已达购买上限（每日限购 {daily_limit} {unit}），请明日再来")
-            raise GameError(f"{display_name}今日最多还可购买 {remaining_today} {unit}（每日限购 {daily_limit} {unit}）")
+                raise GameError(f"{display_name}今日已达兑换上限（每日限购 {daily_limit} {unit}），请明日再来")
+            raise GameError(f"{display_name}今日最多还可兑换 {remaining_today} {unit}（每日限购 {daily_limit} {unit}）")
 
     total_cost = product.price * normalized_quantity
     # 先扣除并锁定货币，再执行随机奖励计算；随机配置异常时事务会整体回滚。
@@ -460,7 +460,7 @@ def purchase_luanwu_shop_item(
         new_daily_remaining = max(0, daily_limit - new_daily_purchased)
 
     names = dict(ItemTemplate.objects.filter(key__in=grants).values_list("key", "name"))
-    product_name = product.name or names.get(product.item_key or "") or product.key
+    product_name = product.name or names.get(product.item_key or "") or "未知商品"
     return {
         "product_key": product.key,
         "product_name": product_name,
@@ -518,7 +518,7 @@ def build_luanwu_shop_context(manor: Manor) -> dict[str, object]:
     products: list[dict[str, object]] = []
     for product in shop_config.products:
         template = templates.get(product.item_key) if product.item_key else None
-        display_name = product.name or (template.name if template else product.key)
+        display_name = product.name or (template.name if template else "未知商品")
         display_description = (
             product.shop_description
             or (template.description if template and template.description else None)
@@ -539,7 +539,7 @@ def build_luanwu_shop_context(manor: Manor) -> dict[str, object]:
         elif not is_configured:
             unavailable_reason = "商品配置暂未就绪"
         elif daily_limit is not None and (daily_remaining or 0) <= 0:
-            unavailable_reason = f"今日已达限购上限（{daily_limit}/{daily_limit}）"
+            unavailable_reason = f"今日已达限购（{daily_limit}/{daily_limit}）"
         elif currency_quantity < product.price:
             unavailable_reason = "春秋币不足"
         else:

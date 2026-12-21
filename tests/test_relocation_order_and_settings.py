@@ -82,7 +82,7 @@ def test_relocation_order_migration_luanwu_shop_purchase_and_settings_relocate(
     assert resp_empty.status_code == 200
     body_empty = resp_empty.content.decode("utf-8")
     assert "庄园迁移" in body_empty
-    assert "您没有迁城令" in body_empty
+    assert "你没有迁城令" in body_empty
     assert "乱舞商城" in body_empty
 
     # 在乱舞商城以 5 春秋币兑换 1 个迁城令

@@ -493,7 +493,7 @@ def reject_ban_appeal(
 ) -> bool:
     """Reject a pending appeal with audit trail."""
     current = timezone.now() if now is None else now
-    note = (str(resolution_note or "").strip() or "核实违规证据充足，申诉驳回")[:MAX_RESOLUTION_NOTE_LENGTH]
+    note = (str(resolution_note or "").strip() or "核实相关记录后，本次申诉未获通过")[:MAX_RESOLUTION_NOTE_LENGTH]
 
     with transaction.atomic():
         locked_appeal = AccountBanAppeal.objects.select_for_update().get(pk=appeal.pk)

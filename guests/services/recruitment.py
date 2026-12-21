@@ -197,10 +197,12 @@ def _refund_failed_recruitment_locked(
     if getattr(recruitment, "source", GuestRecruitment.Source.PLAYER) != GuestRecruitment.Source.PLAYER:
         return
 
+    from common.constants.resources import ResourceType
     from gameplay.models import Message, ResourceEvent
     from gameplay.services.utils.messages import create_message
 
     pool_name = recruitment.pool.name if recruitment.pool else "门客招募"
+    pool_label = f"「{pool_name}」招募" if recruitment.pool else "门客招募"
     raw_cost = recruitment.cost if isinstance(recruitment.cost, dict) else {}
     refund_cost: dict[str, int] = {}
     for resource_key, amount in raw_cost.items():
@@ -235,13 +237,22 @@ def _refund_failed_recruitment_locked(
     restore_action_points(locked_manor, ACTION_POINT_EXPEDITION_COST, now=current_time)
 
     manor_id = int(locked_manor.pk)
+    resource_labels = dict(ResourceType.choices)
     refund_parts = [f"行动力 {ACTION_POINT_EXPEDITION_COST}"]
-    credited_silver = int(credited_resources.get("silver", 0) or 0)
-    overflow_silver = int(overflow_resources.get("silver", 0) or 0)
-    if credited_silver > 0:
-        refund_parts.append(f"银两 {credited_silver}")
+    for resource_key, amount in credited_resources.items():
+        credited_amount = int(amount or 0)
+        if credited_amount > 0:
+            label = resource_labels.get(resource_key, "资源")
+            refund_parts.append(f"{label} {credited_amount}")
     refund_summary = "、".join(refund_parts)
-    overflow_note = f"（另有 {overflow_silver} 银两因银库已满无法入账）" if overflow_silver > 0 else ""
+
+    overflow_parts: list[str] = []
+    for resource_key, amount in overflow_resources.items():
+        overflow_amount = int(amount or 0)
+        if overflow_amount > 0:
+            label = resource_labels.get(resource_key, "资源")
+            overflow_parts.append(f"{overflow_amount} {label}")
+    overflow_note = f"（另有 {'、'.join(overflow_parts)}因库容已满未能入账，请注意预留容量）" if overflow_parts else ""
 
     def _send_failure_message() -> None:
         from gameplay.models import Manor as ManorModel
@@ -253,8 +264,8 @@ def _refund_failed_recruitment_locked(
             create_message(
                 manor=target_manor,
                 kind=Message.Kind.SYSTEM,
-                title=f"{pool_name}招募失败退款通知",
-                body=f"本次「{pool_name}」结算失败（原因：{reason}），已为您退还 {refund_summary}{overflow_note}。",
+                title=f"{pool_label}退还通知",
+                body=f"本次{pool_label}结算未成功（原因：{reason}），已原路退还{refund_summary}{overflow_note}。",
             )
         except Exception:
             logger.warning(
@@ -429,7 +440,7 @@ def finalize_guest_recruitment(
             _mark_recruitment_failed_locked(
                 locked,
                 current_time=current_time,
-                reason="招募卡池不存在",
+                reason="该招募档位不存在",
                 locked_manor=locked_manor,
             )
             return False
@@ -438,7 +449,7 @@ def finalize_guest_recruitment(
             _mark_recruitment_failed_locked(
                 locked,
                 current_time=current_time,
-                reason="招募卡池不存在",
+                reason="该招募档位不存在",
                 locked_manor=locked_manor,
             )
             return False
@@ -530,7 +541,7 @@ def complete_active_guest_recruitment_locked(
         raise RecruitmentError("当前没有正在进行的门客招募")
     locked_pool = locked.pool
     if locked_pool is None:
-        raise RecruitmentError("招募卡池不存在")
+        raise RecruitmentError("该招募档位不存在")
 
     candidates = _build_recruitment_candidates(
         locked.manor,
@@ -591,10 +602,11 @@ def use_recruitment_speedup_card(manor: Manor, *, now: datetime | None = None) -
         send_notification=True,
     )
     pool_name = recruitment.pool.name if recruitment.pool else "门客招募"
+    pool_label = f"「{pool_name}」招募" if recruitment.pool else "门客招募"
     if already_due:
-        message = f"{pool_name} 已到完成时间，已免费为您结算（未消耗招募加速卡），共生成 {candidate_count} 名候选门客。"
+        message = f"{pool_label}已到完成时间，已免费为你结算（未消耗招募加速卡），迎来{candidate_count}名候选门客。"
     else:
-        message = f"{pool_name} 已立即完成，共生成 {candidate_count} 名候选门客。"
+        message = f"{pool_label}已立即完成，迎来{candidate_count}名候选门客。"
     return {
         "recruitment_id": int(recruitment.pk),
         "pool_name": pool_name,

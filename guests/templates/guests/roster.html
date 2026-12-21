@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load guest_extras static %}
 
-{% block title %}门客与战斗准备{% endblock %}
+{% block title %}门客名册{% endblock %}
 
 {% block extra_head %}
 <link rel="stylesheet" href="{% static 'css/guest-roster.css' %}">
@@ -17,7 +17,7 @@
                 {% csrf_token %}
                 <button type="submit" class="tw-btn-primary" {% if manor.silver < total_unpaid_salary %}disabled
                     title="银两不足" {% endif %}>
-                    一键支付工资 ({{ unpaid_count }}人 / {{ total_unpaid_salary }}银两)
+                    一键支付工资（{{ unpaid_count }}名{% if vacation_unpaid_count %}，含归闲{{ vacation_unpaid_count }}名{% endif %} / {{ total_unpaid_salary }} 银两）
                 </button>
             </form>
             {% endif %}
@@ -27,8 +27,8 @@
                 <button type="submit" class="tw-btn-secondary"
                     {% if healable_count == 0 or medicine_quantity == 0 %}disabled{% endif %}
                     {% if healable_count == 0 %}title="当前没有需要疗伤的门客"
-                    {% elif medicine_quantity == 0 %}title="仓库暂无疗伤道具"{% endif %}>
-                    一键疗伤{% if healable_count > 0 %} ({{ healable_count }}人){% endif %}
+                    {% elif medicine_quantity == 0 %}title="仓库暂无疗伤药品"{% endif %}>
+                    一键疗伤{% if healable_count > 0 %}（{{ healable_count }}名）{% endif %}
                 </button>
             </form>
             <a class="tw-btn-primary" href="{% url 'gameplay:recruitment_hall' %}">前往聚贤庄</a>

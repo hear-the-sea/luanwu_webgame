@@ -62,7 +62,7 @@ def test_use_experience_item_view_message_uses_shanghai_timezone(game_data, djan
     )
 
     assert response.status_code == 200
-    assert "预计完成：09:02:03" in response.json()["message"]
+    assert "预计完成：09-18 09:02:03" in response.json()["message"]
 
 
 @pytest.mark.django_db
@@ -78,7 +78,7 @@ def test_use_medicine_item_view_rejects_invalid_item_id_ajax(game_data, django_u
     assert response.status_code == 400
     payload = response.json()
     assert payload["success"] is False
-    assert "请选择药品道具" in payload["error"]
+    assert "请选择疗伤药品" in payload["error"]
 
 
 @pytest.mark.django_db
@@ -238,7 +238,7 @@ def test_use_medicine_item_view_rejects_invalid_effect_payload_ajax(game_data, d
     assert response.status_code == 400
     payload = response.json()
     assert payload["success"] is False
-    assert "道具未配置有效恢复值" in payload["error"]
+    assert "该药品信息异常，暂不可用于疗伤，请联系管理员" in payload["error"]
     assert called["count"] == 0
 
 
@@ -271,7 +271,7 @@ def test_use_medicine_item_view_rejects_non_mapping_effect_payload_ajax(game_dat
     assert response.status_code == 400
     payload = response.json()
     assert payload["success"] is False
-    assert "道具未配置有效恢复值" in payload["error"]
+    assert "该药品信息异常，暂不可用于疗伤，请联系管理员" in payload["error"]
     assert called["count"] == 0
 
 

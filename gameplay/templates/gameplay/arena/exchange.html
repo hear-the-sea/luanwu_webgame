@@ -14,10 +14,10 @@
                         </span>
                         <p class="tw-arena-reward-name">春秋币</p>
                     </div>
-                    <span class="tw-arena-reward-cost">{{ chunqiu_coin_exchange.exchange_rate }} 币</span>
+                    <span class="tw-arena-reward-cost">{{ chunqiu_coin_exchange.exchange_rate }} 枚角斗币</span>
                 </div>
-                <p class="tw-arena-reward-desc">消耗 {{ chunqiu_coin_exchange.exchange_rate }} 角斗币兑换 1 枚春秋币。</p>
-                <p class="tw-arena-reward-limit">日限 {{ chunqiu_coin_exchange.daily_limit }}</p>
+                <p class="tw-arena-reward-desc">消耗 {{ chunqiu_coin_exchange.exchange_rate }} 枚角斗币兑换 1 枚春秋币。</p>
+                <p class="tw-arena-reward-limit">今日限兑 {{ chunqiu_coin_exchange.daily_limit }}</p>
                 <form method="post" action="{% url 'gameplay:arena_currency_exchange' %}" class="tw-arena-reward-form">
                     {% csrf_token %}
                     <input type="hidden" name="next" value="{{ request.get_full_path }}">
@@ -53,7 +53,7 @@
                         {% endif %}
                         <p class="tw-arena-reward-name">{{ reward.name }}</p>
                     </div>
-                    <span class="tw-arena-reward-cost">{{ reward.cost_coins }} 币</span>
+                    <span class="tw-arena-reward-cost">{{ reward.cost_coins }} 枚角斗币</span>
                 </div>
                 {% if reward.description %}
                 <p class="tw-arena-reward-desc">{{ reward.description }}</p>
@@ -100,7 +100,7 @@
                         </li>
                         {% endif %}
                         {% if not reward.resource_rows and not reward.item_rows and not reward.random_item_rows and not reward.rotating_blueprint_row and not reward.random_blueprint_row %}
-                        <li class="tw-arena-reward-resource"><span>无奖励配置</span></li>
+                        <li class="tw-arena-reward-resource"><span>暂未公布兑换内容</span></li>
                         {% endif %}
                     </ul>
                 </section>

@@ -624,7 +624,7 @@ def process_daily_loyalty(self) -> str:
             batch_size=DEFECTION_BATCH_SIZE,
             query_chunk_size=DEFECTION_QUERY_CHUNK_SIZE,
         )
-        return f"处理了 {updated_count} 个门客的忠诚度，{defection_count} 个门客叛逃"
+        return f"处理了 {updated_count} 名门客的忠诚度，{defection_count} 名门客叛逃"
     except GUEST_TASK_RETRY_EXCEPTIONS as exc:
         logger.exception("Failed to process daily loyalty: %s", exc)
         raise self.retry(exc=exc)

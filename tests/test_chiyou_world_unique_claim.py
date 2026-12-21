@@ -121,7 +121,7 @@ def test_configuration_error_and_already_serving_message_use_actual_names(unique
     other, _ = manor_factory(username="chiyou_unique_error_other")
     template = unique_templates[1]
     template.is_world_unique = False
-    with pytest.raises(WorldUniqueGuestError, match="狄青麟模板未配置"):
+    with pytest.raises(WorldUniqueGuestError, match="狄青麟不是全服唯一门客，无法通过此方式兑换"):
         claim(manor, template)
     template.is_world_unique = True
     claim(manor, template)

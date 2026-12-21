@@ -126,7 +126,7 @@
                             data-ghp-slot-target="{{ slot.slot_index }}"
                             aria-pressed="{% if forloop.first %}true{% else %}false{% endif %}"
                         >
-                            槽位{{ slot.slot_index }}
+                            槽位 {{ slot.slot_index }}
                         </button>
                         {% endfor %}
                     </div>
@@ -171,7 +171,7 @@
                                 </button>
                             </div>
                             <p class="m-0 text-sm">
-                                替换冷却：
+                                冷却状态（替换或清空将移出出战名单，并触发 30 分钟冷却）：
                                 {% if slot.cooldown_seconds > 0 %}
                                 <span class="countdown" data-countdown="{{ slot.cooldown_until|date:'c' }}" data-format="zh-no-sec" data-refresh="1">{{ slot.cooldown_until|date:"H:i:s" }}</span>
                                 {% else %}
@@ -191,12 +191,12 @@
                                 {% for guest in available_guests %}
                                     {% if guest.id in my_guest_ids %}
                                         {% if slot.entry and guest.id == slot.entry.source_guest_id %}
-                                        <option value="{{ guest.id }}">{{ guest.display_name }} (等级 {{ guest.level }})</option>
+                                        <option value="{{ guest.id }}">{{ guest.display_name }}（{{ guest.level }}级）</option>
                                         {% else %}
-                                        <option value="{{ guest.id }}" disabled>{{ guest.display_name }} (等级 {{ guest.level }}) - 已在其他槽位</option>
+                                        <option value="{{ guest.id }}" disabled>{{ guest.display_name }}（{{ guest.level }}级，已在其他槽位）</option>
                                         {% endif %}
                                     {% else %}
-                                        <option value="{{ guest.id }}">{{ guest.display_name }} (等级 {{ guest.level }})</option>
+                                        <option value="{{ guest.id }}">{{ guest.display_name }}（{{ guest.level }}级）</option>
                                     {% endif %}
                                 {% endfor %}
                             </select>

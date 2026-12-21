@@ -19,6 +19,17 @@ curve_rebalance_299 = import_module("gameplay.migrations.0299_rebalance_mission_
 plan_a_302 = import_module("gameplay.migrations.0302_rebalance_mission_difficulty_plan_a")
 counter_troops_310 = import_module("gameplay.migrations.0310_rebalance_mission_counter_troops")
 description_polish_377 = import_module("gameplay.migrations.0377_enrich_cultivation_mission_descriptions")
+POST_0377_DESCRIPTION_UPDATES = {
+    "yaolu_hujing": (
+        "终南山麓雾雨绵绵，济世药庐的老药师入城求得一卷古本《易筋经》手抄本，背着竹篓踏上归途，"
+        "不料行至青石窄道时，竟遭黑风岭一伙恶匪截杀。匪众觊觎经卷已久，先由重甲刀客死死堵住山腰退路，"
+        "匪首则隐于阵后伺机疾袭。若能替老药师杀开血路护送经卷归庐，药庐不仅愿以珍藏抄本相酬，"
+        "炉中灵丹与悬崖采得的异果亦愿倾囊相赠。"
+    ),
+}
+POST_0376_CHEST_DESCRIPTION_UPDATES = {
+    "mission_chest_v3_yaolu_hujing": "山间药庐以草绳捆扎的护经木盒，隐有药香。里头必藏易筋经卷，运气好还能顺带摸出灵丹异果或江湖秘术。",
+}
 DATA = Path(__file__).resolve().parents[1] / "data"
 ITEMS = {row["key"]: row for row in load_item_templates_payload((DATA / "item_templates.yaml"))["items"]}
 MISSIONS = {row["key"]: row for row in yaml.safe_load((DATA / "mission_templates.yaml").read_text())["missions"]}
@@ -35,7 +46,7 @@ def test_cultivation_rewards_and_frozen_migration_match(key, limit, books, wash,
     if key in ("xisui_yougu", "yijin_mijing"):
         expected_mission["display_order"] = 1000
     if key == "yaolu_hujing":
-        expected_mission["display_order"] = 10
+        expected_mission["display_order"] = 11
         expected_mission["enemy_technology"] = {"level": 3, "guest_level": 20, "guest_bonus": 0.0}
     elif key == "xisui_yougu":
         expected_mission["enemy_troops"] = {"archer": 400, "qiang_hao": 400, "quan_ba": 400}
@@ -45,6 +56,8 @@ def test_cultivation_rewards_and_frozen_migration_match(key, limit, books, wash,
     expected_mission.update(counter_troops_310.MISSION_UPDATES.get(key, {}))
     if key in description_polish_377.MISSION_DESCRIPTION_UPDATES:
         expected_mission["description"] = description_polish_377.MISSION_DESCRIPTION_UPDATES[key][1]
+    if key in POST_0377_DESCRIPTION_UPDATES:
+        expected_mission["description"] = POST_0377_DESCRIPTION_UPDATES[key]
     actual_mission = {
         "is_defense": False,
         "probability_drop_table": {},
@@ -124,6 +137,8 @@ def test_cultivation_rewards_and_frozen_migration_match(key, limit, books, wash,
     polish_376 = import_module("gameplay.migrations.0376_polish_item_descriptions")
     if chest_key in polish_376.ITEM_DESCRIPTION_UPDATES:
         expected["description"] = polish_376.ITEM_DESCRIPTION_UPDATES[chest_key][1]
+    if chest_key in POST_0376_CHEST_DESCRIPTION_UPDATES:
+        expected["description"] = POST_0376_CHEST_DESCRIPTION_UPDATES[chest_key]
     assert _normalize_chest_defaults(defaults) == _normalize_chest_defaults(expected)
     assert not chest["tradeable"] and not chest["default_bound"]
     payload = chest["effect_payload"]
@@ -371,7 +386,7 @@ def test_cultivation_mission_description_migration_is_idempotent_and_reversible(
         description_polish_377.apply_cultivation_mission_descriptions(apps, schema)
     for key, (_old_desc, new_desc) in description_polish_377.MISSION_DESCRIPTION_UPDATES.items():
         assert MissionTemplate.objects.get(key=key).description == new_desc
-        assert MISSIONS[key]["description"] == new_desc
+        assert MISSIONS[key]["description"] == POST_0377_DESCRIPTION_UPDATES.get(key, new_desc)
 
     description_polish_377.revert_cultivation_mission_descriptions(apps, schema)
     for key, (old_desc, _new_desc) in description_polish_377.MISSION_DESCRIPTION_UPDATES.items():

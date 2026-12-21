@@ -194,7 +194,7 @@ def arena_ladder_buy_chance_view(request):
     else:
         messages.success(
             request,
-            f"消耗 {res['cost_coins']} 角斗币补买 1 次排位挑战机会，今日剩余挑战 {res['remaining_challenges']} 次。",
+            f"消耗 {res['cost_coins']} 枚角斗币补买 1 次排位挑战机会，今日剩余挑战 {res['remaining_challenges']} 次。",
         )
     return redirect("gameplay:arena_ladder")
 
@@ -228,10 +228,12 @@ def arena_ladder_challenge_view(request):
         sign = "+" if delta >= 0 else ""
         prefix = "复仇" if res["is_revenge"] else "排位挑战"
         note = f"（{res['summary_note']}）" if res.get("summary_note") else ""
+        defender_delta = int(res["defender_score_delta"])
+        defender_sign = "+" if defender_delta >= 0 else ""
         if res["attacker_won"]:
             messages.success(
                 request,
-                f"{prefix}胜利{note}！积分 {sign}{delta}（当前 {res['attacker_score_after']}），对手积分变动 {res['defender_score_delta']}。",
+                f"{prefix}胜利{note}！积分 {sign}{delta}（当前 {res['attacker_score_after']}），对手积分变动 {defender_sign}{defender_delta}。",
             )
         else:
             messages.warning(

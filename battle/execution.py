@@ -230,9 +230,9 @@ def validate_troop_capacity(guests: List[Any], troop_loadout: Dict[str, int]) ->
     if total_troops > total_capacity:
         guest_count = len(guests)
         raise BattlePreparationError(
-            f"兵力超过带兵上限！当前出征{guest_count}名门客，"
-            f"总带兵上限为{total_capacity}，实际兵力为{total_troops}。"
-            f"请减少兵力或增派更多门客。"
+            f"出征护院超过带兵上限：当前出征{guest_count}名门客，"
+            f"总带兵上限为{total_capacity}，已配置护院{total_troops}名，"
+            f"请减少护院或增派更多门客。"
         )
 
 

@@ -720,7 +720,7 @@ def _claim_hermit_guest_attachment_locked(
         return claimed_payload, summary
 
     if locked_manor.active_guest_count >= locked_manor.guest_capacity:
-        raise GameError("聚贤庄已满，请先腾出空位或送闲置门客前往逍遥山庄后再领取隐士")
+        raise GameError("聚贤庄已满，请先腾出空位或送闲置门客前往逍遥山庄后再领取隐士。")
 
     recruited_guest = create_guest_from_template(
         manor=locked_manor,

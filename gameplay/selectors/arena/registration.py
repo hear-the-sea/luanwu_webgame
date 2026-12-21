@@ -100,8 +100,8 @@ def get_arena_coop_summary_context(
             "name": "围攻光明顶",
             "subtitle": "",
             "description": (
-                "江湖告急！魔教教主不仅深夜在山头高唱跑调山歌严重扰民，还拒不缴纳今年的武林卫生管理费！各大门派彻底怒了，誓要荡平这破山头！ "
-                "别装大侠讲究什么单挑了，这年头流行并肩子群殴！请立刻揪出你院子里最能打（或最能抗揍）的3名门客，出门左拐与其他路过的暴躁老哥临时结拜、强行组队！大家凑成一个乌合之众，啊不，正义联盟，浩浩荡荡杀向光明顶！ "
+                "江湖告急！魔教教主不仅深夜在山头高唱跑调山歌严重扰民，还拒不缴纳今年的武林卫生管理费！各大门派彻底怒了，誓要荡平这破山头！"
+                "别装大侠讲究什么单挑了，这年头流行并肩子群殴！请立刻揪出你院子里最能打（或最能抗揍）的3名门客，出门左拐与其他路过的暴躁老哥临时结拜、强行组队！大家凑成一个乌合之众，啊不，正义联盟，浩浩荡荡杀向光明顶！"
                 "讲什么武道规矩，咱们主打一个仗势欺人！冲上去不为除魔卫道，就为了抢魔教食堂那口祖传的大铁锅！打赢了分行李，不对，分战利品，打输了，大不了就地躺下投降，反正魔教包吃包住！抄家伙，上啊！"
             ),
             "player_limit": arena_coop_core.ARENA_COOP_PLAYER_LIMIT,
@@ -120,11 +120,11 @@ def get_arena_coop_summary_context(
                 ),
                 (
                     "比赛方式",
-                    "与其他玩家组成15人队伍，共同击败明教众人，获胜还有神秘奖励哦。",
+                    f"{arena_coop_core.ARENA_COOP_PLAYER_LIMIT} 名玩家协同，每人最多上阵 {arena_coop_core.ARENA_COOP_MAX_GUESTS_PER_ENTRY} 名门客（共 {arena_coop_core.ARENA_COOP_PLAYER_LIMIT * arena_coop_core.ARENA_COOP_MAX_GUESTS_PER_ENTRY} 名门客），共同击败明教众人；通关后有概率获得稀有图纸。",
                 ),
                 (
                     "通关奖励",
-                    "依据贡献排名获得不同角斗币奖励，若使用绿/蓝色门客通关还有额外奖励哦。",
+                    "依据贡献占比与排名发放角斗币；若 3 名上阵门客全部为绿/蓝色稀有度且通关，还可额外获得明教火种与更高概率的圣火令。",
                 ),
             ),
         },
@@ -243,7 +243,10 @@ def get_arena_wheel_summary_context(
             "guest_limit_per_entry": wheel_core.ARENA_WHEEL_MAX_GUESTS_PER_ENTRY,
             "prepare_duration_seconds": wheel_core.ARENA_WHEEL_PREPARE_DURATION_SECONDS,
             "daily_limit": arena_core.ARENA_DAILY_PARTICIPATION_LIMIT,
-            "registration_hint": "需选择 10 名空闲门客；满 6 人后随机分队并进入准备期。",
+            "registration_hint": (
+                f"需选择 {wheel_core.ARENA_WHEEL_MAX_GUESTS_PER_ENTRY} 名空闲门客；"
+                f"满 {wheel_core.ARENA_WHEEL_PLAYER_LIMIT} 人后随机分队并进入准备期。"
+            ),
             "summary_metrics": build_summary_metrics(
                 ("报名人数", f"{wheel_core.ARENA_WHEEL_PLAYER_LIMIT} 人满员开战"),
                 ("参战门客", f"每人 {wheel_core.ARENA_WHEEL_MAX_GUESTS_PER_ENTRY} 名"),

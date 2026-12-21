@@ -81,7 +81,7 @@ def _map_visible_manors() -> QuerySet[ManorModel]:
 
 
 def _map_action_conflict_response() -> JsonResponse:
-    return json_error("请求处理中，请稍候重试", status=409)
+    return json_error("请求处理中，请稍后再试", status=409)
 
 
 def _map_action_error_response(exc: Exception, *, log_message: str, log_args: tuple[object, ...]) -> JsonResponse:

@@ -32,6 +32,12 @@ class MissionTemplate(models.Model):
     enemy_troops = models.JSONField(default=dict, blank=True)
     enemy_troops_display = models.JSONField(default=dict, blank=True, verbose_name="敌军数量显示")
     enemy_technology = models.JSONField(default=dict, blank=True, help_text="敌方护院科技配置")
+    prestige_scaling = models.JSONField(
+        "声望分级配置",
+        default=dict,
+        blank=True,
+        help_text="按发起庄园声望分档的敌方阵容、科技与掉落覆盖配置",
+    )
     entry_cost = models.JSONField(default=dict, blank=True, help_text="任务入场消耗")
     drop_table = models.JSONField(default=dict, blank=True)
     probability_drop_table = models.JSONField(default=dict, blank=True, help_text="概率掉落表")
@@ -70,6 +76,12 @@ class MissionRun(models.Model):
     guests = models.ManyToManyField("guests.Guest", related_name="mission_runs", blank=True)
     guest_snapshots = models.JSONField(default=list, blank=True)
     troop_loadout = models.JSONField(default=dict, blank=True)
+    scaling_snapshot = models.JSONField(
+        "声望档位快照",
+        default=dict,
+        blank=True,
+        help_text="出征时锁定的声望档位与掉落快照",
+    )
     battle_report = models.ForeignKey("battle.BattleReport", null=True, blank=True, on_delete=models.SET_NULL)
     travel_time = models.PositiveIntegerField(default=0, help_text="单程耗时（秒）")
     started_at = models.DateTimeField(auto_now_add=True)

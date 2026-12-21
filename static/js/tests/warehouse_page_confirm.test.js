@@ -227,7 +227,7 @@ test("warehouse page shows the world-unique guest status in the use confirmation
   assert.equal(env.calls.gameConfirm.length, 1);
   assert.equal(
     env.calls.gameConfirm[0].message,
-    "吕布当前状态：仕官（甲庄园，坐标[并州] (1, 2)）\n\n确认使用吕布召唤卷轴？",
+    "吕布当前状态：仕官（甲庄园，坐标[并州] (1, 2)）\n\n确认使用吕布招募卷轴？",
   );
   assert.equal(env.calls.fetch.length, 1);
 });
@@ -265,7 +265,7 @@ test("warehouse page shows world-unique extra protection notice in confirmation"
   assert.equal(env.calls.gameConfirm.length, 1);
   assert.equal(
     env.calls.gameConfirm[0].message,
-    "吕布当前状态：在野\n注意：召唤吕布将立即解除您当前的免战牌保护状态！\n\n确认使用吕布召唤卷轴？",
+    "吕布当前状态：在野\n注意：召唤吕布将立即解除您当前的免战牌保护状态！\n\n确认使用吕布招募卷轴？",
   );
   assert.equal(env.calls.fetch.length, 1);
 });

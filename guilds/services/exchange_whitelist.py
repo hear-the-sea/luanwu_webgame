@@ -149,7 +149,7 @@ def _resolve_user_display_name(user: Any) -> str:
     except ObjectDoesNotExist:
         manor = None
     display_name = getattr(manor, "display_name", "") if manor is not None else ""
-    return str(display_name or getattr(user, "username", "") or "系统")
+    return str(display_name or "系统")
 
 
 def add_exchange_whitelist_item(guild: Guild, operator: Any, item_key: str) -> dict[str, Any]:
@@ -165,7 +165,7 @@ def add_exchange_whitelist_item(guild: Guild, operator: Any, item_key: str) -> d
             GuildMember.objects.select_for_update().filter(guild=guild_locked, user=operator, is_active=True).first()
         )
         if operator_locked is None or not operator_locked.can_manage:
-            raise GuildPermissionError("您没有管理权限")
+            raise GuildPermissionError("你没有管理权限")
 
         if not _is_valid_whitelist_item_key_locked(guild_locked, normalized_key):
             raise GuildWarehouseError("物品不存在或不可设为领用白名单")
@@ -261,7 +261,7 @@ def remove_exchange_whitelist_item(guild: Guild, operator: Any, item_key: str) -
             GuildMember.objects.select_for_update().filter(guild=guild_locked, user=operator, is_active=True).first()
         )
         if operator_locked is None or not operator_locked.can_manage:
-            raise GuildPermissionError("您没有管理权限")
+            raise GuildPermissionError("你没有管理权限")
 
         deleted_count, _ = GuildExchangeWhitelist.objects.filter(
             guild=guild_locked,
@@ -365,7 +365,7 @@ def load_exchange_whitelist_panel_data(guild: Guild) -> dict[str, Any]:
 
     candidate_groups: list[dict[str, Any]] = []
     if resource_options:
-        candidate_groups.append({"label": "帮会资源与精骑", "options": resource_options})
+        candidate_groups.append({"label": "帮会精骑", "options": resource_options})
     if in_stock_options:
         candidate_groups.append({"label": "当前有库存物品", "options": in_stock_options})
     if catalog_only_options:

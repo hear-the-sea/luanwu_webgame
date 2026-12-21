@@ -115,7 +115,7 @@ def test_process_daily_loyalty_increases_paid_guests_and_decreases_unpaid_guests
     assert unpaid_guest.loyalty == 49
     assert paid_guest.loyalty_processed_for_date == today
     assert unpaid_guest.loyalty_processed_for_date == today
-    assert "处理了 2 个门客的忠诚度" in result
+    assert "处理了 2 名门客的忠诚度" in result
 
 
 @pytest.mark.django_db
@@ -163,4 +163,4 @@ def test_process_daily_loyalty_exempts_guests_created_during_the_unpaid_period(
     assert recruited_yesterday.loyalty == recruited_today.loyalty == 20
     assert recruited_yesterday.loyalty_processed_for_date == today
     assert recruited_today.loyalty_processed_for_date == today
-    assert "处理了 2 个门客的忠诚度，0 个门客叛逃" == result
+    assert "处理了 2 名门客的忠诚度，0 名门客叛逃" == result

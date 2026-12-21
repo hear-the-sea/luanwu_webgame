@@ -249,10 +249,14 @@ def _too_many_requests_page_response(
     escaped_message = escape(error_message)
     body = (
         "<!DOCTYPE html>"
-        '<html lang="zh-CN"><head><meta charset="utf-8"><title>请求过于频繁</title></head>'
-        '<body style="font-family:sans-serif;max-width:480px;margin:4rem auto;padding:0 1rem;text-align:center;">'
+        '<html lang="zh-CN"><head><meta charset="utf-8">'
+        '<meta name="viewport" content="width=device-width, initial-scale=1.0">'
+        "<title>请求过于频繁 - 春秋乱世庄园主</title></head>"
+        '<body style="font-family:sans-serif;max-width:480px;margin:4rem auto;padding:1.5rem;text-align:center;'
+        'background:#fdf8ee;color:#3d2b1f;border:1px solid #d4a359;border-radius:8px;">'
         f"<h2>{escaped_message}</h2>"
         f"<p>当前页面访问频率过高，请等待约 {retry_after} 秒后再刷新重试。</p>"
+        '<p><a href="/" style="color:#8b4513;">返回首页</a></p>'
         "</body></html>"
     )
     response = HttpResponse(body, status=429, content_type="text/html; charset=utf-8")

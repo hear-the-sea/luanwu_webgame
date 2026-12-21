@@ -314,7 +314,7 @@ def apply_training_locked(
         .first()
     )
     if locked_guest is None or int(locked_guest.id) != int(guest_id) or int(locked_guest.manor_id) != int(manor.id):
-        raise GuestOwnershipError(message="门客不存在或不属于该庄园")
+        raise GuestOwnershipError(message="门客不存在或不属于你的庄园")
 
     return _apply_training_to_locked_guest(
         manor,
@@ -349,7 +349,7 @@ def _apply_training_to_locked_guest(
     if not isinstance(rng, random.Random):
         raise TypeError("rng must be random.Random")
     if not getattr(locked_guest, "pk", None) or int(locked_guest.manor_id) != int(manor.pk):
-        raise GuestOwnershipError(message="门客不存在或不属于该庄园")
+        raise GuestOwnershipError(message="门客不存在或不属于你的庄园")
 
     projection = project_training_completion(
         locked_guest,
@@ -705,16 +705,16 @@ def use_experience_item_for_guest(manor: Manor, guest: Guest, item_id: int, redu
         .first()
     )
     if not locked_guest:
-        raise GuestOwnershipError(message="门客不存在或不属于您的庄园")
+        raise GuestOwnershipError(message="门客不存在或不属于你的庄园")
     if locked_guest.status != GuestStatus.IDLE:
         raise GuestNotIdleError(locked_guest)
     if locked_guest.training_remaining_seconds is not None:
         raise GuestTrainingInProgressError(
             locked_guest,
-            f"{locked_guest.display_name} 训练已暂停，请先恢复训练",
+            f"{locked_guest.display_name} 的修炼计时正在同步，请稍后刷新页面重试",
         )
     if locked_item.template.key == EXPERIENCE_FRUIT_KEY and locked_guest.level >= EXPERIENCE_FRUIT_MIN_BLOCKED_LEVEL:
-        raise GuestItemConfigurationError("50级以上门客不能使用经验果")
+        raise GuestItemConfigurationError("门客已达50级及以上，无法使用经验果")
 
     result = reduce_training_time_for_guest(locked_guest, normalized_reduce_seconds)
     inventory_core.consume_inventory_item_locked(locked_item, 1)

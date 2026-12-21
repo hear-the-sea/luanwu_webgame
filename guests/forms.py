@@ -6,7 +6,7 @@ from .models import Guest, RecruitmentPool
 
 
 class RecruitForm(forms.Form):
-    pool = forms.ModelChoiceField(queryset=RecruitmentPool.objects.none(), label="招募卡池")
+    pool = forms.ModelChoiceField(queryset=RecruitmentPool.objects.none(), label="招募档位")
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -34,7 +34,7 @@ class AllocateSkillPointsForm(forms.Form):
 
     guest = forms.ModelChoiceField(queryset=Guest.objects.none(), widget=forms.HiddenInput())
     attribute = forms.ChoiceField(choices=ATTRIBUTE_CHOICES, label="属性")
-    points = forms.IntegerField(min_value=1, label="投入技能点")
+    points = forms.IntegerField(min_value=1, label="投入属性点")
 
     def __init__(self, *args, **kwargs):
         manor = kwargs.pop("manor", None)

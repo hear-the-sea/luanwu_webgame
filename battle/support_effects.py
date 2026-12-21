@@ -12,6 +12,8 @@ from __future__ import annotations
 from itertools import chain
 from typing import TYPE_CHECKING, Any, Iterable
 
+from guests.constants import SANTA_OVERLOADED_DELIVERY_SKILL_KEY
+
 from .active_config import HYBRID_SUPPORT_ACTIVE_EFFECTS, PURE_SUPPORT_ACTIVE_EFFECTS, VALID_ACTIVE_SUPPORT_EFFECTS
 from .modifier_lifecycle import refresh_modifier_projections
 from .random_context import (
@@ -40,6 +42,8 @@ _DIAOCHAN_BIYUE_USED_KEY = "_diaochan_biyue_used"
 _DIAOCHAN_BIYUE_SHIELD_KEY = "_diaochan_biyue_shield"
 _DIAOCHAN_BIYUE_AGILITY_KEY = "_diaochan_biyue_agility"
 _DIAOCHAN_BIYUE_NEXT_DMG_KEY = "_diaochan_biyue_next_dmg"
+_SANTA_DELIVERY_STACKS_KEY = "_santa_delivery_stacks"
+_SANTA_SACK_DROPPED_KEY = "_santa_sack_dropped"
 _UNIT_IN_ACTIVE_TURN_KEY = "_unit_in_active_turn"
 _ACTION_SUPPORT_KEYS = (
     _QIZHENG_QI_KEY,
@@ -121,6 +125,14 @@ DEFAULT_PAN_FENG_SELF_VULN_ROUNDS = 1
 
 DEFAULT_XING_DAORONG_BULLY_DMG_BONUS = 0.25
 DEFAULT_XING_DAORONG_TIMID_DMG_PENALTY = 0.15
+
+# 圣诞老人「超载派送」被动常量（按引擎 current_round 计，先攻回合即第 1 回合）
+DEFAULT_SANTA_HEAVY_ROUNDS = 2
+DEFAULT_SANTA_HEAVY_AGILITY_MULT = 0.90
+DEFAULT_SANTA_HEAVY_DR_MULT = 0.85
+DEFAULT_SANTA_MAX_STACKS = 3
+DEFAULT_SANTA_DMG_PER_STACK = 0.06
+DEFAULT_SANTA_LIGHT_AGILITY_MULT = 1.22
 
 # ============ 默认数值常量 ============
 
@@ -326,6 +338,8 @@ def _combined_support_dr_multiplier(
         unit, LIANG_SHANBO_SKILL_KEY
     ):
         combined *= DEFAULT_LIANG_SHANBO_DR_MULT
+    if _is_santa_in_heavy_phase(unit, battle_engine_version=battle_engine_version):
+        combined *= DEFAULT_SANTA_HEAVY_DR_MULT
     state = getattr(unit, "battle_state", None)
     if not isinstance(state, dict):
         return combined
@@ -383,6 +397,9 @@ def apply_support_outgoing_damage(actor: Any, target: Any, damage: float) -> flo
         biyue_bonus = float(biyue_dmg.get("dmg_bonus", 0.0) or 0.0)
         if biyue_bonus > 0:
             full_bonus += biyue_bonus
+    santa_stacks = int(state.get(_SANTA_DELIVERY_STACKS_KEY, 0) or 0)
+    if santa_stacks > 0 and _unit_has_skill_key(actor, SANTA_OVERLOADED_DELIVERY_SKILL_KEY):
+        full_bonus += min(DEFAULT_SANTA_MAX_STACKS, santa_stacks) * DEFAULT_SANTA_DMG_PER_STACK
 
     total_bonus = troop_halved_bonus + full_bonus
     if total_bonus <= 0:
@@ -827,6 +844,7 @@ def _apply_ceyin_heji(
         and int(existing.get("rounds_left", 0) or 0) > 0
         and existing.get("source_side") == actor.side
     )
+    kept_stronger = False
     if is_refresh:
         assert isinstance(existing, dict)
         if caster_int >= float(existing.get("source_intellect", 0.0) or 0.0):
@@ -848,14 +866,21 @@ def _apply_ceyin_heji(
                     "skill_name": str(skill.get("name") or "策印合击"),
                 }
             )
+            applied_rounds = duration_rounds
+            applied_charges = max_charges
+            applied_weight = weight_mult
         else:
             # 留强补层：低智军师不覆盖高智军师的印记威力，仅刷新回合与补满层数。
+            kept_stronger = True
             existing["caster"] = actor
             existing["rounds_left"] = max(int(existing.get("rounds_left", 0) or 0), duration_rounds)
             existing["applied_round"] = actor.current_round
             existing["last_tick_round"] = actor.current_round
             existing["charges"] = max(int(existing.get("charges", 0) or 0), max_charges)
             existing["weight_mult"] = max(float(existing.get("weight_mult", 1.0) or 1.0), weight_mult)
+            applied_rounds = int(existing["rounds_left"])
+            applied_charges = int(existing["charges"])
+            applied_weight = float(existing["weight_mult"])
     else:
         target_state[_CEYIN_MARK_KEY] = {
             "caster": actor,
@@ -873,19 +898,35 @@ def _apply_ceyin_heji(
             "damage_formula": damage_formula,
             "skill_name": str(skill.get("name") or "策印合击"),
         }
+        applied_rounds = duration_rounds
+        applied_charges = max_charges
+        applied_weight = weight_mult
 
     _sync_ceyin_target_weight(target)
     mark_active_skill_cooldown(actor, skill, battle_engine_version=battle_engine_version)
-    ceyin_detail = (
-        f"刷新策印（集火 {duration_rounds} 回合，补满 {max_charges} 层）"
-        if is_refresh
-        else f"施加策印（集火 {duration_rounds} 回合，上限 {max_charges} 层）"
-    )
-    ceyin_message = (
-        f"刷新 {target.name} 的策印（集火 {duration_rounds} 回合，补满 {max_charges} 层）"
-        if is_refresh
-        else f"标记 {target.name}（集火 {duration_rounds} 回合，上限 {max_charges} 层）"
-    )
+    applied_weight_label = str(int(applied_weight)) if applied_weight.is_integer() else f"{applied_weight:g}"
+    if is_refresh and kept_stronger:
+        ceyin_detail = (
+            f"刷新策印并保留更强印记（受击权重×{applied_weight_label}，持续 {applied_rounds} 回合，"
+            f"当前 {applied_charges} 层）"
+        )
+        ceyin_message = (
+            f"刷新 {target.name} 的策印并保留更强印记（受击权重×{applied_weight_label}，持续 {applied_rounds} 回合，"
+            f"当前 {applied_charges} 层）"
+        )
+    elif is_refresh:
+        ceyin_detail = (
+            f"刷新策印（受击权重×{applied_weight_label}，持续 {applied_rounds} 回合，补满 {applied_charges} 层）"
+        )
+        ceyin_message = (
+            f"刷新 {target.name} 的策印（受击权重×{applied_weight_label}，持续 {applied_rounds} 回合，"
+            f"补满 {applied_charges} 层）"
+        )
+    else:
+        ceyin_detail = (
+            f"施加策印（受击权重×{applied_weight_label}，持续 {applied_rounds} 回合，上限 {applied_charges} 层）"
+        )
+        ceyin_message = f"标记 {target.name}（受击权重×{applied_weight_label}，持续 {applied_rounds} 回合，上限 {applied_charges} 层）"
     return [
         {
             "type": "passive",
@@ -967,8 +1008,12 @@ def _apply_qizheng_xiangsheng(
         existing_qi["dmg_bonus"] = max(float(existing_qi.get("dmg_bonus", 0.0) or 0.0), dmg_bonus)
         if qi_defer:
             existing_qi["pending"] = max(int(existing_qi.get("pending", 0) or 0), duration)
+            applied_qi_duration = int(existing_qi["pending"])
         else:
             existing_qi["active"] = max(int(existing_qi.get("active", 0) or 0), duration)
+            applied_qi_duration = int(existing_qi["active"])
+        applied_qi_luck = float(existing_qi["luck_bonus"])
+        applied_qi_dmg = float(existing_qi["dmg_bonus"])
     else:
         qi_state[_QIZHENG_QI_KEY] = {
             "luck_bonus": luck_bonus,
@@ -976,8 +1021,14 @@ def _apply_qizheng_xiangsheng(
             "active": 0 if qi_defer else duration,
             "pending": duration if qi_defer else 0,
         }
+        applied_qi_luck = luck_bonus
+        applied_qi_dmg = dmg_bonus
+        applied_qi_duration = duration
 
-    qi_detail = f"运势+{int(luck_bonus)}，伤害+{int(round(dmg_bonus * 100))}%（持续 {duration} 次行动）"
+    qi_detail = (
+        f"运势+{int(round(applied_qi_luck))}（上限300），伤害+{int(round(applied_qi_dmg * 100))}%"
+        f"（对护院效果减半，持续 {applied_qi_duration} 次行动）"
+    )
     events.append(
         {
             "type": "passive",
@@ -1027,14 +1078,19 @@ def _apply_qizheng_xiangsheng(
         existing_zheng["dr_mult"] = min(float(existing_zheng.get("dr_mult", 1.0) or 1.0), zheng_dr_mult)
         if zheng_defer:
             existing_zheng["pending"] = max(int(existing_zheng.get("pending", 0) or 0), duration)
+            applied_zheng_duration = int(existing_zheng["pending"])
         else:
             existing_zheng["active"] = max(int(existing_zheng.get("active", 0) or 0), duration)
+            applied_zheng_duration = int(existing_zheng["active"])
+        applied_zheng_dr_mult = float(existing_zheng["dr_mult"])
     else:
         zheng_state[_QIZHENG_ZHENG_KEY] = {
             "dr_mult": zheng_dr_mult,
             "active": 0 if zheng_defer else duration,
             "pending": duration if zheng_defer else 0,
         }
+        applied_zheng_dr_mult = zheng_dr_mult
+        applied_zheng_duration = duration
 
     healed = 0
     if not already_in_zheng and not healed_this_round and 0 < zheng_target.hp < zheng_target.max_hp:
@@ -1046,13 +1102,18 @@ def _apply_qizheng_xiangsheng(
         zheng_target.hp += healed
         _state_payload(actor)[_QIZHENG_HEAL_ROUND_KEY] = int(actor.current_round)
 
-    dr_pct = int(round((1.0 - zheng_dr_mult) * 100))
+    dr_pct = int(round((1.0 - applied_zheng_dr_mult) * 100))
+    zheng_duration_text = (
+        f"即时减伤并持续至后续 {applied_zheng_duration} 次行动"
+        if zheng_defer
+        else f"持续 {applied_zheng_duration} 次行动"
+    )
     if already_in_zheng:
-        zheng_detail = f"刷新减伤{dr_pct}%（已在守正态，不重复回血）"
+        zheng_detail = f"刷新减伤{dr_pct}%（{zheng_duration_text}，已在守正态，不重复回血）"
     elif healed == 0 and healed_this_round and 0 < zheng_target.hp < zheng_target.max_hp:
-        zheng_detail = f"所受伤害-{dr_pct}%（本回合已触发守正回血）"
+        zheng_detail = f"所受伤害-{dr_pct}%（{zheng_duration_text}，本回合全队已触发过守正回血）"
     else:
-        zheng_detail = f"所受伤害-{dr_pct}%（持续 {duration} 次行动）"
+        zheng_detail = f"所受伤害-{dr_pct}%（{zheng_duration_text}）"
 
     zheng_event: dict[str, Any] = {
         "type": "passive",
@@ -1265,6 +1326,7 @@ def _apply_pan_feng_kaishan_liejia(
         existing_exposed["applied_round"] = current_round
         existing_exposed["last_tick_round"] = current_round
         applied_vuln = float(existing_exposed["vuln_bonus"])
+        applied_self_vuln_rounds = int(existing_exposed["rounds_left"])
     else:
         actor_state[_PAN_FENG_EXPOSED_KEY] = {
             "caster": actor,
@@ -1275,14 +1337,17 @@ def _apply_pan_feng_kaishan_liejia(
             "last_tick_round": current_round,
         }
         applied_vuln = self_vuln_bonus
+        applied_self_vuln_rounds = self_vuln_rounds
 
     vuln_pct = int(round(applied_vuln * 100))
+    armor_def_mult = float(STATUS_DEFINITIONS.get("armor_broken", {}).get("defense_multiplier", 0.75))
+    armor_def_pct = int(round((1.0 - armor_def_mult) * 100))
     armor_part = (
-        f"震裂护甲（破甲 {armor_break_rounds} 回合，防御-25%），"
+        f"震裂护甲（破甲 {armor_break_rounds} 回合，防御-{armor_def_pct}%），"
         if armor_broken_applied
         else "目标免疫异常状态（破甲未生效），"
     )
-    detail = f"{armor_part}自身收势露怯（受击伤害+{vuln_pct}%，持续 {self_vuln_rounds} 回合）"
+    detail = f"{armor_part}{actor.name}收势露怯（受击伤害+{vuln_pct}%，持续 {applied_self_vuln_rounds} 回合）"
     skill_name = str(skill.get("name") or "开山裂甲")
     return [
         {
@@ -1436,6 +1501,7 @@ def _apply_xiaomei_weak_point_assault(
         existing["last_tick_round"] = current_round
         applied_weight = float(existing["weight_mult"])
         applied_vuln = float(existing["vuln_bonus"])
+        applied_rounds = int(existing["rounds_left"])
     else:
         target_state[_XIAOMEI_WEAK_POINT_KEY] = {
             "caster": actor,
@@ -1450,13 +1516,14 @@ def _apply_xiaomei_weak_point_assault(
         }
         applied_weight = weight_mult
         applied_vuln = effective_vuln_bonus
+        applied_rounds = duration_rounds
 
     _sync_xiaomei_target_weight(target)
     vuln_pct = int(round(applied_vuln * 100))
     weight_label = str(int(applied_weight)) if applied_weight.is_integer() else f"{applied_weight:g}"
-    action_verb = "刷新破绽" if is_refresh else "标记破绽"
+    action_verb = "刷新弱点破绽" if is_refresh else "标记弱点破绽"
     bond_prefix = "孙阿牛同阵呼应，" if bond_active else ""
-    detail = f"{bond_prefix}{action_verb}（受击权重×{weight_label}，易伤+{vuln_pct}%，持续 {duration_rounds} 回合）"
+    detail = f"{bond_prefix}{action_verb}（受击权重×{weight_label}，易伤+{vuln_pct}%，持续 {applied_rounds} 回合）"
     skill_name = str(skill.get("name") or "弱点攻势")
     return [
         {
@@ -1513,7 +1580,7 @@ def _apply_niulang_star_magpie(
                 "pending": ally_duration if defer else 0,
             }
         dmg_pct = int(round(ally_dmg_bonus * 100))
-        detail = f"{actor.name}挥鞭唤群鹊，{zhinv_target.name}攻势渐猛，下一次行动伤害+{dmg_pct}%"
+        detail = f"挥鞭唤鹊相助，下一次行动伤害+{dmg_pct}%（对护院效果减半）"
         events.append(
             {
                 "type": "passive",
@@ -1583,6 +1650,8 @@ def _apply_zhinv_cloud_brocade(
         existing["rounds_left"] = max(int(existing.get("rounds_left", 0) or 0), duration_rounds)
         existing["applied_round"] = current_round
         existing["last_tick_round"] = current_round
+        applied_dr_mult = float(existing["dr_mult"])
+        applied_rounds = int(existing["rounds_left"])
     else:
         target_state[_ZHINV_BROCADE_DR_KEY] = {
             "caster": actor,
@@ -1591,6 +1660,8 @@ def _apply_zhinv_cloud_brocade(
             "applied_round": current_round,
             "last_tick_round": current_round,
         }
+        applied_dr_mult = effective_dr_mult
+        applied_rounds = duration_rounds
 
     caster_int = float(getattr(actor, "intellect_attr", 0) or 0)
     healed = 0
@@ -1603,18 +1674,13 @@ def _apply_zhinv_cloud_brocade(
             healed = min(max(1, int(raw_heal)), target.max_hp - target.hp)
             target.hp += healed
 
-    dr_pct = int(round((1.0 - effective_dr_mult) * 100))
+    dr_pct = int(round((1.0 - applied_dr_mult) * 100))
     effect_label = "鹊桥同心·云锦护佑" if bond_active else "云锦护佑"
+    refresh_prefix = "刷新" if already_in_brocade else ""
     if bond_active:
-        if already_in_brocade:
-            detail = f"{actor.name}在阵前相和，刷新{target.name}所受伤害-{dr_pct}%（持续 {duration_rounds} 回合）"
-        else:
-            detail = f"{actor.name}在阵前相和，{target.name}所受伤害-{dr_pct}%（持续 {duration_rounds} 回合）"
+        detail = f"织锦相护，{refresh_prefix}所受伤害-{dr_pct}%（持续 {applied_rounds} 回合）"
     else:
-        if already_in_brocade:
-            detail = f"刷新所受伤害-{dr_pct}%（持续 {duration_rounds} 回合）"
-        else:
-            detail = f"所受伤害-{dr_pct}%（持续 {duration_rounds} 回合）"
+        detail = f"{refresh_prefix}所受伤害-{dr_pct}%（持续 {applied_rounds} 回合）"
     event: dict[str, Any] = {
         "type": "passive",
         "side": actor.side,
@@ -1760,6 +1826,11 @@ def _apply_liang_shanbo_pavilion_escort(
         and existing_protector is actor
         and int(getattr(existing_protector, "hp", 0) or 0) > 0
     )
+    applied_rounds = (
+        max(int(existing.get("rounds_left", 0) or 0), duration_rounds)
+        if refreshed and isinstance(existing, dict)
+        else duration_rounds
+    )
     target_state[_LIANG_ESCORT_KEY] = {
         "caster": actor,
         "protector": actor,
@@ -1767,11 +1838,7 @@ def _apply_liang_shanbo_pavilion_escort(
         "protector_guest_id": actor.guest_id,
         "share_ratio": share_ratio,
         "min_protector_hp_ratio": min_hp_ratio,
-        "rounds_left": (
-            max(int(existing.get("rounds_left", 0) or 0), duration_rounds)
-            if refreshed and isinstance(existing, dict)
-            else duration_rounds
-        ),
+        "rounds_left": applied_rounds,
         "applied_round": current_round,
         "last_tick_round": current_round,
     }
@@ -1779,7 +1846,7 @@ def _apply_liang_shanbo_pavilion_escort(
     share_pct = int(round(share_ratio * 100))
     hp_pct = int(round(min_hp_ratio * 100))
     refresh_prefix = "刷新护持，" if refreshed else ""
-    detail = f"{refresh_prefix}{actor.name}生命>{hp_pct}%时代为分担{share_pct}%所受伤害（持续 {duration_rounds} 回合）"
+    detail = f"{refresh_prefix}生命高于{hp_pct}%时，代为分担{share_pct}%所受伤害（持续 {applied_rounds} 回合）"
     return [
         {
             "type": "passive",
@@ -1822,7 +1889,7 @@ def initialize_liangzhu_battle_effects(
             pct = int(round(DEFAULT_BUTTERFLY_DMG_PER_STACK * 100))
             detail = (
                 f"获得 {DEFAULT_BUTTERFLY_INITIAL_STACKS} 层「情切」"
-                f"（最多 {DEFAULT_BUTTERFLY_MAX_STACKS} 层，释放技能耗尽层数每层伤害+{pct}%）"
+                f"（最多 {DEFAULT_BUTTERFLY_MAX_STACKS} 层，释放主动技能时耗尽全部层数，每层使本次技能伤害+{pct}%）"
             )
             events.append(
                 {
@@ -2064,7 +2131,7 @@ def record_pavilion_escort_after_hit(
     if after <= before:
         return []
 
-    detail = f"{protector.name}替其分担伤害，积累 1 层「情切」（当前 {after}/{max_stacks} 层）"
+    detail = f"{protector.name}代为分担伤害，积累 1 层「情切」（当前 {after}/{max_stacks} 层）"
     return [
         {
             "type": "passive",
@@ -2170,8 +2237,16 @@ def check_liangzhu_butterfly_triggers(
 
             dmg_pct = int(round(dmg_bonus * 100))
             luck_int = int(round(luck_bonus))
-            cleanse_part = f"净化{'、'.join(cleansed_labels)}" if cleansed_labels else "净化全部异常状态"
-            detail = f"{unit.name}率先阵亡，悲恸化蝶：{cleanse_part}，余下战斗伤害+{dmg_pct}%、运势+{luck_int}"
+            heal_pct = int(round(heal_ratio * 100))
+            heal_part = f"回复{heal_pct}%最大生命" if healed > 0 else f"回复{heal_pct}%最大生命（已满血）"
+            if cleansed_labels:
+                cleanse_part = f"净化基础异常状态（{'、'.join(cleansed_labels)}）"
+            else:
+                cleanse_part = "当前无常规异常状态"
+            detail = (
+                f"{unit.name}率先阵亡，悲恸化蝶：{cleanse_part}，{heal_part}，"
+                f"余下战斗伤害+{dmg_pct}%、运势+{luck_int}"
+            )
             event: dict[str, Any] = {
                 "type": "passive",
                 "side": survivor.side,
@@ -2280,15 +2355,18 @@ def get_effective_agility(
     status_mult = get_agility_multiplier(unit)
     if battle_engine_version not in SUPPORT_ACTIVE_SKILLS_V15_ENGINE_VERSIONS:
         return max(0.0, base * status_mult)
+    multiplier = 1.0
     state = getattr(unit, "battle_state", None)
-    if not isinstance(state, dict):
-        return max(0.0, base * status_mult)
-    boost = state.get(_DIAOCHAN_BIYUE_AGILITY_KEY)
-    if not isinstance(boost, dict):
-        return max(0.0, base * status_mult)
-    if int(boost.get("round", -1)) != int(getattr(unit, "current_round", 0) or 0):
-        return max(0.0, base * status_mult)
-    multiplier = float(boost.get("multiplier", 1.0 + DEFAULT_BIYUE_AGILITY_BONUS_RATIO) or 1.0)
+    if isinstance(state, dict):
+        boost = state.get(_DIAOCHAN_BIYUE_AGILITY_KEY)
+        if isinstance(boost, dict) and int(boost.get("round", -1)) == int(getattr(unit, "current_round", 0) or 0):
+            multiplier *= float(boost.get("multiplier", 1.0 + DEFAULT_BIYUE_AGILITY_BONUS_RATIO) or 1.0)
+    if _has_santa_overloaded_delivery(unit, battle_engine_version=battle_engine_version):
+        round_no = int(getattr(unit, "current_round", 0) or 0)
+        if 1 <= round_no <= DEFAULT_SANTA_HEAVY_ROUNDS:
+            multiplier *= DEFAULT_SANTA_HEAVY_AGILITY_MULT
+        elif round_no > DEFAULT_SANTA_HEAVY_ROUNDS:
+            multiplier *= DEFAULT_SANTA_LIGHT_AGILITY_MULT
     return max(0.0, base * multiplier * status_mult)
 
 
@@ -2382,11 +2460,11 @@ def try_trigger_diaochan_biyue_on_lethal_damage(
         "pending": 1 if defer_dmg else 0,
     }
 
-    cleanse_part = f"净化{'、'.join(cleansed)}" if cleansed else "净化所有异常状态"
+    cleanse_clause = f"净化{'、'.join(cleansed)}，" if cleansed else ""
     agility_pct = int(round(DEFAULT_BIYUE_AGILITY_BONUS_RATIO * 100))
     dmg_pct = int(round(DEFAULT_BIYUE_NEXT_ACTION_DMG_BONUS * 100))
     detail = (
-        f"抵御致命伤害并保留1点生命，{cleanse_part}，"
+        f"抵御致命伤害并保留1点生命，{cleanse_clause}"
         f"本回合无法被选中且免疫所有伤害与异常状态；下回合敏捷+{agility_pct}%，下一次行动伤害+{dmg_pct}%"
     )
     return [
@@ -2448,6 +2526,112 @@ def check_diaochan_biyue_alone_invalidation(
                         "unit_state": snapshot_unit_state(unit),
                     }
                 )
+    return events
+
+
+def _has_santa_overloaded_delivery(
+    unit: Any,
+    *,
+    battle_engine_version: str = CURRENT_BATTLE_ENGINE_VERSION,
+) -> bool:
+    return (
+        battle_engine_version in SUPPORT_ACTIVE_SKILLS_V15_ENGINE_VERSIONS
+        and getattr(unit, "kind", "") == "guest"
+        and _unit_has_skill_key(unit, SANTA_OVERLOADED_DELIVERY_SKILL_KEY)
+    )
+
+
+def _is_santa_in_heavy_phase(
+    unit: Any,
+    *,
+    battle_engine_version: str = CURRENT_BATTLE_ENGINE_VERSION,
+) -> bool:
+    if not _has_santa_overloaded_delivery(unit, battle_engine_version=battle_engine_version):
+        return False
+    round_no = int(getattr(unit, "current_round", 0) or 0)
+    return 1 <= round_no <= DEFAULT_SANTA_HEAVY_ROUNDS
+
+
+def record_santa_overloaded_delivery_hit(
+    unit: Any,
+    *,
+    applied_damage: int,
+    battle_engine_version: str = CURRENT_BATTLE_ENGINE_VERSION,
+) -> list[dict[str, Any]]:
+    """圣诞老人「超载派送」受击叠层：从先攻回合起算第 1~2 回合内每次实际受击且存活时叠 1 层「颠礼」（上限 3 层）。"""
+    if applied_damage <= 0 or int(getattr(unit, "hp", 0) or 0) <= 0:
+        return []
+    if not _is_santa_in_heavy_phase(unit, battle_engine_version=battle_engine_version):
+        return []
+    state = _state_payload(unit)
+    current_stacks = max(0, int(state.get(_SANTA_DELIVERY_STACKS_KEY, 0) or 0))
+    if current_stacks >= DEFAULT_SANTA_MAX_STACKS:
+        return []
+    new_stacks = current_stacks + 1
+    state[_SANTA_DELIVERY_STACKS_KEY] = new_stacks
+    dmg_pct = int(round(new_stacks * DEFAULT_SANTA_DMG_PER_STACK * 100))
+    detail = f"负重受击颠出礼盒，获得「颠礼」（当前 {new_stacks}/{DEFAULT_SANTA_MAX_STACKS} 层，直接伤害+{dmg_pct}%）"
+    return [
+        {
+            "type": "passive",
+            "side": getattr(unit, "side", ""),
+            "unit": getattr(unit, "name", ""),
+            "target_name": getattr(unit, "name", ""),
+            "effect": "超载派送",
+            "source_actor": getattr(unit, "name", ""),
+            "source_guest_id": getattr(unit, "guest_id", None),
+            "detail_message": detail,
+            "message": detail,
+            "unit_state": snapshot_unit_state(unit),
+        }
+    ]
+
+
+def check_santa_sack_drop_events(
+    attacker_team: Iterable[Any],
+    defender_team: Iterable[Any],
+    *,
+    round_no: int,
+    battle_engine_version: str = CURRENT_BATTLE_ENGINE_VERSION,
+) -> list[dict[str, Any]]:
+    """自第 3 回合（先攻回合计第 1 回合）起卸下礼袋，记录一次「卸袋疾驰」战报事件。"""
+    if int(round_no or 0) <= DEFAULT_SANTA_HEAVY_ROUNDS:
+        return []
+    if battle_engine_version not in SUPPORT_ACTIVE_SKILLS_V15_ENGINE_VERSIONS:
+        return []
+    events: list[dict[str, Any]] = []
+    for unit in chain(alive(list(attacker_team)), alive(list(defender_team))):
+        if not _has_santa_overloaded_delivery(unit, battle_engine_version=battle_engine_version):
+            continue
+        state = _state_payload(unit)
+        if state.get(_SANTA_SACK_DROPPED_KEY):
+            continue
+        state[_SANTA_SACK_DROPPED_KEY] = True
+        stacks = min(DEFAULT_SANTA_MAX_STACKS, max(0, int(state.get(_SANTA_DELIVERY_STACKS_KEY, 0) or 0)))
+        agi_pct = int(round((DEFAULT_SANTA_LIGHT_AGILITY_MULT - 1.0) * 100))
+        heavy_dr_pct = int(round((1.0 - DEFAULT_SANTA_HEAVY_DR_MULT) * 100))
+        if stacks > 0:
+            dmg_pct = int(round(stacks * DEFAULT_SANTA_DMG_PER_STACK * 100))
+            detail = (
+                f"抛空重袋轻装疾驰，卸除{heavy_dr_pct}%减伤并停止叠层，"
+                f"有效敏捷+{agi_pct}%，保留 {stacks} 层「颠礼」（直接伤害+{dmg_pct}%）"
+            )
+        else:
+            detail = f"抛空重袋轻装疾驰，卸除{heavy_dr_pct}%减伤并停止叠层，有效敏捷+{agi_pct}%"
+        events.append(
+            {
+                "type": "passive",
+                "side": getattr(unit, "side", ""),
+                "unit": getattr(unit, "name", ""),
+                "target_name": getattr(unit, "name", ""),
+                "effect": "卸袋疾驰",
+                "source_actor": getattr(unit, "name", ""),
+                "source_guest_id": getattr(unit, "guest_id", None),
+                "detail_message": detail,
+                "message": detail,
+                "unit_state": snapshot_unit_state(unit),
+            }
+        )
     return events
 
 

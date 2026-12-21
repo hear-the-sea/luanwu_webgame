@@ -216,7 +216,7 @@ def donate_resource(request: Any) -> HttpResponse:
     outcome = execute_guild_action(
         request,
         action=lambda: contribution_service.donate_resource(member, resource_type, amount),
-        success_message="捐赠成功！您获得了相应的贡献度",
+        success_message=lambda result: f"捐献成功！获得 {result['contribution_gained']:,} 贡献度。",
         error_message_formatter=sanitize_error_message,
     )
     if outcome.succeeded:

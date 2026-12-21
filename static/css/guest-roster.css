@@ -405,9 +405,9 @@
         min-width: 3.4em;
     }
 
-    .guest-col-level::before { content: "等级: "; }
-    .guest-col-loyalty::before { content: "忠诚: "; }
-    .guest-col-hp::before { content: "生命: "; }
+    .guest-col-level::before { content: "等级："; }
+    .guest-col-loyalty::before { content: "忠诚："; }
+    .guest-col-hp::before { content: "生命："; }
 
     .guest-col-salary {
         grid-area: salary;
@@ -453,7 +453,7 @@
         font-size: 0.9rem;
     }
 
-    .guest-col-upgrade::before { content: "升级: "; }
+    .guest-col-upgrade::before { content: "升级："; }
 
     .guest-col-actions {
         grid-area: actions;

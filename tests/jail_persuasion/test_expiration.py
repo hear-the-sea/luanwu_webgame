@@ -42,7 +42,7 @@ def test_listing_filters_expired_prisoners_read_only_and_explicit_cleanup_releas
 def test_observe_releases_expired_prisoner_and_rejects_action(persuasion_world):
     _expire(persuasion_world.prisoner)
 
-    with pytest.raises(JailError, match="满30天"):
+    with pytest.raises(JailError, match="满 30 天"):
         observe_prisoner(persuasion_world.captor, persuasion_world.prisoner.pk)
 
     persuasion_world.prisoner.refresh_from_db()
@@ -57,7 +57,7 @@ def test_observe_releases_expired_prisoner_and_rejects_action(persuasion_world):
 def test_recruit_releases_expired_prisoner_before_checking_recruitment(persuasion_world):
     _expire(persuasion_world.prisoner)
 
-    with pytest.raises(JailError, match="满30天"):
+    with pytest.raises(JailError, match="满 30 天"):
         recruit_prisoner(persuasion_world.captor, persuasion_world.prisoner.pk)
 
     persuasion_world.prisoner.refresh_from_db()

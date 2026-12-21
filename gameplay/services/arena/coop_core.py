@@ -186,7 +186,7 @@ def _register_arena_coop_entry_locked(
             ArenaCoopEvent.Status.RUNNING,
         ],
     ).exists():
-        raise ArenaEntryStateError("您已有进行中的围攻光明顶报名，请等待本场结束")
+        raise ArenaEntryStateError("你已有进行中的围攻光明顶报名，请等待本场结束")
 
     selected_guests = load_selected_guests_locked(locked_manor, selected_guest_ids)
     deduct_registration_silver_locked(locked_manor, silver_cost=ARENA_COOP_REGISTRATION_SILVER_COST)
@@ -249,7 +249,7 @@ def _lock_coop_cancellation_context(
         .first()
     )
     if identity is None:
-        raise ArenaCancellationError("当前没有可撤销的共斗报名")
+        raise ArenaCancellationError("当前没有可撤销的围攻光明顶报名")
 
     entry_id, event_id = identity
     event = ArenaCoopEvent.objects.select_for_update().get(pk=event_id)
@@ -263,7 +263,7 @@ def _lock_coop_cancellation_context(
         .first()
     )
     if entry is None:
-        raise ArenaCancellationError("当前没有可撤销的共斗报名")
+        raise ArenaCancellationError("当前没有可撤销的围攻光明顶报名")
     return locked_manor, entry, event
 
 

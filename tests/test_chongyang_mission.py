@@ -362,4 +362,4 @@ def test_chongyang_plague_god_skills_enrage_and_weaken_in_real_battle(chongyang_
         for hit in (event, *(event.get("additional_targets") or []))
         for status in (hit.get("status_inflicted") or [])
     ]
-    assert "士气低落" in inflicted_statuses
+    assert "虚弱" in inflicted_statuses

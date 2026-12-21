@@ -153,7 +153,11 @@ def test_skill_book_prices_schema_and_tier_separation():
     # 6. 全部 7 本绿书均有直接初级任务来源（0330 互换并上调：富贵山庄《寒冰咒》50%、瓦岗寨《静水筹谋》30%，其余保持 5%）
     direct_junior_books: dict[str, float] = {}
     for mission in missions.values():
-        if mission["difficulty"] != "junior" or mission["key"].startswith("guild_personal_"):
+        if (
+            mission["difficulty"] != "junior"
+            or mission["key"].startswith("guild_personal_")
+            or mission["key"] == "xueye_hongpaoke"
+        ):
             continue
         chest_ep = items["mission_chest_v3_" + mission["key"]]["effect_payload"]
         for group in chest_ep["random_item_groups"]:

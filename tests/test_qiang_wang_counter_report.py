@@ -52,7 +52,8 @@ def test_counter_after_reselected_normal_shows_actual_source_and_sides(viewer, c
     text = "".join(strip_tags(html).split())
 
     assert text.count(f"{counter_side_label}枪王爆发反戈一击") == 1
-    assert "对李利贞造成伤害500，伤害人数0" in text
+    assert "对李利贞造成伤害500" in text
+    assert "伤害人数" not in text
     assert f"{defeated_side_label}李利贞被击败" in text
     assert text.index("普通攻击：对恶来") < text.index("枪王爆发反戈一击")
     assert text.count("普通攻击") == 1

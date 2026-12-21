@@ -280,7 +280,7 @@ def get_warehouse_items(
         ):
             item.exchange_disabled_reason = "本周限购已达上限"
         elif available_quantity <= 0:
-            item.exchange_disabled_reason = "库存不足一个完整兑换单位"
+            item.exchange_disabled_reason = f"库存不足，无法兑换（每次至少 {item.exchange_unit} 件）"
         elif exchange_max_quantity <= 0:
             item.exchange_disabled_reason = "可用贡献度不足" if reserved_contribution > 0 else "贡献度不足"
         else:
@@ -295,7 +295,7 @@ def get_warehouse_items(
             )
             if not resolved_cavalry_state["is_unlocked"]:
                 item.can_exchange = False
-                item.exchange_disabled_reason = "请先研究训练嗜血铁骑科技"
+                item.exchange_disabled_reason = "请先研究科技「训练嗜血铁骑」"
             item.exchange_max_quantity = min(item.exchange_max_quantity, resolved_cavalry_state["max_batch"])
             if member:
                 remaining_space = get_manor_troop_remaining_space(member.user.manor)

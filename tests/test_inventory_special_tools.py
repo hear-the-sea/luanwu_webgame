@@ -367,7 +367,7 @@ def test_sheep_wrath_consumes_one_gold_bar_and_clears_target_resources_and_manor
     assert result["清空粮食"] == 8765
     assert result["清空护院"] == 500
     assert result["消耗金条"] == 1
-    assert "庄园护院×500已清空；消耗金条×1" in result["_message"]
+    assert "庄园护院 500 名已清空；消耗金条 1 根" in result["_message"]
     assert target.silver == 0
     assert target.grain == 0
     assert not InventoryItem.objects.filter(
@@ -449,12 +449,16 @@ def test_sheep_wrath_description_matches_yaml_and_migration():
         ]
     }
     yaml_description = items["guild_sheep_wrath"]["description"]
-    assert yaml_description == cooldown_388.UPDATED_DESCRIPTION
+    expected_yaml_description = (
+        "别惹老实人，更别惹发飙的羊！消耗1根金条对可攻击目标使用，无视银库免掠保底，"
+        "瞬间席卷清空对方当前庄园内的银两、粮食与驻庄护院（不含已出征、驻防及钱庄护院；同一庄园7天内至多中招1次）。"
+    )
+    assert yaml_description == expected_yaml_description
     assert cooldown_388.PREVIOUS_DESCRIPTION == polish_376.ITEM_DESCRIPTION_UPDATES["guild_sheep_wrath"][1]
     assert polish_376.ITEM_DESCRIPTION_UPDATES["guild_sheep_wrath"][0] == migration.UPDATED_DESCRIPTION
 
     template = ItemTemplate.objects.get(key="guild_sheep_wrath")
-    assert template.description == yaml_description
+    assert template.description == cooldown_388.UPDATED_DESCRIPTION
 
     schema_editor = SimpleNamespace(connection=connection)
     migration.update_sheep_wrath_description_reverse(apps, schema_editor)
@@ -475,7 +479,7 @@ def test_sheep_wrath_description_matches_yaml_and_migration():
 
     cooldown_388.update_sheep_wrath_cooldown_description_forward(apps, schema_editor)
     template.refresh_from_db()
-    assert template.description == yaml_description
+    assert template.description == cooldown_388.UPDATED_DESCRIPTION
 
 
 def test_slave_card_occupies_guest_for_one_hour_then_releases_it(django_user_model):
@@ -746,7 +750,7 @@ def test_injury_card_only_targets_idle_guests(django_user_model):
     )
     card = InventoryItem.objects.create(manor=source, template=card_template, quantity=2)
 
-    with pytest.raises(ItemNotUsableError, match="没有可使其重伤的门客"):
+    with pytest.raises(ItemNotUsableError, match="没有可使其重伤的空闲门客"):
         use_inventory_item(card, source, target_manor_id=target.pk)
 
     card.refresh_from_db()

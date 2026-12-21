@@ -299,9 +299,9 @@ def reforge_equipment_affix(
         if locked_equipment is None or locked_equipment.quantity < 1:
             raise ForgeOperationError("仓库中没有该装备")
         if normalized_binding_mode == "bound" and locked_equipment.bound_quantity < 1:
-            raise ForgeOperationError("仓库中没有可重铸的绑定该装备")
+            raise ForgeOperationError(f"仓库中没有可重铸的绑定「{locked_equipment.template.name}」")
         if normalized_binding_mode == "unbound" and locked_equipment.unbound_quantity < 1:
-            raise ForgeOperationError("仓库中没有可重铸的非绑定该装备")
+            raise ForgeOperationError(f"仓库中没有可重铸的非绑定「{locked_equipment.template.name}」")
 
         frozen_gold_bars = get_frozen_gold_bars_locked(locked_manor) if GOLD_BAR_ITEM_KEY in costs else 0
         for mat_key, required_amount in costs.items():
@@ -315,9 +315,9 @@ def reforge_equipment_affix(
                             f"可用金条不足，需要 {required_amount} 根"
                             f"（当前可用 {available_gold} 根，{frozen_gold_bars} 根正被拍卖冻结）"
                         )
-                    raise ForgeOperationError(f"金条不足，需要 {required_amount} 根（当前 {available_gold} 根）")
+                    raise ForgeOperationError(f"可用金条不足，需要 {required_amount} 根（当前 {available_gold} 根）")
             elif have_total < required_amount:
-                mat_name = cost_template_names.get(mat_key, mat_key)
+                mat_name = cost_template_names.get(mat_key, "所需材料")
                 raise ForgeOperationError(f"{mat_name}不足，需要 {required_amount} 个（当前 {have_total} 个）")
 
         try:

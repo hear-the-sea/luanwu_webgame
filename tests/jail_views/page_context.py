@@ -34,7 +34,7 @@ def test_recruit_prisoner_view_rejects_when_action_lock_conflicts(monkeypatch, a
     assert response.status_code == 302
     assert response.url == jail_url()
     messages = message_objects(response)
-    assert any(message.level_tag == "warning" and "请求处理中，请稍候重试" in message.message for message in messages)
+    assert any(message.level_tag == "warning" and "请求处理中，请稍后再试" in message.message for message in messages)
     assert called["count"] == 0
 
 

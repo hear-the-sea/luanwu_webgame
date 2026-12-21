@@ -113,7 +113,7 @@ rewards:
 
   - key: xisuidan_exchange
     name: 洗髓丹
-    description: 兑换后获得1颗「洗髓丹」（每周限兑1颗），可重新随机满级门客升级获得的成长点数。
+    description: 兑换后获得1颗「洗髓丹」（每周限兑1颗），仅限100级门客使用（普通门客至多10次），可重塑升级成长点数且总点数保底不低于当前水准。
     cost_coins: 1500
     weekly_limit: 1
     rewards:
@@ -122,7 +122,7 @@ rewards:
 
   - key: wulin_chest
     name: 武林宝箱
-    description: 江湖风雨百载，古龙奇兵与秘传神兵辗转其中（每周限兑2次）。
+    description: 江湖风雨百载，各派奇兵与秘传神兵辗转其中（每周限兑2次）。
     cost_coins: 1000
     weekly_limit: 2
     rewards:
@@ -171,7 +171,7 @@ rewards:
 
   - key: panfeng_guest_exchange
     name: 潘凤门客兑换
-    description: 兑换后获得「潘凤门客卡」，可直接招募绿色门客潘凤。注:潘凤为无双上将，拥有强大的潜力！
+    description: 兑换后获得「潘凤门客卡」，可直接招募绿色门客潘凤。注：潘凤为无双上将，拥有强大的潜力！
     cost_coins: 1000
     rewards:
       items:
@@ -179,7 +179,7 @@ rewards:
 
   - key: xingdaorong_guest_exchange
     name: 邢道荣门客兑换
-    description: 兑换后获得「邢道荣门客卡」，可直接招募绿色门客邢道荣。注:邢道荣为万人敌，拥有强大的潜力！
+    description: 兑换后获得「邢道荣门客卡」，可直接招募绿色门客邢道荣。注：邢道荣为万人敌，拥有强大的潜力！
     cost_coins: 1000
     rewards:
       items:
@@ -219,7 +219,7 @@ rewards:
 
   - key: green_to_blue_pill_exchange
     name: 绿转蓝丸子
-    description: 兑换后获得「绿转蓝丸子」，可将可招募的绿色门客升为蓝色品质。每 30 天限兑 1 次。
+    description: 兑换后获得「绿转蓝丸子」，可将可招募的绿色门客升为蓝色稀有度。每30天限兑1次。
     cost_coins: 6000
     period_days: 30
     period_limit: 1
@@ -229,7 +229,7 @@ rewards:
 
   - key: blue_to_purple_pill_exchange
     name: 蓝转紫丸子
-    description: 兑换后获得「蓝转紫丸子」，可将可招募的蓝色门客升为紫色品质。每 60 天限兑 1 次。
+    description: 兑换后获得「蓝转紫丸子」，可将可招募的蓝色门客升为紫色稀有度。每60天限兑1次。
     cost_coins: 20000
     period_days: 60
     period_limit: 1

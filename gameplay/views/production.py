@@ -106,8 +106,10 @@ def _build_basic_production_success_message(
         getattr(raw_result, "actual_duration", None),
         contract_name="production result actual_duration",
     )
+    from gameplay.selectors.recruitment import _format_duration_cn
+
     quantity_text = f"×{quantity}" if quantity > 1 else ""
-    return f"{item_name}{quantity_text} {action_label}，预计 {actual_duration} 秒后完成"
+    return f"{item_name}{quantity_text} {action_label}，预计 {_format_duration_cn(actual_duration)} 后完成"
 
 
 def _handle_unexpected_production_error(
@@ -184,14 +186,15 @@ def _run_production_cancel(
     production_id: int,
     redirect_target: str,
     cancel_operation: Callable[[Manor, int], Any],
-    success_message: str,
+    success_message: str | Callable[[Any], str],
     log_message: str,
 ) -> HttpResponse:
     manor = get_manor(request.user)
 
     try:
-        cancel_operation(manor, production_id)
-        messages.success(request, success_message)
+        production = cancel_operation(manor, production_id)
+        message = success_message(production) if callable(success_message) else success_message
+        messages.success(request, message)
     except GameError as exc:
         messages.error(request, sanitize_error_message(exc))
     except DatabaseError as exc:
@@ -282,13 +285,13 @@ def start_horse_production_view(request: HttpRequest) -> HttpResponse:
 @require_POST
 @rate_limit_redirect("horse_production_cancel", limit=10, window_seconds=60)
 def cancel_horse_production_view(request: HttpRequest, production_id: int) -> HttpResponse:
-    """取消马匹生产，已消耗的粮食不返还。"""
+    """取消马匹生产，按 80%（向下取整）退还已消耗的粮食。"""
     return _run_production_cancel(
         request,
         production_id=production_id,
         redirect_target="gameplay:stable",
         cancel_operation=stable_service.cancel_horse_production,
-        success_message="马匹生产已取消，已退还 80% 已消耗的粮食（不产生声望）",
+        success_message="马匹生产已取消，已按 80%（向下取整）退还已消耗的粮食（受粮仓上限封顶，超出部分将丢失）",
         log_message="Unexpected horse production cancel error: manor_id=%s user_id=%s production_id=%s",
     )
 
@@ -339,13 +342,13 @@ def start_livestock_production_view(request: HttpRequest) -> HttpResponse:
 @require_POST
 @rate_limit_redirect("livestock_production_cancel", limit=10, window_seconds=60)
 def cancel_livestock_production_view(request: HttpRequest, production_id: int) -> HttpResponse:
-    """取消家畜养殖，已消耗的粮食不返还。"""
+    """取消家畜养殖，按 80%（向下取整）退还已消耗的粮食。"""
     return _run_production_cancel(
         request,
         production_id=production_id,
         redirect_target="gameplay:ranch",
         cancel_operation=ranch_service.cancel_livestock_production,
-        success_message="家畜养殖已取消，已退还 80% 已消耗的粮食（不产生声望）",
+        success_message="家畜养殖已取消，已按 80%（向下取整）退还已消耗的粮食（受粮仓上限封顶，超出部分将丢失）",
         log_message="Unexpected livestock production cancel error: manor_id=%s user_id=%s production_id=%s",
     )
 
@@ -397,17 +400,26 @@ def start_smelting_production_view(request: HttpRequest) -> HttpResponse:
     )
 
 
+def _smelting_cancel_success_message(production: Any) -> str:
+    cost_type = str(getattr(production, "cost_type", "") or "").strip()
+    if cost_type == "silver":
+        return "物品制作已取消，已按 80%（向下取整）退还已消耗的银两（受银库上限封顶，超出部分将丢失）"
+    if cost_type == "grain":
+        return "物品制作已取消，已按 80%（向下取整）退还已消耗的粮食（受粮仓上限封顶，超出部分将丢失）"
+    return "物品制作已取消，已按 80%（向下取整）退还已消耗的材料"
+
+
 @login_required
 @require_POST
 @rate_limit_redirect("smelting_production_cancel", limit=10, window_seconds=60)
 def cancel_smelting_production_view(request: HttpRequest, production_id: int) -> HttpResponse:
-    """取消冶炼坊制作，已消耗的材料不返还。"""
+    """取消冶炼坊制作，按 80%（向下取整）退还已消耗的银两/材料。"""
     return _run_production_cancel(
         request,
         production_id=production_id,
         redirect_target="gameplay:smithy",
         cancel_operation=smithy_service.cancel_smelting_production,
-        success_message="物品制作已取消，已退还 80% 已消耗的材料（不产生声望）",
+        success_message=_smelting_cancel_success_message,
         log_message="Unexpected smelting production cancel error: manor_id=%s user_id=%s production_id=%s",
     )
 
@@ -470,7 +482,7 @@ def start_equipment_forging_view(request: HttpRequest) -> HttpResponse:
 @require_POST
 @rate_limit_redirect("equipment_forging_cancel", limit=10, window_seconds=60)
 def cancel_equipment_forging_view(request: HttpRequest, production_id: int) -> HttpResponse:
-    """取消装备锻造，已消耗的材料不返还。"""
+    """取消装备锻造，按 80%（向下取整）退还已消耗的材料。"""
     category = (request.POST.get("category") or "all").strip() or "all"
     redirect_target = f"{reverse('gameplay:forge')}?{urlencode({'mode': 'synthesize', 'category': category})}"
     return _run_production_cancel(
@@ -478,7 +490,7 @@ def cancel_equipment_forging_view(request: HttpRequest, production_id: int) -> H
         production_id=production_id,
         redirect_target=redirect_target,
         cancel_operation=forge_service.cancel_equipment_forging,
-        success_message="装备锻造已取消，已退还 80% 已消耗的材料（不产生声望）",
+        success_message="装备锻造已取消，已按 80%（向下取整）退还已消耗的材料",
         log_message="Unexpected equipment forging cancel error: manor_id=%s user_id=%s production_id=%s",
     )
 

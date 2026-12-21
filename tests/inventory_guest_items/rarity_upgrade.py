@@ -371,7 +371,7 @@ def test_rarity_pills_reject_non_recruitable_guests_without_consuming_or_resetti
     skill = Skill.objects.create(key="blocked_pill_skill", name="保留技能")
     GuestSkill.objects.create(guest=guest, skill=skill)
 
-    with pytest.raises(GuestItemConfigurationError, match="非招募门客，无法使用"):
+    with pytest.raises(GuestItemConfigurationError, match="非招募门客无法使用升阶丹药"):
         use_guest_rarity_upgrade_item(manor, item, guest.id)
 
     item.refresh_from_db()
@@ -407,7 +407,7 @@ def test_green_to_blue_pill_cannot_be_followed_by_blue_to_purple_even_after_rebi
     second_item = InventoryItem.objects.create(manor=manor, template=blue_to_purple, quantity=2, bound_quantity=1)
     guest.refresh_from_db()
     converted_template_id = guest.template_id
-    with pytest.raises(GuestItemConfigurationError, match="每名门客只能使用一次"):
+    with pytest.raises(GuestItemConfigurationError, match="每名门客仅限使用一次"):
         use_guest_rarity_upgrade_item(manor, second_item, guest.id, binding_mode="bound")
 
     second_item.refresh_from_db()
@@ -436,7 +436,7 @@ def test_rarity_pills_reject_previously_used_guests_with_recruitable_templates(d
     }
     item.template.save(update_fields=["effect_payload"])
 
-    with pytest.raises(GuestItemConfigurationError, match="已使用过升阶丸子"):
+    with pytest.raises(GuestItemConfigurationError, match="已使用过升阶丹药"):
         use_guest_rarity_upgrade_item(manor, item, guest.id)
 
     item.refresh_from_db()

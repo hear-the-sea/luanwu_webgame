@@ -23,6 +23,7 @@ from ..support_effects import (
     capture_active_support_effects,
     check_diaochan_biyue_alone_invalidation,
     check_liangzhu_butterfly_triggers,
+    check_santa_sack_drop_events,
     consume_active_support_effects,
 )
 from ..utils.status_effects import (
@@ -173,12 +174,13 @@ def _append_waiting_units(
         unit for unit in alive(attacker_team) + alive(defender_team) if unit.priority > priority and unit.hp > 0
     ]
     for unit in waiting_units:
+        waiting_message = "镇守中" if getattr(unit, "kind", "") == "city_defense" else "整阵待命"
         events.append(
             {
                 "actor": unit.name,
                 "side": unit.side,
                 "status": "charging",
-                "message": "冲锋中",
+                "message": waiting_message,
                 "actor_state": snapshot_unit_state(unit),
                 "order": len(events) + 1,
             }
@@ -257,6 +259,15 @@ def _run_round_start_phase(
         check_diaochan_biyue_alone_invalidation(
             attacker_team,
             defender_team,
+            battle_engine_version=battle_engine_version,
+        ),
+    )
+    _append_passive_events(
+        events,
+        check_santa_sack_drop_events(
+            attacker_team,
+            defender_team,
+            round_no=round_no,
             battle_engine_version=battle_engine_version,
         ),
     )

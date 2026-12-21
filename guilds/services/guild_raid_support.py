@@ -64,7 +64,7 @@ def lock_guild_pair(
     attacker_locked = locked_guilds_by_pk.get(attacker_guild_id)
     defender_locked = locked_guilds_by_pk.get(defender_guild_id)
     if attacker_locked is None or defender_locked is None:
-        raise GuildValidationError("帮会不存在或已停用" if require_active else "帮会不存在")
+        raise GuildValidationError("帮会不存在或已解散" if require_active else "帮会不存在")
     return attacker_locked, defender_locked
 
 

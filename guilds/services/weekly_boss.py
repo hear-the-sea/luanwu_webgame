@@ -441,7 +441,9 @@ def _settle_weekly_boss_instance_atomic(
                             body = (
                                 f"本周帮会击破 {locked_instance.cleared_stages}/3 阶段，{rank_summary}；"
                                 f"你在帮内输出排第 {member_rank} 名（伤害 {int(row['dmg'] or 0):,}），"
-                                f"获角斗币×{coins}（已入账）及分红附件。"
+                                f"获角斗币×{coins}（已入账）"
+                                + (f"、银两 {silver:,}" if silver > 0 else "")
+                                + "及分红附件。"
                             )
                         else:
                             min_pct = f"{min_damage_ratio * 100:g}"
@@ -725,7 +727,7 @@ def _reward_stage_clear(
                 "manor": manor_obj,
                 "kind": Message.Kind.SYSTEM,
                 "title": f"帮会周常破阶喜报（{stage_name}）",
-                "body": f"本帮已击破「{boss_name} · {stage_name}」，帮会资产入库：{reward_summary}。",
+                "body": f"本帮已击破「{boss_name} · {stage_name}」，帮会仓库入库：{reward_summary}。",
             }
             for manor_obj in Manor.objects.filter(pk__in=[m.pk for m in valid_manors])
         ]
@@ -756,10 +758,11 @@ def _send_attack_report_message(
         return
 
     lost_total = sum(max(0, int(val or 0)) for val in (troops_lost or {}).values())
-    parts = [
-        f"对「{boss_name} · {stage_name}」造成有效伤害 {effective_damage:,}。",
-        f"即时奖励：帮贡 +{contribution_reward}、银两 +{silver_reward:,}。",
-    ]
+    parts = [f"对「{boss_name} · {stage_name}」造成有效伤害 {effective_damage:,}。"]
+    if contribution_reward > 0 or silver_reward > 0:
+        parts.append(f"即时奖励：贡献度 +{contribution_reward}、银两 +{silver_reward:,}。")
+    else:
+        parts.append("本次未造成有效伤害，无即时奖励。")
     if lost_total > 0:
         parts.append(f"本次护院阵亡合计 {lost_total:,} 人。")
     if killed_stage:
@@ -847,7 +850,7 @@ def execute_weekly_boss_attack(
         ):
             raise GuildValidationError("本周帮会讨伐周期已结束结算，请刷新后挑战新周期")
         if locked_instance.cleared_stages >= 3 or locked_instance.stage_remaining_hp <= 0:
-            raise GuildValidationError("本周帮会讨伐首领已被全数击破")
+            raise GuildValidationError("本周讨伐首领三个阶段已全部击破")
 
         today_attacks = list(
             GuildWeeklyBossAttack.objects.filter(

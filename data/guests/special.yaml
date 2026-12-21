@@ -1441,3 +1441,48 @@ heroes:
         agility: 280
         luck: 180
         base_hp: 85000
+    - key: task_christmas_santa_boss
+      name: 红袍客
+      archetype: military
+      recruitable: false
+      default_gender: male
+      default_morality: 95
+      avatar: 圣诞老人.jpeg
+      flavor: 大雪夜误落松林的红袍怪客，死死扛着装满礼匣与瑞雪铃铛的大红布袋，笑声洪亮、筋骨结实，抛空礼袋后出手更是快得惊人。
+      custom_stats:
+        force: 72
+        intellect: 24
+        defense: 54
+        agility: 52
+        luck: 42
+        base_hp: 960
+    - key: task_christmas_rudolph_foe
+      name: 驯鹿护卫
+      archetype: military
+      recruitable: false
+      default_gender: male
+      default_morality: 88
+      avatar: 鲁道夫.jpeg
+      flavor: 顶着通红大鼻子的驯鹿小护卫，嘴上嚷着别抢礼物，脚下蹬雪冲锋的劲头可一点不含糊。
+      custom_stats:
+        force: 58
+        intellect: 24
+        defense: 44
+        agility: 60
+        luck: 38
+        base_hp: 840
+    - key: task_christmas_attendant
+      name: 雪橇侍童
+      archetype: military
+      recruitable: false
+      default_gender: male
+      default_morality: 82
+      avatar: moneky/59-09_鹿蜀乐童.png
+      flavor: 随红袍客一同清点冬夜礼单的小侍童，提着风灯巡查雪橇前后，生怕哪份礼匣掉进雪坑。
+      custom_stats:
+        force: 48
+        intellect: 36
+        defense: 42
+        agility: 50
+        luck: 44
+        base_hp: 760

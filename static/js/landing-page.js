@@ -29,6 +29,24 @@
     return window.confirm(message);
   }
 
+  function safeBrowserErrorMessage(raw, fallback) {
+    if (window.PlayerFacingCopy && typeof window.PlayerFacingCopy.browserErrorMessage === "function") {
+      return window.PlayerFacingCopy.browserErrorMessage(raw, fallback);
+    }
+    const text = raw && typeof raw.message === "string" ? raw.message : raw;
+    if (typeof text === "string") {
+      const trimmed = text.trim();
+      if (
+        trimmed &&
+        /[\u3400-\u9fff]/u.test(trimmed) &&
+        !/(?:^|[\s(])(?:TypeError|ReferenceError|SyntaxError|RangeError|URIError|EvalError|ValueError|KeyError|AttributeError|RuntimeError|NameError|ZeroDivisionError|IntegrityError|OperationalError|ValidationError|Traceback)\s*:/i.test(trimmed)
+      ) {
+        return trimmed;
+      }
+    }
+    return fallback;
+  }
+
   function initMobileCollapses() {
     const isMobile = () => window.innerWidth <= 768;
     const states = getCollapseStates();
@@ -133,12 +151,13 @@
             return;
           }
 
+          const errMsg = safeBrowserErrorMessage(data?.error, "请稍后重试");
           if (window.gameDialog?.error) {
-            await window.gameDialog.error(`撤退失败: ${data.error || "未知错误"}`, { title: "撤退失败" });
+            await window.gameDialog.error(`撤退失败：${errMsg}`, { title: "撤退失败" });
           } else if (typeof window.gameAlert === "function") {
-            await window.gameAlert(`撤退失败: ${data.error || "未知错误"}`, { title: "撤退失败" });
+            await window.gameAlert(`撤退失败：${errMsg}`, { title: "撤退失败" });
           } else {
-            window.alert(`撤退失败: ${data.error || "未知错误"}`);
+            window.alert(`撤退失败：${errMsg}`);
           }
         } catch (error) {
           console.error("撤退请求失败:", error);
@@ -176,6 +195,7 @@
         const idleText = button.textContent || "操作";
         let promptText = "确定要中途撤退吗？部队将按已行军时间折返。";
         let promptTitle = "确认撤退";
+        let confirmOptions = { okText: "确认撤退", cancelText: "暂不撤退" };
         let payload = {};
         if (actionType === "recall") {
           const confirmFlee = button.dataset.confirmFlee === "1";
@@ -188,15 +208,20 @@
           const reinfNote = inFlightGuests > 0 ? "\n（同时在途的增援部队也将自动零损折返）" : "";
           promptText = confirmFlee
             ? `当前有敌军正在赶来抢夺！弃点撤军将遗落 ${robberyPct}% 未归队收益在点位上，确定弃点吗？${reinfNote}`
-            : `确定要提前召回驻守部队吗？无敌情主动召回将带回 ${keepPct}% 当前已采收益（损耗 ${lossPct}%），且不触发采空隐士终极判定。${reinfNote}`;
+            : `确定要提前召回驻守部队吗？无敌情主动召回将带回 ${keepPct}% 当前已采收益（损耗 ${lossPct}%），且不会在采空时惊动隐士。${reinfNote}`;
           promptTitle = confirmFlee ? "确认弃点撤军" : "确认提前召回";
+          confirmOptions = {
+            okText: confirmFlee ? "确认弃点" : "确认召回",
+            cancelText: "暂不",
+            danger: confirmFlee,
+          };
           payload = { confirm_flee: confirmFlee };
         }
 
         button.dataset.confirming = "true";
         let confirmed;
         try {
-          confirmed = await confirmAction(promptText, { title: promptTitle });
+          confirmed = await confirmAction(promptText, { title: promptTitle, ...confirmOptions });
         } finally {
           delete button.dataset.confirming;
         }
@@ -226,13 +251,13 @@
             window.location.reload();
             return;
           }
-          const errMsg = data.error || "未知错误";
+          const errMsg = safeBrowserErrorMessage(data?.error, "请稍后重试");
           if (window.gameDialog?.error) {
-            await window.gameDialog.error(`操作失败: ${errMsg}`, { title: "操作失败" });
+            await window.gameDialog.error(`操作失败：${errMsg}`, { title: "操作失败" });
           } else if (typeof window.gameAlert === "function") {
-            await window.gameAlert(`操作失败: ${errMsg}`, { title: "操作失败" });
+            await window.gameAlert(`操作失败：${errMsg}`, { title: "操作失败" });
           } else {
-            window.alert(`操作失败: ${errMsg}`);
+            window.alert(`操作失败：${errMsg}`);
           }
           if (response.status === 400 || response.status === 409) {
             window.location.reload();

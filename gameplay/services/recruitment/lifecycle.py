@@ -216,8 +216,8 @@ def finalize_troop_recruitment(recruitment: TroopRecruitment, send_notification:
             create_message(
                 manor=recruitment.manor,
                 kind=Message.Kind.SYSTEM,
-                title=f"{recruitment.troop_name}{quantity_text}募兵完成",
-                body=f"您的{recruitment.troop_name}{quantity_text}已募兵完成。",
+                title=f"{recruitment.troop_name}{quantity_text} 募兵完成",
+                body=f"你的{recruitment.troop_name}{quantity_text}已募兵完成。",
             )
         except MessageError as exc:
             logger.warning(

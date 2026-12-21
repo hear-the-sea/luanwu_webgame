@@ -13,6 +13,9 @@ base_rules = import_module("gameplay.migrations.0203_custom_guest_orange_civil_b
 copy_rules = import_module("gameplay.migrations.0242_player_facing_mission_item_copy")
 dark_sword_rules = import_module("gameplay.migrations.0293_custom_guest_dark_swords")
 polish_376 = import_module("gameplay.migrations.0376_polish_item_descriptions")
+POST_0376_DESCRIPTION_UPDATES = {
+    "millennium_zhuguo": "悬崖绝壁间千年方熟的赤红灵果，服下可将专属门客的四维成长倾向重归均衡，且完好保留现有稀有度与强化成果。",
+}
 
 
 def test_custom_guest_catalog_matches_migration_and_generated_images():
@@ -30,6 +33,8 @@ def test_custom_guest_catalog_matches_migration_and_generated_images():
         }
         if key in polish_376.ITEM_DESCRIPTION_UPDATES:
             merged["description"] = polish_376.ITEM_DESCRIPTION_UPDATES[key][1]
+        if key in POST_0376_DESCRIPTION_UPDATES:
+            merged["description"] = POST_0376_DESCRIPTION_UPDATES[key]
         category, subcategory = resolve_item_taxonomy(
             key=key,
             effect_type=merged["effect_type"],

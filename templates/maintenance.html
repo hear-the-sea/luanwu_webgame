@@ -116,17 +116,22 @@
                     <div class="maintenance-badge">停服维护公告</div>
                     <h1 id="maintenance-title">服务器停服维护中</h1>
                     <p class="maintenance-lead">
-                        各位领主大人，本服现已暂停玩家访问并进行开服筹备与系统维护，感谢大家一直以来的支持与陪伴！
+                        {% if show_domain_notice and new_domain %}
+                        本服现已暂停玩家访问并进行开服筹备与系统维护，感谢大家一直以来的支持与陪伴！
+                        {% else %}
+                        本服正在进行系统维护，期间暂停玩家访问，感谢你的理解与支持！
+                        {% endif %}
                     </p>
                     {% if custom_message %}
                     <p class="maintenance-lead">{{ custom_message }}</p>
                     {% endif %}
 
                     <div class="maintenance-highlight">
-                        <div class="maintenance-highlight__label">预计正式开服时间</div>
+                        <div class="maintenance-highlight__label">{% if show_domain_notice and new_domain %}预计正式开服时间{% else %}预计恢复时间{% endif %}</div>
                         <div class="maintenance-highlight__value">{{ reopen_display }}</div>
                     </div>
 
+                    {% if show_domain_notice and new_domain %}
                     <div class="maintenance-domain-box">
                         <div class="maintenance-domain-box__title">重要通知：请收藏新网址</div>
                         <div>
@@ -134,22 +139,29 @@
                         </div>
                         <div class="maintenance-warning">
                             {% if is_legacy_host %}
-                            您当前正在访问旧网址（{{ request_hostname }}），旧网址即将作废！请立即收藏并切换至新网址 {{ new_domain }}。
+                            你当前正在访问旧网址（{{ request_hostname }}），旧网址即将作废！请立即收藏并切换至新网址 {{ new_domain }}。
                             {% elif legacy_domain %}
-                            旧网址（{{ legacy_domain }}）即将作废，请各位领主及时更新浏览器书签，统一使用新网址 {{ new_domain }} 访问。
+                            旧网址（{{ legacy_domain }}）即将作废，请及时更新浏览器书签，统一使用新网址 {{ new_domain }} 访问。
                             {% else %}
-                            旧网址即将作废，请各位领主及时更新浏览器书签，统一使用新网址 {{ new_domain }} 访问。
+                            旧网址即将作废，请及时更新浏览器书签，统一使用新网址 {{ new_domain }} 访问。
                             {% endif %}
                         </div>
                     </div>
 
+                    {% if new_url %}
                     <div class="maintenance-actions">
                         <a href="{{ new_url }}" class="tw-btn-primary" rel="noopener noreferrer">前往并收藏新网址：{{ new_domain }}</a>
                     </div>
+                    {% endif %}
 
                     <p class="maintenance-footnote">
-                        敬请期待 <strong>{{ reopen_display }}</strong> 重启春秋乱世，我们在新网址不见不散！
+                        敬请期待 <strong>{{ reopen_display }}</strong> 恢复开服，我们在新网址不见不散！
                     </p>
+                    {% else %}
+                    <p class="maintenance-footnote">
+                        预计 <strong>{{ reopen_display }}</strong> 恢复访问，感谢你的耐心等待！
+                    </p>
+                    {% endif %}
                 </section>
             </main>
         </div>

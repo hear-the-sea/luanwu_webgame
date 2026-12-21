@@ -9,6 +9,7 @@ if TYPE_CHECKING:
 
 from core.utils import safe_positive_int
 
+from ....constants import PVPConstants
 from ...utils.messages import create_message
 from .loot import (
     _format_battle_rewards_description,
@@ -32,7 +33,7 @@ def _send_raid_rescue_messages(run: RaidRun, rescue_payload: object) -> None:
     attacker_name = getattr(run.attacker, "display_name", "对手")
     defender_name = getattr(run.defender, "display_name", "对手")
     level = safe_positive_int(rescue_payload.get("level", 0), 0)
-    level_suffix = f"（Lv.{level}）" if level > 0 else ""
+    level_suffix = f"（{level}级）" if level > 0 else ""
     destination = str(rescue_payload.get("destination") or "").strip()
 
     # 满员时已发送带门客附件的「门客营救归还（待领取）」邮件，不再给进攻方发重复纯文本提醒。
@@ -83,7 +84,7 @@ def _send_raid_capture_messages(run: RaidRun, capture_payload: object) -> None:
         return
 
     returned_gear_count = safe_positive_int(capture_payload.get("returned_gear_count", 0), 0)
-    gear_note = f"原装备已归还仓库（{returned_gear_count}件）" if returned_gear_count > 0 else "原装备已归还仓库"
+    gear_note = f"原穿戴 {returned_gear_count} 件装备已归还仓库" if returned_gear_count > 0 else "该门客未穿戴装备"
     create_message(
         manor=loser_manor,
         kind="system",
@@ -131,9 +132,13 @@ def _send_raid_battle_messages(run: RaidRun) -> None:
     anti_farm_lines: list[str] = []
     emitted_repeat_loot_notice = bool(loot_protection_desc)
     emitted_soft_lock_notice = False
+    shared_guild_days = int(PVPConstants.RAID_CAPTURE_SHARED_GUILD_COOLDOWN_DAYS)
+    same_origin_days = int(PVPConstants.RAID_CAPTURE_SAME_ORIGIN_COOLDOWN_DAYS)
     if prestige_block_reason == "pair_daily_limit":
         if anti_farm.get("allow_loot") is True:
-            anti_farm_lines.append("防互刷提示：双方24小时内交手已达声望上限，本场不计声望与战斗回收。")
+            anti_farm_lines.append(
+                "防互刷提示：双方24小时内交手已达声望上限，本场不计声望、战斗回收、剧情进度与胜利忠诚度（掠夺与俘虏不受影响）。"
+            )
         else:
             anti_farm_lines.append("防互刷提示：双方24小时内交手已达收益上限，本场不计声望、掠夺与战斗回收。")
     elif prestige_block_reason == "repeat_loot_cooldown" and not emitted_repeat_loot_notice:
@@ -147,19 +152,23 @@ def _send_raid_battle_messages(run: RaidRun) -> None:
         )
         emitted_repeat_loot_notice = True
     elif prestige_block_reason == "soft_restriction_raid_loot_lock":
-        anti_farm_lines.append("防小号保护提示：双方账号处于踢馆收益保护期，本场不计掠夺、声望、战斗回收与门客俘获。")
+        anti_farm_lines.append("公平竞技保护提示：双方账号处于踢馆收益保护期，本场不计掠夺、声望、战斗回收与门客俘获。")
         emitted_soft_lock_notice = True
 
     if capture_block_reason == "shared_guild_cooldown":
-        anti_farm_lines.append("防过户提示：双方近7日内曾同处一个帮会，本场未新增俘获门客或夺取敌牢俘虏。")
+        anti_farm_lines.append(
+            f"门客保护提示：双方当前同处一帮或近{shared_guild_days}日内曾同帮，本场未新增俘获门客或夺取敌牢俘虏。"
+        )
     elif capture_block_reason == "same_origin_cooldown":
-        anti_farm_lines.append("防过户提示：30日内已从该庄园俘获过门客，本场未新增俘获门客。")
+        anti_farm_lines.append(
+            f"门客保护提示：近{same_origin_days}日内已俘获或夺得过来自该庄园的门客，本场未新增俘获门客。"
+        )
     elif capture_block_reason == "repeat_loot_cooldown" and not emitted_repeat_loot_notice:
-        anti_farm_lines.append("防过户提示：目标处于战败免掠冷却中，本场未新增俘获门客。")
+        anti_farm_lines.append("门客保护提示：目标处于战败免掠冷却中，本场未新增俘获门客。")
     elif capture_block_reason == "repeat_loot_daily_limit" and not emitted_repeat_loot_notice:
-        anti_farm_lines.append("防过户提示：目标24小时内已达被掠上限，本场未新增俘获门客。")
+        anti_farm_lines.append("门客保护提示：目标24小时内已达被掠上限，本场未新增俘获门客。")
     elif capture_block_reason == "soft_restriction_raid_loot_lock" and not emitted_soft_lock_notice:
-        anti_farm_lines.append("防小号保护提示：双方账号处于踢馆收益保护期，本场未新增俘获门客或夺取敌牢俘虏。")
+        anti_farm_lines.append("公平竞技保护提示：双方账号处于踢馆收益保护期，本场未新增俘获门客或夺取敌牢俘虏。")
 
     anti_farm_desc = ("\n\n" + "\n".join(anti_farm_lines)) if anti_farm_lines else ""
 
@@ -170,12 +179,17 @@ def _send_raid_battle_messages(run: RaidRun) -> None:
     if is_victory:
         attacker_title = "踢馆战报 - 踢馆胜利"
         loot_desc = _format_loot_description(loot_resources, loot_items)
+        atk_prestige_text = (
+            f"+{run.attacker_prestige_change}"
+            if int(run.attacker_prestige_change) > 0
+            else f"{run.attacker_prestige_change}"
+        )
         attacker_body = f"""对 {run.defender.display_name} 的踢馆行动取得胜利！{defense_recovery_desc}{loot_protection_desc}{anti_farm_desc}
 
 战利品：
 {loot_desc}
 
-声望变化：+{run.attacker_prestige_change}"""
+声望变化：{atk_prestige_text}"""
         if battle_rewards_desc:
             attacker_body += f"""
 
@@ -204,7 +218,7 @@ def _send_raid_battle_messages(run: RaidRun) -> None:
         if combined_capture_desc:
             attacker_body += f"""
 
-损失：
+门客损失：
 {combined_capture_desc}"""
         if unique_guest_loss_desc:
             attacker_body += f"""
@@ -226,7 +240,7 @@ def _send_raid_battle_messages(run: RaidRun) -> None:
         loot_desc = _format_loot_description(loot_resources, loot_items)
         defender_body = f"""来自 {run.attacker.location_display} 的 {run.attacker.display_name} 踢馆成功！{defense_recovery_desc}{loot_protection_desc}{anti_farm_desc}
 
-损失：
+掠夺损失：
 {loot_desc}
 
 声望变化：{run.defender_prestige_change}"""
@@ -238,7 +252,7 @@ def _send_raid_battle_messages(run: RaidRun) -> None:
         if combined_capture_desc:
             defender_body += f"""
 
-损失：
+门客损失：
 {combined_capture_desc}"""
         if unique_guest_loss_desc:
             defender_body += f"""
@@ -247,9 +261,14 @@ def _send_raid_battle_messages(run: RaidRun) -> None:
 {unique_guest_loss_desc}"""
     else:
         defender_title = "踢馆战报 - 防守成功"
-        defender_body = f"""成功抵御了来自 {run.attacker.location_display} 的 {run.attacker.display_name} 的踢馆！{defense_recovery_desc}{anti_farm_desc}
+        def_prestige_text = (
+            f"+{run.defender_prestige_change}"
+            if int(run.defender_prestige_change) > 0
+            else f"{run.defender_prestige_change}"
+        )
+        defender_body = f"""成功抵御了 {run.attacker.location_display}·{run.attacker.display_name} 的踢馆！{defense_recovery_desc}{anti_farm_desc}
 
-声望变化：+{run.defender_prestige_change}"""
+声望变化：{def_prestige_text}"""
         if battle_rewards_desc:
             defender_body += f"""
 
@@ -279,8 +298,12 @@ def _send_raid_battle_messages(run: RaidRun) -> None:
     _send_raid_capture_messages(run, battle_rewards.get("third_party_capture"))
     if unique_guest_loss_desc:
         loser_manor = run.defender if run.is_attacker_victory else run.attacker
-        march_impact = _format_unique_guest_march_impact_notice(battle_rewards.get("unique_guest_loss"))
-        body = f"本次踢馆中，{unique_guest_loss_desc}。吕布已回归在野，其他玩家可再次使用专属召唤卷轴招募。"
+        unique_loss_payload = _normalize_mapping(battle_rewards.get("unique_guest_loss"))
+        unique_guest_name = str(unique_loss_payload.get("guest_name") or "").strip() or "该门客"
+        march_impact = _format_unique_guest_march_impact_notice(unique_loss_payload)
+        body = (
+            f"本次踢馆中，{unique_guest_loss_desc}。{unique_guest_name}已回归在野，其他玩家可再次使用专属招募卷轴招募。"
+        )
         if march_impact:
             body = f"{body}\n\n{march_impact}"
         create_message(

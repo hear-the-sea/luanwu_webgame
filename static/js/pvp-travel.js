@@ -87,6 +87,7 @@
     marchTimeMultiplier = 1,
     timeScale = 1,
     minTravelTime = 10,
+    hasRudolphExpress = false,
   }) {
     const agilities = Array.from(guestAgilities || [])
       .map((value) => parseFiniteNumber(value, Number.NaN))
@@ -106,6 +107,9 @@
     const resolvedTimeMult = Math.max(0, parseFiniteNumber(marchTimeMultiplier, 1));
     if (resolvedTimeMult > 0 && resolvedTimeMult < 1) {
       finalTime = Math.trunc(finalTime * resolvedTimeMult);
+    }
+    if (hasRudolphExpress) {
+      finalTime = Math.trunc(finalTime * 0.85 + MINUTE_ROUNDING_EPSILON);
     }
     const floorSeconds = Math.max(1, Math.trunc(parseFiniteNumber(minTravelTime, 10)));
     finalTime = Math.max(floorSeconds, finalTime);

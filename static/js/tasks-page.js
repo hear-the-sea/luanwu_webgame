@@ -180,12 +180,14 @@
         }
         const pvpTravel = window.PvpTravel;
         if (pvpTravel?.calculateMissionTravelTime && baseTravelTime > 0) {
+          const hasRudolphExpress = checkedGuests().some((input) => input.dataset.rudolphExpress === "1");
           const estimate = pvpTravel.calculateMissionTravelTime({
             baseTime: baseTravelTime,
             guestAgilities: checkedGuests().map((input) => input.dataset.agility),
             marchSpeedBonus,
             marchTimeMultiplier,
             timeScale,
+            hasRudolphExpress,
           });
           if (avgAgilityNode) {
             avgAgilityNode.textContent = String(Math.round(estimate.averageAgility));

@@ -50,7 +50,7 @@ def test_equip_view_database_error_degrades_with_message(django_user_model, monk
 
     assert response.status_code == 302
     assert response.url == reverse("guests:detail", args=[guest.pk])
-    assert "操作失败，请稍后重试" in messages(response)
+    assert "操作失败，请稍后再试" in messages(response)
 
 
 @pytest.mark.django_db
@@ -127,7 +127,7 @@ def test_unequip_view_database_error_degrades_with_message(django_user_model, mo
 
     assert response.status_code == 302
     assert response.url == reverse("guests:roster")
-    assert "操作失败，请稍后重试" in messages(response)
+    assert "操作失败，请稍后再试" in messages(response)
 
 
 @pytest.mark.django_db

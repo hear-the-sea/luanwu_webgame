@@ -74,7 +74,7 @@ SOUL_FUSION_RESULT_CONFIG: dict[str, dict[str, object]] = {
         "image": "chixue.png",
         "description": (
             "传闻由天外陨铁与昆仑暖玉合铸而成，玉身天生血纹，隐约有龙吟之声。"
-            "唯有融合了紫色门客的坚韧灵魂，才能镇压住佩玉中暴戾的气血。"
+            "唯有融合了紫色门客的坚韧灵魂，才能镇压住佩玉中暴戾之气。"
         ),
         "rarity": GuestRarity.ORANGE,
         "price": 220000,

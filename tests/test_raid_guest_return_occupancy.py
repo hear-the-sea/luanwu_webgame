@@ -68,7 +68,7 @@ def test_healed_guest_stays_deployed_until_raid_returns(returning_guest, method)
     guest.refresh_from_db()
     assert guest.status == GuestStatus.DEPLOYED
     assert guest.training_remaining_seconds == 90
-    with pytest.raises(RaidStartError, match="不可出征"):
+    with pytest.raises(RaidStartError, match="无法出征"):
         _load_and_validate_attacker_guests(attacker, [guest.pk])
     assert combat_runs.finalize_raid(run, now=now) is False
     guest.refresh_from_db()

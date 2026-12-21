@@ -105,7 +105,7 @@ def _load_and_validate_attacker_guests(attacker: Manor, guest_ids: List[int]) ->
 
     for guest in guests:
         if guest.status != GuestStatus.IDLE:
-            raise RaidStartError(f"门客 {guest.display_name} 当前不可出征")
+            raise RaidStartError(f"门客「{guest.display_name}」当前处于{guest.get_status_display()}状态，无法出征")
     from guests.services.status import active_raid_guest_ids
 
     occupied = active_raid_guest_ids(guest.pk for guest in guests)

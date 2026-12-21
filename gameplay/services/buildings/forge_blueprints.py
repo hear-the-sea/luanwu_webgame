@@ -239,9 +239,9 @@ def synthesize_equipment_with_blueprint(
     result_item_key = recipe["result_item_key"]
     result_template = ItemTemplate.objects.filter(key=result_item_key).only("key", "name", "effect_type").first()
     if not result_template:
-        raise ForgeOperationError("图纸配置错误：产物不存在")
+        raise ForgeOperationError("该图纸暂时无法合成，请联系管理员")
     if not str(result_template.effect_type or "").startswith("equip_"):
-        raise ForgeOperationError("图纸配置错误：产物必须是装备")
+        raise ForgeOperationError("该图纸暂时无法合成，请联系管理员")
 
     consume_requirements: dict[str, int] = {blueprint_key: quantity}
     for cost_key, cost_amount in recipe["costs"].items():
@@ -283,7 +283,7 @@ def synthesize_equipment_with_blueprint(
                             f"可用金条不足，需要 {needed} 根"
                             f"（当前可用 {available_gold} 根，{frozen_gold_bars} 根正被拍卖冻结）"
                         )
-                    raise ForgeOperationError(f"金条不足，需要 {needed} 根（当前 {available_gold} 根）")
+                    raise ForgeOperationError(f"可用金条不足，需要 {needed} 根（当前 {available_gold} 根）")
             plan = []
             for item in material_inventory.get(need_key, []):
                 used = min(needed, remaining[item.pk])
@@ -295,7 +295,9 @@ def synthesize_equipment_with_blueprint(
                     break
             if needed:
                 need_name = getattr(template_map.get(need_key), "name", "所需材料")
-                raise ForgeOperationError(f"{need_name}不足")
+                total_required = consume_requirements[need_key]
+                have_total = total_required - needed
+                raise ForgeOperationError(f"{need_name}不足，需要 {total_required} 个（当前拥有 {have_total} 个）")
             consumption_plan[need_key] = plan
 
         # 同一图纸可能同时出现在主图纸和 costs 中，先汇总后各扣一次，

@@ -55,7 +55,7 @@
                     <dl>
                         <div>
                             {% if building.is_city_defense %}
-                                <dt>城防血量</dt>
+                                <dt>城防耐久</dt>
                                 <dd>{{ building.current_hp }} / {{ building.city_defense_max_hp }}</dd>
                             {% elif building.building_type.key == 'xiaoyao_shanzhuang' %}
                                 <dt>归闲位置</dt>
@@ -202,7 +202,7 @@
                                     {% csrf_token %}
                                     <input type="hidden" name="next" value="{{ request.get_full_path }}#building-{{ building.pk }}">
                                     {% if building.city_defense_repair_cost %}
-                                        <button type="submit" class="tw-btn-primary">修复（{{ building.city_defense_repair_cost }}银两）</button>
+                                        <button type="submit" class="tw-btn-primary">修复（{{ building.city_defense_repair_cost }} 银两）</button>
                                     {% else %}
                                         <button type="button" class="tw-btn-secondary" disabled>耐久已满</button>
                                     {% endif %}

@@ -109,13 +109,14 @@ def trigger_skills(
             triggered.append(chosen)
             next_used = used + 1
             state[_GENIE_THREE_WISHES_USED_KEY] = next_used
-            actor_name = str(getattr(attacker, "name", "") or "灯神")
+            actor_name = str(getattr(attacker, "name", "") or "施术者")
+            wish_suffix = "（三愿已尽，后续恢复按运势判定）" if next_used == GENIE_THREE_WISHES_MAX_USES else ""
             state[_GENIE_THREE_WISHES_EVENT_KEY] = {
                 "type": "passive",
                 "side": getattr(attacker, "side", ""),
                 "unit": actor_name,
                 "effect": "三愿奇术",
-                "message": f"{actor_name}兑现第{next_used}愿，必定发动主动技能！",
+                "message": f"兑现第{next_used}愿，必定发动主动技能{wish_suffix}",
                 "unit_state": snapshot_unit_state(attacker),
             }
             return triggered
@@ -143,7 +144,7 @@ def apply_skill_statuses(
     对目标施加技能状态效果（如眩晕）。
 
     小兵单位对控制类状态有特殊处理：
-    - 眩晕等控制效果 → 转换为"士气低落"（伤害降低30%）
+    - 眩晕等控制效果 → 转换为"虚弱"（伤害降低30%）
     - 原因：小兵代表一群士兵，被震慑后士气下降但不会完全停止行动
     """
     is_troop = getattr(target, "kind", "") == "troop"

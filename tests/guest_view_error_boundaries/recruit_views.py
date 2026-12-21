@@ -30,7 +30,7 @@ def test_recruit_view_database_error_degrades_with_message(django_user_model, mo
 
     assert response.status_code == 302
     assert response.url == reverse("gameplay:recruitment_hall")
-    assert "操作失败，请稍后重试" in messages(response)
+    assert "操作失败，请稍后再试" in messages(response)
 
 
 @pytest.mark.django_db
@@ -81,7 +81,7 @@ def test_accept_candidate_view_database_error_degrades_with_message(django_user_
 
     assert response.status_code == 302
     assert response.url == reverse("gameplay:recruitment_hall")
-    assert "操作失败，请稍后重试" in messages(response)
+    assert "操作失败，请稍后再试" in messages(response)
 
 
 @pytest.mark.django_db
@@ -139,7 +139,7 @@ def test_use_magnifying_glass_view_database_error_returns_generic_json(django_us
     )
 
     assert response.status_code == 500
-    assert response.json()["error"] == "操作失败，请稍后重试"
+    assert response.json()["error"] == "操作失败，请稍后再试"
 
 
 @pytest.mark.django_db

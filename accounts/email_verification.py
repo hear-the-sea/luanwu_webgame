@@ -193,6 +193,17 @@ def deliver_provider_email(
     return sent_count
 
 
+def format_token_ttl_label(seconds: int) -> str:
+    effective_seconds = max(60, int(seconds))
+    if effective_seconds >= 3600 and effective_seconds % 3600 == 0:
+        return f"{effective_seconds // 3600} 小时"
+    return f"{max(1, effective_seconds // 60)} 分钟"
+
+
+def get_email_verification_ttl_label() -> str:
+    return format_token_ttl_label(int(getattr(settings, "EMAIL_VERIFICATION_TOKEN_MAX_AGE_SECONDS", 86400)))
+
+
 def send_email_verification_message(
     *,
     request=None,
@@ -211,16 +222,18 @@ def send_email_verification_message(
     else:
         raise ValueError("email verification requires a verification URL or request/token pair")
 
-    age_hours = max(1, int(getattr(settings, "EMAIL_VERIFICATION_TOKEN_MAX_AGE_SECONDS", 86400)) // 3600)
+    ttl_label = get_email_verification_ttl_label()
     message = (
-        "欢迎来到春秋乱世庄园主！\n\n"
-        "请点击下面的链接验证你的邮箱，完成注册：\n"
+        f"{user.username}，你好：\n\n"
+        "欢迎来到春秋乱世庄园主！请点击下面的链接验证你的邮箱，完成注册：\n"
         f"{url}\n\n"
-        f"该链接将在 {age_hours} 小时后失效。\n"
-        "如果这不是你的操作，请忽略本邮件。"
+        "若无法直接点击，请将链接复制到浏览器地址栏打开。\n"
+        f"该链接将在 {ttl_label} 后失效。\n"
+        "如果这不是你本人的操作，请忽略本邮件。\n\n"
+        "——《春秋乱世庄园主》运营团队（本邮件由系统自动发送，请勿直接回复）"
     )
     return deliver_provider_email(
-        subject="完成邮箱验证，开启你的春秋乱世之旅",
+        subject="【春秋乱世庄园主】请验证你的邮箱",
         message=message,
         recipient_email=user.email,
         provider=provider,

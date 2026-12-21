@@ -576,9 +576,11 @@ def test_guild_passive_exit_inherits_half_contribution_and_voluntary_leave_clear
 ):
     gold_tpl, _ = ItemTemplate.objects.get_or_create(key="gold_bar", defaults={"name": "金条", "effect_type": "tool"})
     leader_u = django_user_model.objects.create_user(username="inh_leader", password="pw")
+    passive_u = django_user_model.objects.create_user(username="inh_passive", password="pw")
     kicked_u = django_user_model.objects.create_user(username="inh_kicked", password="pw")
     left_u = django_user_model.objects.create_user(username="inh_left", password="pw")
     leader_m = manor_core.ensure_manor(leader_u)
+    passive_m = manor_core.ensure_manor(passive_u)
     kicked_m = manor_core.ensure_manor(kicked_u)
     manor_core.ensure_manor(left_u)
     InventoryItem.objects.create(manor=leader_m, template=gold_tpl, quantity=20)
@@ -588,6 +590,9 @@ def test_guild_passive_exit_inherits_half_contribution_and_voluntary_leave_clear
     guild_b = Guild.objects.create(name="贡献继承乙帮", founder=left_u, is_active=True, auto_accept=True)
     leader_mem = GuildMember.objects.create(
         guild=guild_a, user=leader_u, position="leader", current_contribution=1001, total_contribution=1200
+    )
+    passive_mem = GuildMember.objects.create(
+        guild=guild_a, user=passive_u, position="member", current_contribution=1001, total_contribution=1200
     )
     kicked_mem = GuildMember.objects.create(
         guild=guild_a,
@@ -640,25 +645,36 @@ def test_guild_passive_exit_inherits_half_contribution_and_voluntary_leave_clear
     assert kicked_mem.pending_inherited_contribution == 0
     assert Message.objects.filter(manor=kicked_m, body__contains="自动继承此前保留的帮会贡献 500 点").exists()
 
-    # 3. 帮会解散：保留 1001 // 2 = 500，建新帮自动继承 500；再解散再减半至 250（防刷贡献）
+    # 3. 帮会解散：主动解散的帮主/创始人视同主动退帮不享继承；普通被动解散成员保留 1001 // 2 = 500，入新帮自动继承，再解散再减半至 250（防刷贡献）
     with django_capture_on_commit_callbacks(execute=True):
         guild_service.disband_guild(guild_a, leader_u)
     leader_mem.refresh_from_db()
-    assert leader_mem.pending_inherited_contribution == 500
-    assert Message.objects.filter(manor=leader_m, body__contains="保留 500 点").exists()
+    passive_mem.refresh_from_db()
+    assert leader_mem.pending_inherited_contribution == 0
+    assert not Message.objects.filter(manor=leader_m, body__contains="保留 500 点").exists()
+    assert passive_mem.pending_inherited_contribution == 500
+    assert Message.objects.filter(manor=passive_m, body__contains="保留 500 点").exists()
 
     GuildMembershipHistory.objects.filter(user=leader_u).update(left_at=old_left)
     with django_capture_on_commit_callbacks(execute=True):
         guild_c = guild_service.create_guild(leader_u, "重建验证帮")
-    leader_mem.refresh_from_db()
-    assert leader_mem.current_contribution == 500
-    assert leader_mem.total_contribution == 500
-    assert leader_mem.pending_inherited_contribution == 0
-    assert Message.objects.filter(manor=leader_m, title="帮会贡献已自动继承").exists()
+    GuildMember.objects.filter(pk=passive_mem.pk).update(left_at=old_left)
+    GuildMembershipHistory.objects.filter(user=passive_u).update(left_at=old_left)
+    app_c = GuildApplication.objects.create(guild=guild_c, applicant=passive_u, status="pending")
+    with django_capture_on_commit_callbacks(execute=True):
+        member_service.approve_application(app_c, None, auto=True)
+    passive_mem.refresh_from_db()
+    assert passive_mem.guild_id == guild_c.pk
+    assert passive_mem.current_contribution == 500
+    assert passive_mem.total_contribution == 500
+    assert passive_mem.pending_inherited_contribution == 0
+    assert Message.objects.filter(
+        manor=passive_m, title="入帮申请通过", body__contains="自动继承此前保留的帮会贡献 500 点"
+    ).exists()
 
     guild_service.disband_guild(guild_c, leader_u)
-    leader_mem.refresh_from_db()
-    assert leader_mem.pending_inherited_contribution == 250
+    passive_mem.refresh_from_db()
+    assert passive_mem.pending_inherited_contribution == 250
 
 
 # ==============================================================================
@@ -858,6 +874,6 @@ def test_market_silver_overflow_and_returning_troop_overflow_send_alert_mails(
             )
 
     assert res["discarded"] == {low_tpl.key: 7}
-    troop_alert = Message.objects.get(manor=seller, title="【护院爆仓】返程护院溢出丢弃提示")
+    troop_alert = Message.objects.get(manor=seller, title="【护院超额】返程护院未能安置通知")
     assert "溢出测试民兵" in troop_alert.body
     assert "7" in troop_alert.body

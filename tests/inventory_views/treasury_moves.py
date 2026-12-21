@@ -110,7 +110,7 @@ class TestInventoryTreasuryMoves:
         assert response.status_code == 500
         payload = response.json()
         assert payload["success"] is False
-        assert "操作失败，请稍后重试" in payload["error"]
+        assert "操作失败，请稍后再试" in payload["error"]
 
     def test_move_item_to_treasury_ajax_programming_error_bubbles_up(self, manor_with_user, monkeypatch):
         manor, client = manor_with_user

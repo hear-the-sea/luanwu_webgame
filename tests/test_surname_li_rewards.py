@@ -69,8 +69,10 @@ def test_surname_li_content_matches_snapshot_and_current_balance_overrides():
         current = deepcopy(items[key])
         current["image"] = "items/" + current["image"]
         if key == "mission_chest_v3_surname_legend_li":
-            for field in ("name", "effect_type", "rarity", "tradeable", "price", "storage_space", "is_usable", "image"):
+            for field in ("name", "effect_type", "rarity", "tradeable", "price", "storage_space", "is_usable"):
                 assert current[field] == snapshot[field]
+            # 迁移 0390 将宝箱图标替换为去重后的专属图标。
+            assert current["image"] == "items/surname_li/li_chest.webp"
             payload = current["effect_payload"]
             assert payload["mission_reward_version"] == 1
             assert not (set(payload) & cleaned_chest_meta_keys)
@@ -82,6 +84,11 @@ def test_surname_li_content_matches_snapshot_and_current_balance_overrides():
             expected_snapshot = dict(snapshot)
             if key in polish_376.ITEM_DESCRIPTION_UPDATES:
                 expected_snapshot["description"] = polish_376.ITEM_DESCRIPTION_UPDATES[key][1]
+            # 后续文案润色将“气血”统一为“生命”并明确全员满血不消耗。
+            if key == "li_plum":
+                expected_snapshot["description"] = (
+                    "枝头刚摘的紫皮甘李，一口咬下清润回甘。每次使用可为全庄门客各回复5000点生命（全庄门客均满血时使用不会消耗）。"
+                )
             assert {field: current[field] for field in expected_snapshot} == expected_snapshot
     for key, snapshot in rules.SKILL_DEFAULTS.items():
         assert {field: skills[key][field] for field in snapshot} == snapshot

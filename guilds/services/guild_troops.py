@@ -22,7 +22,7 @@ def _lock_active_member(member: GuildMember) -> GuildMember:
     locked_manor = Manor.objects.select_for_update().filter(user_id=member.user_id).first()
     locked_guild = Guild.objects.select_for_update().filter(pk=member.guild_id).first()
     if locked_manor is None or locked_guild is None:
-        raise GuildMembershipError("您不在帮会中")
+        raise GuildMembershipError("你不在帮会中")
 
     locked_member = (
         GuildMember.objects.select_for_update(of=("self",))
@@ -31,7 +31,7 @@ def _lock_active_member(member: GuildMember) -> GuildMember:
         .first()
     )
     if not locked_member:
-        raise GuildMembershipError("您不在帮会中")
+        raise GuildMembershipError("你不在帮会中")
     locked_member.guild = locked_guild
     locked_member.user.manor = locked_manor
     return locked_member
@@ -298,7 +298,9 @@ def donate_troops(*, member: GuildMember, troop_key: str, quantity: int) -> int:
     donated_today = get_today_troop_contribution(locked_member)
     daily_limit = int(guild_constants.DAILY_TROOP_CONTRIBUTION_LIMIT)
     if donated_today + contribution_gained > daily_limit:
-        raise GuildValidationError(f"今日护院捐赠贡献已达上限（{daily_limit}）")
+        raise GuildValidationError(
+            f"超出今日护院捐献贡献度上限（{daily_limit}），当前剩余额度 {max(0, daily_limit - donated_today)}"
+        )
     if locked_member.total_contribution + contribution_gained > MAX_CONTRIBUTION:
         raise GuildValidationError(f"贡献度已达上限（{MAX_CONTRIBUTION:,}）")
 

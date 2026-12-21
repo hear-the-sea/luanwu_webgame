@@ -374,7 +374,7 @@ def _soft_isolate_candidate_pairs(
             for j in range(i + 1, len(sorted_ids)):
                 pairs.add((sorted_ids[i], sorted_ids[j]))
 
-    reason = f"风控自动经济软隔离 {soft_days} 天（限制高偏离交易与战利品转移，不封号）"
+    reason = f"临时限制关联账号间异常交易与踢馆掠夺收益 {soft_days} 天（不封号）"
     pair_count = 0
     newly_notified_user_ids: set[int] = set()
     active_exempt_groups = load_exempt_group_member_sets(now=now) if exempt_group_sets is None else exempt_group_sets
@@ -407,9 +407,9 @@ def _soft_isolate_candidate_pairs(
     pending_notices: list[tuple[User, str, str]] = []
     if newly_notified_user_ids:
         notice_body = (
-            f"系统检测到您的账号与关联账号存在异常高频交互或环境重合，"
-            f"已自动启用为期 {soft_days} 天的经济软隔离（限制异常溢价/折价集市交易与踢馆掠夺收益），"
-            "不影响正常登录与公平市价游玩。如有异议请联系管理员核实解除。"
+            f"系统检测到你的账号与部分关联账号存在异常高频交互，"
+            f"已在未来 {soft_days} 天内临时限制相关账号间的异常溢价/折价集市交易与踢馆掠夺收益；"
+            "正常登录、公平市价交易及其他玩法均不受影响。如有异议，请联系管理员核实解除。"
         )
         for uid in sorted(newly_notified_user_ids):
             pending_notices.append((user_by_id[uid], "账号安全与交易隔离提醒", notice_body))
@@ -1010,7 +1010,7 @@ def enforce_cluster_candidate(
                     notice_body = (
                         f"系统在发出多账号警告后再次检测到超额活跃小号，"
                         f"已自动永久封禁新增超额小号，并对主号执行 {main_ban_days} 天临时封禁（预计解封时间：{unlock_at_str}）。"
-                        "如有异议请联系管理员申诉恢复。"
+                        "如有异议，请提交申诉复核。"
                     )
                 else:
                     s0_is_email = any(
@@ -1019,14 +1019,13 @@ def enforce_cluster_candidate(
                         for reason in (getattr(ev, "reasons", ()) or ())
                         if str(reason).startswith("S0:")
                     )
-                    s0_label = "同源邮箱强铁证" if s0_is_email else "高危强铁证"
-                    s0_title_label = "同源邮箱" if s0_is_email else "高危"
-                    main_reason = f"检测到{s0_label}超额小号（主号临时封禁 {main_ban_days} 天）"
-                    notice_title = f"多账号{s0_title_label}临时封禁通知"
+                    s0_label = "同源关联邮箱" if s0_is_email else "高度关联"
+                    main_reason = f"检测到{s0_label}的超额小号（主号临时封禁 {main_ban_days} 天）"
+                    notice_title = "多账号违规临时封禁通知"
                     notice_body = (
-                        f"系统检测到{s0_label}超额活跃小号，"
+                        f"系统检测到{s0_label}的超额活跃小号，"
                         f"已自动永久封禁超额小号，并对主号执行 {main_ban_days} 天临时封禁（预计解封时间：{unlock_at_str}）。"
-                        "如有异议请联系管理员申诉恢复。"
+                        "如有异议，请提交申诉复核。"
                     )
                 main_sanction = apply_account_ban(
                     primary_user,

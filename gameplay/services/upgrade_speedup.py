@@ -124,7 +124,7 @@ def _consume_speedup_cards_locked(
         )
 
     if daily_remaining <= 0:
-        raise GameError(f"今日建筑/科技加速次数已达上限（每日限用 {UPGRADE_SPEEDUP_DAILY_LIMIT} 张），请明日再来")
+        raise GameError(f"今日建筑科技加速卡已达使用上限（每日限用 {UPGRADE_SPEEDUP_DAILY_LIMIT} 张），请明日再来")
 
     max_needed = max(1, math.ceil(remaining_seconds / UPGRADE_SPEEDUP_SECONDS_PER_CARD))
     effective_quantity = min(requested_quantity, max_needed)
@@ -164,7 +164,7 @@ def _build_speedup_message(
     daily_remaining: int,
 ) -> str:
     if free_settlement:
-        return f"{target_name} 已到完成时间，已免费为您升至 {new_level} 级（未消耗建筑科技加速卡）"
+        return f"{target_name} 已到完成时间，已免费为你升至 {new_level} 级（未消耗建筑科技加速卡）"
     if completed:
         return (
             f"{target_name} 已使用 {effective_qty} 张建筑科技加速卡并立即升至 {new_level} 级"

@@ -12,7 +12,7 @@ from django.apps import apps
 from django.db import connection
 
 from core.game_data.item_catalog import load_item_templates_payload
-from tests.test_player_facing_copy import WUHU_CHEST_DESCRIPTION
+from tests.test_player_facing_copy import CURRENT_ITEM_COPY_OVERRIDES
 
 rules = import_module("gameplay.migrations.0220_zhanlong_quest_chain")
 reward_rules = import_module("gameplay.migrations.0221_chiyou_rewards_and_unique_guests")
@@ -90,9 +90,19 @@ def test_frozen_migration_matches_current_chain_and_skill_configuration():
                         "mission_card_daily_limit": new_card_limit,
                         "drop_table": {**final_defaults["drop_table"], "silver": new_silver},
                     }
+                if key == "zhanlong_wuhu_shizhen":
+                    final_defaults["description"] = (
+                        final_defaults["description"]
+                        .replace("蛇矛能聚力", "蛇矛伺机重击")
+                        .replace("快马压迫全阵", "快马横扫三人")
+                    )
             elif filename == "guest_skills.yaml":
                 final_defaults.update(enrage_rules.SKILL_UPDATES.get(key, {}))
                 final_defaults.update(bridge_rules.SKILL_UPDATES.get(key, {}))
+                if key == "zhanlong_tiger_dragon_roar":
+                    final_defaults["description"] = final_defaults["description"].replace(
+                        "造成极高伤害", "造成2.3倍伤害"
+                    )
             assert {field: value for field, value in entries[key].items() if field != "key"} == final_defaults
     items = _catalog("item_templates.yaml", "items")
     for key, defaults in {**rules.ITEM_DEFAULTS, **reward_rules.ITEM_DEFAULTS, **equipment_rules.ITEM_DEFAULTS}.items():
@@ -114,7 +124,7 @@ def test_frozen_migration_matches_current_chain_and_skill_configuration():
             }
         final_defaults.update(copy_rules.ITEM_UPDATES.get(key, {}))
         if key == "mission_chest_v3_zhanlong_wuhu_shizhen":
-            final_defaults["description"] = WUHU_CHEST_DESCRIPTION
+            final_defaults["description"] = CURRENT_ITEM_COPY_OVERRIDES[key]
         token_key = progression_token_rules.CHEST_TOKENS.get(key)
         if token_key:
             payload = {
@@ -153,6 +163,8 @@ def test_frozen_migration_matches_current_chain_and_skill_configuration():
         price_fixes_383 = import_module("gameplay.migrations.0383_sync_item_sell_price_fixes")
         if key in price_fixes_383.ITEM_PRICE_UPDATES:
             final_defaults["price"] = price_fixes_383.ITEM_PRICE_UPDATES[key][1]
+        if key == "equip_chiyoujia":
+            final_defaults["description"] = final_defaults["description"].replace("七曜星甲", "北斗七星甲")
         if key.startswith("mission_chest_v3_"):
             for field in ("name", "effect_type", "rarity", "tradeable", "is_usable", "storage_space", "image"):
                 assert expected[field] == final_defaults[field]

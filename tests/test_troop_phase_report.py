@@ -19,13 +19,13 @@ from battle.troops import load_troop_templates_from_yaml
 @pytest.mark.parametrize(
     "key,name,priority,phase,expected",
     [
-        ("archer", "弓箭手", -1, -1, "凤舞九天"),
-        ("fast_archer", "快箭手", -1, -1, "凤舞九天"),
-        ("divine_archer", "神箭手", -1, -1, "凤舞九天"),
-        ("arrow_god", "箭神", -1, -1, "凤舞九天"),
+        ("archer", "弓箭手", -1, -1, "先攻齐射"),
+        ("fast_archer", "快箭手", -1, -1, "先攻齐射"),
+        ("divine_archer", "神箭手", -1, -1, "先攻齐射"),
+        ("arrow_god", "箭神", -1, -1, "先攻齐射"),
         ("arrow_god", "箭神", -1, 0, ""),
         ("arrow_god", "箭神", -2, -2, "凤舞九天"),
-        ("arrow_god", "箭神", -2, -1, "凤舞九天"),
+        ("arrow_god", "箭神", -2, -1, "先攻齐射"),
         ("arrow_god", "箭神", -2, 0, ""),
         ("jian_sheng", "剑圣", -1, -1, "驭剑之术"),
         ("jian_sheng", "剑圣", -1, 0, ""),
@@ -61,7 +61,7 @@ def test_troop_phase_labels_match_class_and_preemptive_phase(
         "html.parser",
     )
     text = "".join(document.get_text().split())
-    for skill in ("凤舞九天", "驭剑之术"):
+    for skill in ("凤舞九天", "先攻齐射", "驭剑之术"):
         # 波及目标沿用主攻击技能，仅独立追加攻击重复显示技能名称。
         assert text.count(f"{name}爆发{skill}") == (
             (2 if nested == "additional_attacks" else 1) if skill == expected else 0
@@ -94,9 +94,10 @@ def test_arrow_god_real_preemptive_actions_use_only_bow_technology(monkeypatch, 
     assert rounds == fight(0)
     assert [row["priority"] for row in rounds] == [-2, -1]
     for row in rounds:
+        expected_skill = "凤舞九天" if row["priority"] == -2 else "先攻齐射"
         attacks = [event for event in row["events"] if event.get("actor_template_key") == "arrow_god"]
         assert attacks
         for action in attacks:
             assert action["additional_attacks"]
             for hit in [action, *action["additional_attacks"]]:
-                assert troop_phase_skill(hit, action, row["priority"]) == "凤舞九天"
+                assert troop_phase_skill(hit, action, row["priority"]) == expected_skill

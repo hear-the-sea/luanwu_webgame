@@ -35,13 +35,13 @@
             <strong>铁骑训练</strong>
             <span>待兑换铁骑 {{ cavalry.stock }} 名</span>
         </div>
-        <p>每名消耗帮会 {{ cavalry.silver_per_unit }} 银两、{{ cavalry.grain_per_unit }} 粮草，训练耗时 {{ cavalry.seconds_per_unit }} 秒。每批最多 {{ cavalry.max_batch }} 名，同一时间可训练一批，整批完成后计入帮会资产。</p>
-        <p>成员每名消耗 {{ cavalry.contribution_per_unit }} 贡献在帮会资产兑换。</p>
+        <p>每名消耗帮会 {{ cavalry.silver_per_unit }} 银两、{{ cavalry.grain_per_unit }} 粮食，训练耗时 {{ cavalry.seconds_per_unit }} 秒。每批最多 {{ cavalry.max_batch }} 名，同一时间可训练一批，整批完成后计入帮会仓库。</p>
+        <p>成员每名消耗 {{ cavalry.contribution_per_unit }} 贡献度在帮会仓库兑换。</p>
         {% if cavalry.training %}
         <p role="status">正在训练 {{ cavalry.training.quantity }} 名，预计 {{ cavalry.training.complete_at|date:"m月d日 H:i:s" }} 完成。剩余 <span class="countdown" data-countdown="{{ cavalry.training.complete_at|date:'c' }}" data-format="zh" data-refresh="1" data-complete-text="训练完成">{{ cavalry.training.complete_at|timeuntil }}</span></p>
         {% endif %}
         {% if not cavalry.is_unlocked %}
-        <p class="tw-tech-ability-locked">研究此天赋后可开始训练。</p>
+        <p class="tw-tech-ability-locked">研究此科技后可开始训练。</p>
         {% elif not cavalry.can_manage %}
         <p class="tw-tech-ability-locked">仅帮主和管理员可开始训练。</p>
         {% elif not cavalry.training %}
@@ -58,9 +58,9 @@
                        {% if not cavalry.can_recruit %}disabled{% endif %}>
                 <button type="submit" class="tw-btn-primary tw-btn-sm" {% if not cavalry.can_recruit %}disabled{% endif %}>开始训练</button>
             </div>
-            <p aria-live="polite">本批消耗：<span data-cavalry-silver>{{ cavalry.silver_per_unit }}</span> 银两、<span data-cavalry-grain>{{ cavalry.grain_per_unit }}</span> 粮草；预计耗时 <span data-cavalry-duration>{{ cavalry.seconds_per_unit }}秒</span>。</p>
-            <p>帮会现有 {{ cavalry.silver }} 银两、{{ cavalry.grain }} 粮草，本次最多可训练 {{ cavalry.max_recruitable_quantity }} 名。</p>
-            {% if not cavalry.can_recruit %}<p>帮会银两或粮草不足，请补充后再训练。</p>{% endif %}
+            <p aria-live="polite">本批消耗：<span data-cavalry-silver>{{ cavalry.silver_per_unit }}</span> 银两、<span data-cavalry-grain>{{ cavalry.grain_per_unit }}</span> 粮食；预计耗时 <span data-cavalry-duration>{{ cavalry.seconds_per_unit }}秒</span>。</p>
+            <p>帮会现有 {{ cavalry.silver }} 银两、{{ cavalry.grain }} 粮食，本次最多可训练 {{ cavalry.max_recruitable_quantity }} 名。</p>
+            {% if not cavalry.can_recruit %}<p>帮会银两或粮食不足，请补充后再训练。</p>{% endif %}
         </form>
         {% endif %}
     </section>

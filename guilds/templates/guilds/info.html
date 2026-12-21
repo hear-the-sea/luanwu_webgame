@@ -22,7 +22,7 @@
             <div class="tw-form-field">
                 <label for="description">帮会简介</label>
                 <textarea id="description" name="description" rows="4" maxlength="200" class="tw-input">{{ guild.description }}</textarea>
-                <small class="tw-muted">最多200字，将显示在帮会详情页面</small>
+                <small class="tw-muted">最多 200 个字符，将显示在帮会详情页面</small>
             </div>
 
             <div class="tw-form-field mt-4">
@@ -77,6 +77,10 @@
                 <dt>金条</dt>
                 <dd class="tw-guild-resource-value resource-gold">{{ guild_material_balances.gold_bar }}</dd>
             </div>
+            <div>
+                <dt>红宝石</dt>
+                <dd class="tw-guild-resource-value">{{ red_ruby_count }}</dd>
+            </div>
         </dl>
     </section>
 
@@ -101,7 +105,7 @@
         <div class="tw-modal-body">
             <div class="tw-guild-warning tw-guild-warning-severe">
                 <p class="font-bold m-0">警告：此操作不可撤销</p>
-                <p class="mt-2 m-0">解散帮会后，所有成员将被移除，帮会资源将被清空，帮会数据将被永久删除。</p>
+                <p class="mt-2 m-0">解散帮会后，帮会资源将被清空且不可恢复；普通成员剩余当前贡献度的 50%（向下取整）将保留供下次加入或创建帮会时继承，主动解散的帮主与创始人视同主动退帮（贡献度清零并触发 24 小时冷却）。非创始人帮主需任职满 24 小时方可解散；存在进行中的帮会对战时无法解散。</p>
             </div>
             <form method="post" action="{% url 'guilds:disband' %}">
                 {% csrf_token %}

@@ -169,7 +169,7 @@ def test_daily_feed_limit_counts_pieces_and_resets_next_day(manor, custom, monke
     today = timezone.localdate()
     consume_custom_guest_equipment(manor, custom.pk, item.pk, 30)
     consume_custom_guest_equipment(manor, custom.pk, item.pk, 20)
-    with pytest.raises(GameError, match="今日还可吞噬0件"):
+    with pytest.raises(GameError, match="今日吞噬次数已达上限（50件）"):
         consume_custom_guest_equipment(manor, custom.pk, item.pk, 1)
     custom.refresh_from_db()
     item.refresh_from_db()
@@ -217,7 +217,7 @@ def test_reduced_daily_limit_preserves_usage_already_above_50(manor, custom):
     )
     item = InventoryItem.objects.create(manor=manor, template=template, quantity=1)
     assert get_custom_guest_context(custom)["feeding_remaining"] == 0
-    with pytest.raises(GameError, match="今日还可吞噬0件"):
+    with pytest.raises(GameError, match="今日吞噬次数已达上限（50件）"):
         consume_custom_guest_equipment(manor, custom.pk, item.pk, 1)
     item.refresh_from_db()
     progress.refresh_from_db()
@@ -360,7 +360,7 @@ def test_appearance_and_non_idle_guard(manor, custom):
     assert custom.custom_name == "新生之人"
     custom.status = "working"
     custom.save()
-    with pytest.raises(GameError, match="空闲"):
+    with pytest.raises(GameError, match="打工中"):
         advance_custom_guest(manor, custom.pk)
 
 
@@ -648,7 +648,7 @@ def test_swallow_dark_sword_does_not_consume_or_depend_on_daily_equipment_limit(
     custom.refresh_from_db()
     assert custom.custom_progress.feeding_count == 50
     assert get_custom_guest_context(custom)["feeding_remaining"] == 0
-    with pytest.raises(GameError, match="今日还可吞噬0件"):
+    with pytest.raises(GameError, match="今日吞噬次数已达上限（50件）"):
         consume_custom_guest_equipment(manor, custom.pk, equip.pk, 1)
 
     # 装备吞噬次数耗尽后，仍可继续吞噬漆黑之剑，且计数保持 50 不变。
@@ -664,7 +664,7 @@ def test_swallow_dark_sword_enforces_cap_and_rejects_invalid_devour_tool(manor, 
     weight(custom, force=23350)
     sword = stock(manor, "dark_sword_force", 3)
     # 剩余权重 150，单把 +200，最多只能吞 1 把（不允许整批溢出）。
-    with pytest.raises(GameError, match="剩余权重"):
+    with pytest.raises(GameError, match="最多只需吞噬1件即可补满成长权重上限"):
         consume_custom_guest_equipment(manor, custom.pk, sword.pk, 2)
     result = consume_custom_guest_equipment(manor, custom.pk, sword.pk, 1)
     assert result["gain"] == 150

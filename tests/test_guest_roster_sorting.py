@@ -132,7 +132,7 @@ def test_guest_roster_supports_all_six_sort_dimensions_and_directions(django_use
 
         content = resp.content.decode("utf-8")
         assert "当前门客数量：" not in content
-        assert "排序（共4人）：" in content
+        assert "排序（共4名）：" in content
         if metric_prefix:
             assert metric_prefix in content
             assert resp.context["guests_with_salary"][0]["sort_metric"].startswith(metric_prefix)

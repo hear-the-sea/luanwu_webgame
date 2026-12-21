@@ -214,7 +214,7 @@ def hydrate_unit_state(state: Any) -> Any:
     raw_current = state.get("current")
     if percent <= 0 and isinstance(raw_current, (int, float)) and not isinstance(raw_current, bool) and raw_current > 0:
         percent = 1
-    status, status_label = _status_for_percent(percent)
+    status, status_label = _status_for_percent(percent, kind=str(state.get("kind") or ""))
     hydrated = dict(state)
     hydrated.setdefault("status", status)
     hydrated.setdefault("status_label", status_label)

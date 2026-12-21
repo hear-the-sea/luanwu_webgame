@@ -47,7 +47,9 @@ def deduct_registration_silver_locked(locked_manor: Manor, *, silver_cost: int) 
         )
     except InsufficientResourceError as exc:
         raise InsufficientSilverError(
-            silver_cost, int(locked_manor.silver), message=f"银两不足，报名需要 {silver_cost} 银两"
+            silver_cost,
+            int(locked_manor.silver),
+            message=f"银两不足，报名需 {silver_cost:,} 两（当前 {int(locked_manor.silver):,} 两）",
         ) from exc
 
 

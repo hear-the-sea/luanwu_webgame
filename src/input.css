@@ -1078,23 +1078,41 @@
   .tw-modal-overlay {
     @apply fixed inset-0 flex items-center justify-center z-[9500];
     background: rgba(0, 0, 0, 0.6);
+    padding: max(0.5rem, env(safe-area-inset-top, 0px))
+      max(0.5rem, env(safe-area-inset-right, 0px))
+      max(0.5rem, env(safe-area-inset-bottom, 0px))
+      max(0.5rem, env(safe-area-inset-left, 0px));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
   }
 
   .tw-modal-content {
     @apply bg-bg-card border-2 border-border-primary rounded-xl
            w-[90%] max-w-[480px] max-h-[80vh] flex flex-col;
+    max-height: min(
+      80dvh,
+      calc(
+        100dvh - max(0.5rem, env(safe-area-inset-top, 0px))
+        - max(0.5rem, env(safe-area-inset-bottom, 0px))
+      )
+    );
+    min-height: 0;
+    margin: auto;
     box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
     overflow: hidden;
   }
 
   .tw-modal-form {
-    @apply flex flex-col flex-1 overflow-hidden;
+    @apply flex flex-col overflow-hidden;
+    flex: 1 1 auto;
     min-height: 0;
   }
 
   .tw-modal-header {
     @apply flex justify-between items-center px-6 py-4
            border-b border-border-primary;
+    flex: 0 0 auto;
   }
 
   .tw-modal-header h3 {
@@ -1104,10 +1122,17 @@
   .tw-modal-close {
     @apply bg-transparent border-none text-2xl text-text-muted cursor-pointer
            p-0 leading-none hover:text-text-primary;
+    flex: 0 0 auto;
+    touch-action: manipulation;
   }
 
   .tw-modal-body {
-    @apply px-6 py-4 overflow-y-auto flex-1;
+    @apply px-6 py-4 overflow-y-auto;
+    flex: 1 1 auto;
+    min-height: 0;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+    -webkit-overflow-scrolling: touch;
   }
 
   .tw-modal-hint {
@@ -1118,12 +1143,16 @@
 
   .tw-modal-footer {
     @apply flex justify-end gap-3 px-6 py-4 border-t border-border-primary;
+    flex: 0 0 auto;
   }
 
   /* ========== 门客选择列表 ========== */
   .tw-guest-list {
     @apply flex flex-col max-h-60 overflow-y-auto
            border border-border-primary rounded-lg;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+    -webkit-overflow-scrolling: touch;
   }
 
   .tw-guest-option {
@@ -2072,6 +2101,9 @@
   .tw-raid-scroll-region {
     max-height: 32rem;
     overflow-y: auto;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+    -webkit-overflow-scrolling: touch;
     scrollbar-gutter: stable;
   }
 
@@ -4942,13 +4974,13 @@
   }
 
   .tw-warehouse-table tbody tr td:nth-child(2)::before {
-    content: "种类: ";
+    content: "种类：";
     color: var(--text-muted);
     font-size: 0.85rem;
   }
 
   .tw-warehouse-table tbody tr td:nth-child(3)::before {
-    content: "数量: ";
+    content: "数量：";
     color: var(--text-muted);
     font-size: 0.85rem;
   }
@@ -5086,27 +5118,27 @@
   }
 
   #shop-buy-section .tw-shop-table tbody tr td:nth-child(2)::before {
-    content: "种类: ";
+    content: "种类：";
     color: var(--text-muted);
   }
 
   #shop-buy-section .tw-shop-table tbody tr td:nth-child(3)::before {
-    content: "价格: ";
+    content: "价格：";
     color: var(--text-muted);
   }
 
   #shop-buy-section .tw-shop-table tbody tr td:nth-child(4)::before {
-    content: "库存: ";
+    content: "库存：";
     color: var(--text-muted);
   }
 
   #shop-sell-section .tw-shop-table tbody tr td:nth-child(2)::before {
-    content: "拥有数量: ";
+    content: "拥有数量：";
     color: var(--text-muted);
   }
 
   #shop-sell-section .tw-shop-table tbody tr td:nth-child(3)::before {
-    content: "回收价格: ";
+    content: "回收价格：";
     color: var(--text-muted);
   }
 
@@ -5243,13 +5275,24 @@
   .tw-modal-content {
     width: 95%;
     max-width: none;
+    min-height: 0;
     max-height: 90vh;
+    max-height: min(
+      90dvh,
+      calc(
+        100dvh - max(0.5rem, env(safe-area-inset-top, 0px))
+        - max(0.5rem, env(safe-area-inset-bottom, 0px))
+      )
+    );
     overflow: hidden;
   }
 
   .tw-modal-body {
     padding: 1rem;
+    min-height: 0;
     overflow-y: auto;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
     -webkit-overflow-scrolling: touch;
   }
 
@@ -5857,21 +5900,129 @@
   flex-shrink: 0;
 }
 
+/* 全局弹窗打开时统一锁定背景滚动容器，覆盖通用模态框、原生 dialog、确认框 */
+body:has(.game-dialog-overlay.visible) .main-layout:has(.landing-dashboard),
+body:has(.game-dialog-overlay.visible) :is(.full-layout, .main-layout) > .content-area,
+body:has(
+  > .tw-modal-overlay[aria-hidden="false"]:not([style*="display: none"]):not([style*="display:none"]):not([hidden]),
+  > .tw-modal-overlay[style*="display: flex"]:not([hidden]),
+  > .tw-modal-overlay[style*="display:flex"]:not([hidden]),
+  > dialog[open],
+  > .modal-backdrop.visible
+) :is(.full-layout, .main-layout) > .content-area,
+:is(.full-layout, .main-layout) > .content-area:has(
+  .tw-modal-overlay[aria-hidden="false"]:not([style*="display: none"]):not([style*="display:none"]):not([hidden]),
+  .tw-modal-overlay[style*="display: flex"]:not([hidden]),
+  .tw-modal-overlay[style*="display:flex"]:not([hidden]),
+  dialog[open],
+  .modal-backdrop.visible
+) {
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: auto;
+}
+
+@media (max-width: 899px) {
+  .tw-modal-body .tw-guest-list,
+  .tw-modal-body .custom-avatar-grid {
+    max-height: none;
+    overflow-y: visible;
+  }
+
+  .tw-modal-content .tw-modal-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .tw-modal-content :is(input[type="number"], input[type="text"], input[type="search"], select, textarea) {
+    font-size: 16px;
+  }
+}
+
+@media (min-width: 900px) and (max-height: 520px) {
+  .tw-modal-content {
+    max-height: 92vh;
+    max-height: min(
+      92dvh,
+      calc(
+        100dvh - max(0.5rem, env(safe-area-inset-top, 0px))
+        - max(0.5rem, env(safe-area-inset-bottom, 0px))
+      )
+    );
+  }
+
+  .tw-modal-body .tw-guest-list,
+  .tw-modal-body .custom-avatar-grid {
+    max-height: none;
+    overflow-y: visible;
+  }
+
+  .tw-modal-content :is(input[type="number"], input[type="text"], input[type="search"], select, textarea) {
+    font-size: 16px;
+  }
+}
+
 /* 独立宽幅出征派兵弹窗 */
+.full-layout:has([data-map-page]) > .content-area.is-rn-deploy-modal-open {
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: auto;
+}
+
+.tw-modal-overlay.tw-rn-deploy-overlay {
+  padding: max(0.5rem, env(safe-area-inset-top, 0px))
+    max(0.5rem, env(safe-area-inset-right, 0px))
+    max(0.5rem, env(safe-area-inset-bottom, 0px))
+    max(0.5rem, env(safe-area-inset-left, 0px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
 .tw-rn-deploy-modal {
-  width: min(960px, 95vw);
+  width: min(960px, 100%);
   max-width: 960px;
+  min-height: 0;
   max-height: 90vh;
+  max-height: min(
+    90dvh,
+    calc(
+      100dvh - max(0.5rem, env(safe-area-inset-top, 0px))
+      - max(0.5rem, env(safe-area-inset-bottom, 0px))
+    )
+  );
 }
 
 .tw-rn-deploy-modal-header {
+  flex: 0 0 auto;
+  gap: 0.75rem;
   padding: 0.875rem 1.25rem;
   background: var(--bg-secondary);
 }
 
+.tw-rn-deploy-modal-header h3 {
+  min-width: 0;
+}
+
+.tw-rn-deploy-modal-header .tw-modal-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  min-width: 40px;
+  min-height: 40px;
+  touch-action: manipulation;
+}
+
 .tw-rn-deploy-modal-body {
+  flex: 1 1 auto;
+  min-height: 0;
   padding: 1rem 1.25rem 1.25rem;
   overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  -webkit-overflow-scrolling: touch;
 }
 
 .tw-rn-deploy-shell {
@@ -5990,8 +6141,21 @@
   font-weight: 700;
 }
 
+.tw-rn-deploy-shell .tw-raid-guest-option > input {
+  top: 0;
+  left: 0;
+  pointer-events: none;
+}
+
+.tw-rn-deploy-shell .tw-raid-step-btn {
+  touch-action: manipulation;
+}
+
 .tw-rn-deploy-shell.is-modal .tw-rn-modal-scroll {
   max-height: 21rem;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  -webkit-overflow-scrolling: touch;
 }
 
 .tw-rn-deploy-shell.is-modal .tw-rn-loadout-grid {
@@ -6000,6 +6164,20 @@
 
 .tw-rn-deploy-summary {
   margin-bottom: 0;
+}
+
+/* 移动端与窄屏：弹窗与独立页均改为单层主滚动，避免双层滚动框手势锁死 */
+@media (max-width: 899px) {
+  .tw-rn-deploy-shell .tw-rn-modal-scroll,
+  .tw-rn-deploy-shell.is-modal .tw-rn-modal-scroll {
+    max-height: none;
+    overflow-y: visible;
+    scrollbar-gutter: auto;
+  }
+
+  .tw-rn-deploy-shell .tw-raid-troop-input {
+    font-size: 16px;
+  }
 }
 
 @media (max-width: 768px) {
@@ -6024,8 +6202,24 @@
   }
 
   .tw-rn-deploy-modal {
-    width: 96vw;
+    width: 100%;
     max-height: 92vh;
+    max-height: min(
+      92dvh,
+      calc(
+        100dvh - max(0.5rem, env(safe-area-inset-top, 0px))
+        - max(0.5rem, env(safe-area-inset-bottom, 0px))
+      )
+    );
+  }
+
+  .tw-rn-deploy-modal-header {
+    padding: 0.75rem 0.875rem;
+  }
+
+  .tw-rn-deploy-modal-header .tw-modal-close {
+    min-width: 44px;
+    min-height: 44px;
   }
 
   .tw-rn-deploy-modal-body {
@@ -6035,9 +6229,45 @@
   .tw-rn-deploy-status-grid {
     grid-template-columns: 1fr;
   }
+}
 
+@media (max-width: 480px) {
+  .tw-rn-deploy-shell .tw-raid-troop-controls {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.375rem;
+  }
+
+  .tw-rn-deploy-shell .tw-raid-troop-input {
+    grid-column: 1 / 4;
+    grid-row: 1;
+    height: 36px;
+  }
+
+  .tw-rn-deploy-shell .tw-raid-fill-btn {
+    grid-column: 4 / 5;
+    grid-row: 1;
+    height: 36px;
+  }
+
+  .tw-rn-deploy-shell .tw-raid-step-btn:not(.tw-raid-fill-btn) {
+    grid-row: 2;
+    height: 36px;
+  }
+}
+
+@media (min-width: 900px) and (max-height: 520px) {
   .tw-rn-deploy-shell.is-modal .tw-rn-modal-scroll {
-    max-height: 15rem;
+    max-height: none;
+    overflow-y: visible;
+    scrollbar-gutter: auto;
+  }
+
+  .tw-rn-deploy-shell.is-modal .tw-rn-deploy-summary {
+    position: static;
+  }
+
+  .tw-rn-deploy-shell .tw-raid-troop-input {
+    font-size: 16px;
   }
 }
 

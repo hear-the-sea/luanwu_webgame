@@ -306,7 +306,7 @@ def test_use_xisuidan_rejects_under_level_normal_guest_and_tolerates_missing_cus
     )
     item = InventoryItem.objects.create(manor=manor, template=item_tpl, quantity=1)
 
-    with pytest.raises(GuestItemConfigurationError, match="100级"):
+    with pytest.raises(GuestItemConfigurationError, match="100 级"):
         use_xisuidan(manor, item, low_guest.pk)
     item.refresh_from_db()
     assert item.quantity == 1

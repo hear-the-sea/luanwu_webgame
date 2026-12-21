@@ -91,6 +91,6 @@ def pay_all_salaries_view(request):
             logger_instance=logger,
         )
         return redirect("guests:roster")
-    messages.success(request, f"成功支付 {result['paid_count']} 位门客的工资，共计 {result['total_amount']:,} 银两")
+    messages.success(request, f"成功支付 {result['paid_count']} 名门客的工资，共计 {result['total_amount']:,} 银两")
 
     return redirect("guests:roster")

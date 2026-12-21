@@ -216,6 +216,17 @@ def _apply_unit_damage(
         unit.troop_strength = strength_after
 
     kills = strength_before - strength_after if unit.kind == "troop" else int(hp_before > 0 and hp_after == 0)
+    reaction_events: tuple[dict[str, Any], ...] = ()
+    if applied_damage > 0 and hp_after > 0 and unit.kind == "guest":
+        from ..support_effects import record_santa_overloaded_delivery_hit
+
+        santa_events = record_santa_overloaded_delivery_hit(
+            unit,
+            applied_damage=applied_damage,
+            battle_engine_version=battle_engine_version,
+        )
+        if santa_events:
+            reaction_events = tuple(santa_events)
     return _UnitDamageApplication(
         raw_damage=raw_damage,
         applied_damage=applied_damage,
@@ -226,6 +237,7 @@ def _apply_unit_damage(
         hp_after=hp_after,
         strength_before=strength_before,
         strength_after=strength_after,
+        reaction_passive_events=reaction_events,
     )
 
 

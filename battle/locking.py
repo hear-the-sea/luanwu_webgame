@@ -49,7 +49,7 @@ def lock_manor_rows(manor_ids: list[int]) -> None:
     )
     missing_ids = [manor_id for manor_id in manor_ids if manor_id not in locked_ids]
     if missing_ids:
-        raise BattlePreparationError("部分庄园不存在，无法执行战斗")
+        raise BattlePreparationError("目标或出战庄园信息已失效，请刷新后重试")
 
 
 def lock_guest_rows(guest_ids: list[int]) -> list[Guest]:
@@ -59,13 +59,13 @@ def lock_guest_rows(guest_ids: list[int]) -> list[Guest]:
 def validate_locked_guest_statuses(locked_guests: list[Guest]) -> None:
     for guest in locked_guests:
         if guest.status == GuestStatus.DEPLOYED:
-            raise BattlePreparationError(f"门客 {guest.display_name} 正在战斗中，请稍后再试")
+            raise BattlePreparationError(f"门客「{guest.display_name}」正在战事中，请稍后再试")
         if guest.status == GuestStatus.ARENA:
-            raise BattlePreparationError(f"门客 {guest.display_name} 正在竞技中，无法出战")
+            raise BattlePreparationError(f"门客「{guest.display_name}」正在演武竞技中，无法出战")
         if guest.status == GuestStatus.WORKING:
-            raise BattlePreparationError(f"门客 {guest.display_name} 正在打工中，无法出征")
+            raise BattlePreparationError(f"门客「{guest.display_name}」正在打工，无法出战")
         if guest.status == GuestStatus.INJURED:
-            raise BattlePreparationError(f"门客 {guest.display_name} 处于重伤状态，请先治疗")
+            raise BattlePreparationError(f"门客「{guest.display_name}」处于重伤状态，请先治疗后再出战")
 
 
 def load_locked_battle_participants(
@@ -79,7 +79,7 @@ def load_locked_battle_participants(
     locked_guest_map = {guest.id: guest for guest in locked_guests}
     missing_guest_ids = [guest_id for guest_id in guest_ids if guest_id not in locked_guest_map]
     if missing_guest_ids:
-        raise BattlePreparationError("部分门客不存在，无法执行战斗")
+        raise BattlePreparationError("部分门客已离开庄园或不存在，请重新选择阵容")
 
     locked_primary = [locked_guest_map[guest_id] for guest_id in primary_guest_ids]
     locked_secondary = [locked_guest_map[guest_id] for guest_id in secondary_guest_ids]

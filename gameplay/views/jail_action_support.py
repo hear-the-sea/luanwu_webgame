@@ -115,7 +115,7 @@ def run_locked_redirect_action(
             request,
             redirect_name,
             level=messages.warning,
-            message="请求处理中，请稍候重试",
+            message="请求处理中，请稍后再试",
         ),
         on_success=success_response,
         on_known_error=lambda exc: raise_or_handle_known_jail_exception(
@@ -149,7 +149,7 @@ def run_locked_json_action(
         action_name=action_name,
         scope=scope,
         operation=operation,
-        on_lock_conflict=lambda: json_error("请求处理中，请稍候重试", status=409),
+        on_lock_conflict=lambda: json_error("请求处理中，请稍后再试", status=409),
         on_success=success_response,
         on_known_error=lambda exc: raise_or_handle_known_jail_exception(
             exc,

@@ -7,7 +7,7 @@ skills:
     name: 九变机括
     rarity: orange
     kind: active
-    description: 公输班以34%固定概率催动九变机括侵袭两名敌人，有55%概率使其士气低落（2回合）；云梯再变触发后转为同时侵袭三人。
+    description: 公输班以34%固定概率催动九变机括侵袭两名敌人，有55%概率使其虚弱（2回合）；云梯再变触发后转为同时侵袭三人。
     targets: 2
     damage_formula:
       base: 880
@@ -86,7 +86,7 @@ skills:
     name: 八卦天衍
     rarity: orange
     kind: active
-    description: 先天伏羲以34%固定概率推演八卦灵象侵袭三敌，有55%概率使其士气低落（2回合）。
+    description: 先天伏羲以34%固定概率推演八卦灵象侵袭三敌，有55%概率使其虚弱（2回合）。
     targets: 3
     damage_formula:
       base: 1000
@@ -128,7 +128,7 @@ skills:
     name: 五色补天
     rarity: orange
     kind: passive
-    description: 每回合以五色神石为己方诸圣分摊超过26000的单次伤害（超出部分仅生效50%），并在生命低于35%时自行回复20%最大生命一次。
+    description: 每回合以五色神石护持己方存活门客（不含护院）：单次受到超过26000的伤害时，超出部分仅生效50%；且自身生命低于35%时，可立即回复20%最大生命（每场限1次）。
     passive_config:
       triggers:
         - timing: round_start
@@ -159,7 +159,7 @@ skills:
     name: 百草噬灵
     rarity: orange
     kind: active
-    description: 百草神农以32%固定概率催动异草秘毒侵袭两名敌人，有55%概率使其士气低落（2回合）。
+    description: 百草神农以32%固定概率催动异草秘毒侵袭两名敌人，有55%概率使其虚弱（2回合）。
     targets: 2
     damage_formula:
       base: 800
@@ -222,7 +222,7 @@ skills:
     name: 瘟瘴侵蚀
     rarity: orange
     kind: active
-    description: 汝河瘟神以35%固定概率挥散疫瘴，侵袭两名敌人并有65%概率使其士气低落（下次行动伤害降低30%）。疫气弥漫触发后改为侵袭三名敌人。
+    description: 汝河瘟神以35%固定概率挥散疫瘴，侵袭两名敌人并有65%概率使其虚弱（下次行动伤害降低30%）。疫气弥漫触发后改为侵袭三名敌人。
     targets: 2
     damage_formula:
       base: 720
@@ -302,7 +302,7 @@ skills:
     name: 凿牙崩盾
     rarity: orange
     kind: active
-    description: 凿齿以35%固定概率挥戈撞盾，攻击两名敌人并有75%概率使其士气低落（下次行动伤害降低30%）。凶牙狂潮触发后改为攻击三名敌人。
+    description: 凿齿以35%固定概率挥戈撞盾，攻击两名敌人并有75%概率使其虚弱（下次行动伤害降低30%）。凶牙狂潮触发后改为攻击三名敌人。
     targets: 2
     damage_formula:
       base: 740
@@ -395,7 +395,7 @@ skills:
     name: 虎啸龙吟
     rarity: orange
     kind: active
-    description: 25%固定概率怒喝出矛，将全部劲力集中在一次单体重击，造成极高伤害。
+    description: 25%固定概率怒喝出矛，将全部劲力集中在一次单体重击，造成2.3倍伤害。
     targets: 1
     damage_formula:
       ally: {force: 4.0}
@@ -543,7 +543,7 @@ skills:
   - key: stratagem_burst
     name: 奇策突袭
     rarity: purple
-    description: 兵行诡道，趁敌阵隙间骤起奇谋。随机袭向一名敌人造成基于智力的策略伤害，并有较高概率使其眩晕（1回合）。
+    description: 兵行诡道，趁敌阵隙间骤起奇谋。随机袭向一名敌人造成基于智力的策略伤害，并有45%概率使其眩晕（1回合）。
     base_power: 220
     kind: active
     status_effect: stunned
@@ -592,7 +592,7 @@ skills:
   - key: thunder_control
     name: 驭雷术
     rarity: green
-    description: 引动天雷之力劈向敌人，雷光闪烁，迅如疾风。
+    description: 引动罡雷之劲随快招劈向敌人，雷光闪烁，主要依靠武力与敏捷造成伤害。
     kind: active
     damage_formula:
       base: 685
@@ -963,7 +963,7 @@ skills:
   - key: fatal_chain_sword
     name: 夺命连环剑
     rarity: blue
-    description: 剑势连绵不绝，快若骤雨，专取敌军要害。
+    description: 剑势连绵不绝，快若骤雨，专取敌军要害，主要依靠武力并兼顾敏捷造成伤害。
     kind: active
     damage_formula:
       base: 1440
@@ -1025,7 +1025,7 @@ skills:
     name: 龙吟破阵
     rarity: purple
     kind: active
-    description: 对随机三名敌人造成范围伤害，运势越高触发率越高。
+    description: 引动龙吟罡风，对随机三名敌人造成基于武力的范围伤害。
     base_power: 260
     damage_formula:
       base: 835
@@ -1085,7 +1085,7 @@ skills:
   - key: guild_wulinzhai_night_signal
     name: 夜哨号火
     rarity: purple
-    description: 山口号火一起，乌鳞寨众匪立刻收拢阵脚，趁乱压出更狠一轮攻势。
+    description: 山口号火一起，乌鳞寨众匪立刻收拢阵脚：每回合开始时己方全体伤害提高12%，单次受到超过9000的伤害时超出部分仅生效40%。
     kind: passive
     passive_config:
       triggers:
@@ -1190,7 +1190,7 @@ skills:
   - key: guild_blackwind_battle_standard
     name: 黑风战旗
     rarity: purple
-    description: 关楼战旗一立，黑风关守军杀意更盛，同时借阵势稳住正面承压。
+    description: 关楼战旗一立，黑风关守军杀意更盛：每回合开始时己方全体伤害提高18%、所受伤害降低12%。
     kind: passive
     passive_config:
       triggers:
@@ -1212,7 +1212,7 @@ skills:
   - key: guild_blackwind_overseer_order
     name: 督战严令
     rarity: purple
-    description: 监军在阵后严令死守，前排兵卒会在喝令中稳住阵脚，持续压住正面攻势。
+    description: 监军在阵后严令死守：每回合开始时指定黑风关守军伤害提高10%，单次受到超过9800的伤害时超出部分仅生效40%。
     kind: passive
     passive_config:
       triggers:
@@ -1308,7 +1308,7 @@ skills:
   - key: steadfast_planning
     name: 静水筹谋
     rarity: green
-    description: 以静制动，沉着观察局势后再稳步放大己方攻势。
+    description: 回合开始时，若自身生命不低于50%，有50%概率使自身本回合造成的伤害提高20%。
     kind: passive
     required_level: 18
     required_intellect: 110
@@ -1329,7 +1329,7 @@ skills:
   - key: iron_wall_heart
     name: 铁壁心法
     rarity: green
-    description: 守中求稳，越是稳住心神，越能把外来的冲击化作缓冲。
+    description: 回合开始时，若自身生命不低于35%，有50%概率使自身本回合所受伤害降低30%。
     kind: passive
     required_level: 20
     required_defense: 115
@@ -1384,7 +1384,7 @@ skills:
   - key: last_chance_revival
     name: 绝处逢生
     rarity: blue
-    description: 气息将绝时守住最后一线生机，短促回气后重新稳住阵脚。
+    description: 行动前若自身生命低于35%，立即回复30%最大生命（每场战斗限1次）。
     kind: passive
     required_level: 42
     required_defense: 200
@@ -1410,7 +1410,7 @@ skills:
   - key: bloodthirsty_fury
     name: 嗜血狂怒
     rarity: purple
-    description: 行动前损失当前生命的10%，随机对本次攻击未选中的一名敌人造成自身生命上限20%的真实伤害；没有其他目标时追加到当前目标，若目标为护院则伤害按四分之一计算。
+    description: 行动前有50%概率损失当前生命的10%，随机对本次攻击未选中的一名敌人造成自身生命上限20%的真实伤害；没有其他目标时追加到当前目标，若目标为护院则伤害按四分之一计算。
     kind: passive
     required_level: 75
     required_force: 265
@@ -1435,7 +1435,7 @@ skills:
   - key: draw_enemy_blades
     name: 招锋引敌
     rarity: blue
-    description: 主动露出破绽牵动敌阵，使对手更容易把攻势集中到自己身上。
+    description: 回合开始时，主动露出破绽牵动敌阵，使自身受击权重提升至10倍。
     kind: passive
     required_level: 32
     required_defense: 170
@@ -1520,7 +1520,7 @@ skills:
   - key: ceyin_heji
     name: 策印合击
     rarity: purple
-    description: 识破敌阵破绽，施展后进入2回合冷却：对敌方攻势最盛的门客施加策印，令其2回合内更易成为己方集火目标；期间每次受到己方门客或护院攻击时至多引爆1层策印（上限4层），额外造成基于施法者智力的策略伤害。重复施加保留更强印记并补满层数。
+    description: 识破敌阵破绽，施展后进入2回合冷却：对敌方攻势最盛的门客施加策印，令其2回合内受击权重提升至10倍；期间每次受到己方门客或护院攻击时至多引爆1层策印（上限4层），额外造成基于施法者智力的策略伤害。重复施加保留更强印记并补满层数。
     kind: active
     damage_formula:
       base: 300
@@ -1546,7 +1546,7 @@ skills:
   - key: qizheng_xiangsheng
     name: 奇正相生
     rarity: purple
-    description: 兵法以正合、以奇胜，施展后进入2回合冷却：为己方除自身外武力或智力最高的门客施加「出奇」（提升运势与伤害，持续2次行动），同时为己方生命比例最低的门客施加「守正」（所受伤害降低20%，持续2次行动，并立即回复气血）。己方全场至多各存在1个「出奇」与1个「守正」，已处于「守正」状态的门客不会再次受到守正回血。
+    description: 兵法以正合、以奇胜，施展后进入2回合冷却：为己方除自身外武力或智力最高的门客施加「出奇」（运势+20~50、伤害+8%~18%，随施法者智力提升；对护院增伤减半，持续2次行动），同时为己方生命比例最低的门客施加「守正」（所受伤害降低20%，持续2次行动，并立即回复1200+智力×10生命，上限为目标最大生命16%）。己方全场至多各存在1个「出奇」与1个「守正」，已处于「守正」状态的门客不会再次受到守正回血。
     kind: active
     required_level: 60
     required_defense: 180
@@ -1572,7 +1572,7 @@ skills:
   - key: niulang_star_magpie
     name: 星河唤鹊
     rarity: blue
-    description: 引动星河鹊影突袭两名敌人，造成基于武力与敏捷的伤害；在任务、帮会、踢馆及竞技场（仅天下布武、围攻光明顶、金羽擂台）中发动均可累计鹊桥进度（《秋夕断鹊桥》每次+2，其余战斗每次+1，单场最多计3次），满500后可在技能处召唤织女。若织女在队且存活，发动时触发「鹊桥同心·鹊影助势」，提升织女下一次行动伤害。
+    description: 引动星河鹊影突袭两名敌人，造成基于武力与敏捷的伤害；在任务、帮会、踢馆及竞技场（仅天下布武、围攻光明顶、金羽擂台）中发动均可累计鹊桥进度（《秋夕断鹊桥》每次+2，其余战斗每次+1，单场最多计3次），满500后可在技能处召唤织女。若织女在队且存活，发动时触发「鹊桥同心·鹊影助势」，提升织女下一次行动伤害12%（若作用于护院则减半）。
     kind: active
     damage_formula:
       base: 1020
@@ -1594,7 +1594,7 @@ skills:
   - key: zhinv_cloud_brocade
     name: 云锦织霞
     rarity: purple
-    description: 指尖裁霞织锦，流光破阵袭向一名敌人，造成基于智力的策略伤害；同时以云锦护持己方气血比例最低的存活门客（含自身），使其两回合内所受伤害降低并回复少量气血。若牛郎在阵且存活，则相和施展「鹊桥同心·云锦护佑」优先对其施展，减伤与回血俱有增益。
+    description: 指尖裁霞织锦，流光破阵袭向一名敌人，造成基于智力的策略伤害；同时以云锦护持己方生命比例最低的存活门客（含自身），使其2回合内所受伤害降低10%并回复生命（200+智力×2.2，上限目标最大生命5%）。若牛郎在阵且存活，则相和施展「鹊桥同心·云锦护佑」优先对其施展，减伤提升至15%，回血提升至1.6倍（上限目标最大生命8%）。
     kind: active
     damage_formula:
       base: 1370
@@ -1646,7 +1646,7 @@ skills:
   - key: zhu_yingtai_butterfly_transcendence
     name: 化蝶
     rarity: purple
-    description: 战斗开始获得3层「情切」（最多3层）；每当梁山伯通过「长亭相护」替自己分担伤害时积累1层「情切」，释放主动技能时耗尽全部层数，每层使本次技能伤害提升8%。当梁山伯与祝英台同时出战且任一人率先阵亡时，另一名存活者立刻触发「梁祝·化蝶」，净化自身全部异常状态并回复30%最大生命，余下整场战斗伤害提升15%、运势提升30（每场战斗至多触发一次）。
+    description: 战斗开始获得3层「情切」（最多3层）；每当梁山伯通过「长亭相护」替自己分担伤害时积累1层「情切」，释放主动技能时耗尽全部层数，每层使本次技能伤害提升8%。当梁山伯与祝英台同时出战且任一人率先阵亡时，另一名存活者立刻触发「梁祝·化蝶」，净化自身常规异常状态（不含「策印」「弱点破绽」「收势露怯」等特殊标记）并回复30%最大生命，余下整场战斗伤害提升15%、运势提升30（每场战斗至多触发一次）。
     kind: passive
     passive_config: {}
 
@@ -1676,7 +1676,7 @@ skills:
   - key: xiaomei_weak_point_assault
     name: 弱点攻势
     rarity: blue
-    description: 洞悉敌阵破绽，标记敌方当前生命值最低的目标（优先敌方门客），使其受击权重提升至10倍并陷入10%易伤，持续1回合（至下一回合小美行动开始前），随即对其造成基于智力的策略伤害；若孙阿牛在阵且存活，易伤效果提升至20%。
+    description: 洞悉敌阵破绽，标记敌方当前生命最低的目标（优先敌方门客），使其受击权重提升至10倍并陷入10%易伤，持续1回合（至下回合小美行动开始前），随即对其造成基于智力的策略伤害；若孙阿牛在阵且存活，易伤效果提升至20%。
     kind: active
     damage_formula:
       base: 760
@@ -1696,6 +1696,21 @@ skills:
           weight_mult: 10.0
           vuln_bonus: 0.1
           bond_vuln_bonus: 0.2
+
+  # ---------- 圣诞节「雪夜红袍客」专属门客自带技能（不可遗忘）----------
+  - key: santa_overloaded_delivery
+    name: 超载派送
+    rarity: purple
+    description: 按战斗回合（自先攻回合起计第1回合）生效：第1~2回合背负超重礼袋，有效敏捷-10%、所受直接伤害-15%，每次实际受击且存活时颠出礼盒叠1层「颠礼」（最多3层，每层直接伤害+6%，满层+18%）；自第3回合起抛空礼袋卸除负重与减伤，有效敏捷+22%并保留已叠「颠礼」增伤直至战斗结束（第3回合起不再叠层）。
+    kind: passive
+    passive_config: {triggers: []}
+
+  - key: rudolph_sleigh_express
+    name: 雪夜特急
+    rarity: green
+    description: 驯鹿拉雪橇脚程飞快！鲁道夫随队出征个人任务或野外资源点时，该支队伍的单程与往返行军时间均缩短15%（不叠加）。
+    kind: passive
+    passive_config: {triggers: []}
 
   # ---------- 潘凤 & 邢道荣专属门客自带技能（不可遗忘，升紫同步进阶）----------
   - key: pan_feng_kaishan_liejia
@@ -1793,7 +1808,7 @@ skills:
     name: 浩然正气
     rarity: purple
     kind: active
-    description: 凝聚胸中浩然正气攻向一名敌人，造成基于智力的策略伤害；开战时「正气内敛」，整场大幅降低自身被敌方选为攻击目标的概率。若聂小倩在阵且存活，宁采臣运势提升50，此招威力亦随之显著增强。在个人任务、踢馆及竞技场（天下布武、围攻光明顶、金羽擂台）中发动均可积攒正气（《倩女幽魂》每次+3，其余战斗每次+1，单场最多计3次），满200点可于《倩女幽魂》任务页发起抢亲。
+    description: 凝聚胸中浩然正气攻向一名敌人，造成基于智力的策略伤害；开战时「正气内敛」，整场大幅降低自身被敌方选为攻击目标的概率。若聂小倩在阵且存活，宁采臣运势提升50，此招威力亦随之显著增强。在个人任务、帮会战（掠夺、周本、任务）、踢馆及竞技场（天下布武、围攻光明顶、金羽擂台）中发动均可积攒正气（《倩女幽魂》每次+3，其余战斗每次+1，单场最多计3次），满200点可于《倩女幽魂》任务页发起抢亲。
     targets: 1
     damage_formula: *five_thunder_descent_damage
     passive_config:
@@ -1833,7 +1848,7 @@ skills:
     name: 乾坤借法
     rarity: purple
     kind: active
-    description: 御剑催动乾坤借法横扫三名敌人，造成基于武力与智力的混合伤害；命中处于控制状态的目标时，对其伤害提升15%（掌握「天地无极」后提升至25%）。每当挺身替同袍承伤且气血受损后，凝聚1层「剑气护体」（最多3层，每层减伤5%）；施展本技时耗尽全部剑气，每层令本次技能伤害提升10%。
+    description: 御剑催动乾坤借法横扫三名敌人，造成基于武力与智力的混合伤害；命中处于控制状态的目标时，对其伤害提升15%（掌握「天地无极」后提升至25%）。每当挺身替同袍承伤且生命受损后，凝聚1层「剑气护体」（最多3层，每层减伤5%）；施展本技时耗尽全部剑气，每层令本次技能伤害提升10%。
     targets: 3
     damage_formula:
       base: 800
@@ -1844,7 +1859,7 @@ skills:
     name: 天地无极
     rarity: purple
     kind: passive
-    description: 运使正气心法护体，愈伤愈勇（仅宁采臣、聂小倩、燕赤霞可学）：所受普攻与主动技能的直接伤害降低8%；自身每损失10%气血上限，普攻与主动技能的直接伤害提升3%（最高24%）。若为燕赤霞习得，同队宁采臣或聂小倩成为敌方攻击目标时，燕赤霞有50%概率挺身代为迎击，改由自身承受本次攻势。
+    description: 运使正气心法护体，愈伤愈勇（仅宁采臣、聂小倩、燕赤霞可学）：所受普攻与主动技能的直接伤害降低8%；自身每损失10%生命上限，普攻与主动技能的直接伤害提升3%（最高24%）。若为燕赤霞习得，同队宁采臣或聂小倩成为敌方攻击目标时，燕赤霞有50%概率挺身代为迎击，改由自身承受本次攻势。
     passive_config: {triggers: []}
 
   - key: qn_green
@@ -1890,7 +1905,7 @@ skills:
     name: 喜堂护印
     rarity: orange
     kind: passive
-    description: 开战时为黑山老妖施加持续至前两个主力回合结束的15%减伤。
+    description: 开战时为黑山老妖施加持续至前两个普通回合结束的15%减伤。
     passive_config: {triggers: []}
 
   # ---------- 阿拉丁神灯：灯神、金童、玉女专属被动（不可遗忘）----------
@@ -1898,7 +1913,7 @@ skills:
     name: 三愿奇术
     rarity: purple
     kind: passive
-    description: 单场战斗中，灯神前3次实际出手（含先锋回合与普通回合）时，若拥有当前可释放的主动技能，则必定发动主动技能。被控制跳过行动、未习得主动技能或所有主动技能均不可释放时不消耗次数；3次用尽后恢复按运势正常判定。
+    description: 单场战斗中，灯神前3次实际出手（含先攻回合与普通回合）时，若拥有当前可释放的主动技能，则必定发动主动技能。被控制跳过行动、未习得主动技能或所有主动技能均不可释放时不消耗次数；3次用尽后恢复按运势正常判定。
     passive_config: {triggers: []}
 
   - key: aladdin_jintong_work_silver

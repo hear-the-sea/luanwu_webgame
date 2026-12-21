@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load static %}
 
-{% block title %}指挥中心{% endblock %}
+{% block title %}庄园总览{% endblock %}
 
 {% block extra_head %}
 <link rel="stylesheet" href="{% static 'css/landing-page.css' %}">
@@ -12,7 +12,7 @@
 <section class="dashboard landing-dashboard">
     <!-- 事件 -->
     <section class="panel">
-        <div class="panel-header">=事件={% if max_expeditions %} <span class="events-slot-usage" data-personal-expedition-usage>行动位 {{ active_expedition_count }} / {{ max_expeditions }}</span>{% endif %}</div>
+        <div class="panel-header">事件{% if max_expeditions %} <span class="events-slot-usage" data-personal-expedition-usage>行动位 {{ active_expedition_count }} / {{ max_expeditions }}</span>{% endif %}</div>
         <table class="events-table events-table-flat">
             <thead>
                 <tr>
@@ -76,7 +76,8 @@
                     <td>
                         <span class="countdown"
                               data-countdown="{{ raid.next_state_at|date:'c' }}"
-                              data-format="zh"
+                              data-format="{% if raid.is_retreating or raid.status == 'returning' %}zh-return{% else %}zh{% endif %}"
+                              {% if raid.is_retreating or raid.status == 'returning' %}data-complete-text="已返程"{% endif %}
                               data-refresh="1"
                               data-refresh-url="{% url 'gameplay:refresh_raid_activity_api' %}"
                               data-refresh-method="post"
@@ -115,7 +116,8 @@
                     <td>
                         <span class="countdown"
                               data-countdown="{{ scout.next_state_at|date:'c' }}"
-                              data-format="zh"
+                              data-format="{% if scout.status == 'returning' %}zh-return{% else %}zh{% endif %}"
+                              {% if scout.status == 'returning' %}data-complete-text="已返程"{% endif %}
                               data-refresh="1"
                               data-refresh-url="{% url 'gameplay:refresh_raid_activity_api' %}"
                               data-refresh-method="post"
@@ -169,13 +171,13 @@
                         </strong>
                         <div class="muted-text">
                             {% if occ.status == 'marching' and occ.is_reinforcement %}
-                            增援行军中 · {{ occ.guest_count }}将 / {{ occ.troop_count }}护院 · 抵达后并入主驻军
+                            增援行军中 · {{ occ.guest_count }}名门客 / {{ occ.troop_count }}名护院 · 抵达后并入主驻军
                             {% elif occ.status == 'marching' %}
-                            出征行军中 · 矿池剩余 {{ occ.node_remaining_percent }}% · {{ occ.guest_count }}将 / {{ occ.troop_count }}护院
+                            出征行军中 · 矿池剩余 {{ occ.node_remaining_percent }}% · {{ occ.guest_count }}名门客 / {{ occ.troop_count }}名护院
                             {% elif occ.status == 'occupying' %}
-                            占领采集中 · 矿池剩余 {{ occ.node_remaining_percent }}% · 效率 {{ occ.multiplier_percent }}%（{{ occ.guest_count }}将 / {{ occ.troop_count }}护院）{% if occ.in_flight_guest_count %} · 在途增援 +{{ occ.in_flight_guest_count }}将{% endif %}
+                            占领采集中 · 矿池剩余 {{ occ.node_remaining_percent }}% · 效率 {{ occ.multiplier_percent }}%（{{ occ.guest_count }}名门客 / {{ occ.troop_count }}名护院）{% if occ.in_flight_guest_count %} · 在途增援 +{{ occ.in_flight_guest_count }}名门客{% endif %}
                             {% else %}
-                            {{ occ.status_display }} · {{ occ.guest_count }}将 / {{ occ.troop_count }}护院
+                            {{ occ.status_display }} · {{ occ.guest_count }}名门客 / {{ occ.troop_count }}名护院
                             {% endif %}
                         </div>
                     </td>
@@ -184,7 +186,8 @@
                         <small class="muted-text">{{ occ.deadline_label }}</small>
                         <span class="countdown"
                               data-countdown="{{ occ.next_state_at }}"
-                              data-format="zh"
+                              data-format="{% if occ.status == 'returning' or occ.status == 'retreated' %}zh-return{% else %}zh{% endif %}"
+                              {% if occ.status == 'returning' or occ.status == 'retreated' %}data-complete-text="已返程"{% endif %}
                               data-refresh="1"
                               data-refresh-url="{% url 'gameplay:refresh_resource_node_activity_api' %}"
                               data-refresh-method="post"
@@ -225,7 +228,8 @@
                         {% if active_guild_pvp_run.display_eta_at %}
                         <span class="countdown"
                               data-countdown="{{ active_guild_pvp_run.display_eta_at|date:'c' }}"
-                              data-format="zh"
+                              data-format="{% if active_guild_pvp_run.display_eta_label == '返回' %}zh-return{% else %}zh{% endif %}"
+                              {% if active_guild_pvp_run.display_eta_label == '返回' %}data-complete-text="已返程"{% endif %}
                               data-refresh="1"
                               data-refresh-url="{% url 'guilds:refresh_pvp_activity_api' %}"
                               data-refresh-method="post"
@@ -294,7 +298,7 @@
                             {% csrf_token %}
                             <input type="hidden" name="next" value="{% url 'home' %}">
                             <input type="hidden" name="run_id" value="{{ active_guild_mission.id }}">
-                            <button type="submit" class="btn-secondary btn-sm">撤回</button>
+                            <button type="submit" class="btn-secondary btn-sm">撤退</button>
                         </form>
                         {% else %}
                         <a href="{% url 'guilds:missions' %}" class="btn-secondary btn-sm">查看</a>
@@ -332,7 +336,8 @@
                     <td>
                         <span class="countdown"
                               data-countdown="{{ run.next_state_at|date:'c' }}"
-                              data-format="zh"
+                              data-format="{% if run.is_returning and not run.mission.is_defense %}zh-return{% else %}zh{% endif %}"
+                              {% if run.is_returning and not run.mission.is_defense %}data-complete-text="已返程"{% endif %}
                               data-refresh="1"
                               data-refresh-url="{% url 'gameplay:refresh_mission_runs_api' %}"
                               data-refresh-method="post"
@@ -367,7 +372,7 @@
                               data-refresh="1"
                               data-refresh-url="{% url 'gameplay:refresh_building_upgrades_api' %}"
                               data-refresh-method="post"
-                              data-complete-text="完成"
+                              data-complete-text="已完成"
                               title="预计完成 {{ building.upgrade_complete_at|date:'Y-m-d H:i:s' }}">计算中</span>
                     </td>
                     <td class="home-event-actions">
@@ -376,7 +381,7 @@
                                   action="{% url 'gameplay:cancel_building_upgrade' building.id %}"
                                   class="js-production-cancel-form"
                                   data-confirm-title="取消建筑升级"
-                                  data-confirm-message="取消后建筑等级不会提升，将退还 80% 已消耗资源（不退行动力、不产生声望）。确定取消吗？"
+                                  data-confirm-message="取消后建筑等级不会提升，将退还 80% 已消耗资源（向下取整，受银库/粮仓上限封顶，超出部分将丢失；不退行动力、不产生声望）。确定取消吗？"
                                   data-confirm-ok-text="确认取消">
                                 {% csrf_token %}
                                 <input type="hidden" name="next" value="{% url 'home' %}">
@@ -401,7 +406,7 @@
                               data-refresh="1"
                               data-refresh-url="{% url 'gameplay:refresh_technology_upgrades_api' %}"
                               data-refresh-method="post"
-                              data-complete-text="完成"
+                              data-complete-text="已完成"
                               title="预计完成 {{ tech.upgrade_complete_at|date:'Y-m-d H:i:s' }}">计算中</span>
                     </td>
                     <td class="home-event-actions">
@@ -410,7 +415,7 @@
                                   action="{% url 'gameplay:cancel_technology_upgrade' tech.tech_key %}"
                                   class="js-production-cancel-form"
                                   data-confirm-title="取消科技升级"
-                                  data-confirm-message="取消后科技等级不会提升，将退还 80% 已消耗资源且不产生声望。确定取消吗？"
+                                  data-confirm-message="取消后科技等级不会提升，将退还 80% 已消耗银两（向下取整，受银库上限封顶，超出部分将丢失；不产生声望）。确定取消吗？"
                                   data-confirm-ok-text="确认取消">
                                 {% csrf_token %}
                                 <input type="hidden" name="next" value="{% url 'home' %}">
@@ -460,7 +465,7 @@
                               data-refresh="1"
                               data-refresh-url="{% url 'gameplay:refresh_troop_recruitments_api' %}"
                               data-refresh-method="post"
-                              data-complete-text="完成"
+                              data-complete-text="已完成"
                               title="预计完成 {{ recruit.complete_at|date:'Y-m-d H:i:s' }}">计算中</span>
                     </td>
                     <td class="home-event-actions">
@@ -485,7 +490,7 @@
                               data-refresh="1"
                               data-refresh-url="{% url 'gameplay:refresh_production_runtime_api' %}"
                               data-refresh-method="post"
-                              data-complete-text="完成"
+                              data-complete-text="已完成"
                               title="预计完成 {{ prod.complete_at|date:'Y-m-d H:i:s' }}">计算中</span>
                     </td>
                     <td class="home-event-actions">
@@ -495,7 +500,7 @@
                                   action="{{ prod.cancel_url }}"
                                   class="js-production-cancel-form"
                                   data-confirm-title="取消{{ prod.label }}"
-                                  data-confirm-message="取消后将中止当前生产并退还 80% 已消耗资源（不产生声望）。确定取消吗？"
+                                  data-confirm-message="取消后将中止当前生产并退还 80% 已消耗{% if prod.category == 'horse' or prod.category == 'livestock' %}粮食（向下取整，受粮仓上限封顶，超出部分将丢失）{% elif prod.category == 'smelting' %}银两或材料（向下取整，银两受银库上限封顶，超出部分将丢失）{% else %}材料或资源（向下取整，银两/粮食受对应上限封顶，超出部分将丢失）{% endif %}。确定取消吗？"
                                   data-confirm-ok-text="确认取消">
                                 {% csrf_token %}
                                 <input type="hidden" name="next" value="{% url 'home' %}">
@@ -517,7 +522,7 @@
 
     <!-- 庄园状况 -->
     <section class="panel">
-        <div class="panel-header">=庄园状况=</div>
+        <div class="panel-header">庄园状况</div>
 
         <table class="manor-status-table">
             <!-- 物资状况 -->
@@ -525,10 +530,10 @@
                 <td class="section-title-cell" data-toggle="collapse" data-target="resource-content">物资状况</td>
                 <td class="content-cell" id="resource-content">
                     <div class="status-grid">
-                        <div class="status-item"><label>白银储量:</label> <span class="value positive">{{ manor.silver }}</span></div>
-                        <div class="status-item"><label>粮食储量:</label> <span class="value positive">{{ warehouse_grain_quantity }}</span></div>
-                        <div class="status-item"><label>银库上限:</label> <span class="value">{{ manor.silver_capacity }}</span></div>
-                        <div class="status-item"><label>粮仓上限:</label> <span class="value">{{ manor.grain_capacity }}</span></div>
+                        <div class="status-item"><label>银两储量：</label> <span class="value positive">{{ manor.silver }}</span></div>
+                        <div class="status-item"><label>粮食储量：</label> <span class="value positive">{{ warehouse_grain_quantity }}</span></div>
+                        <div class="status-item"><label>银库上限：</label> <span class="value">{{ manor.silver_capacity }}</span></div>
+                        <div class="status-item"><label>粮仓上限：</label> <span class="value">{{ manor.grain_capacity }}</span></div>
                     </div>
                 </td>
             </tr>
@@ -540,16 +545,16 @@
                     <div class="income-status-groups">
                         <div class="income-status-group income-status-group--expense">
                             <div class="status-grid">
-                                <div class="status-item"><label>门客工资:</label> <span class="value negative">{{ total_guest_salary }}/日</span></div>
-                                <div class="status-item"><label>钱庄保管费:</label> <span class="value negative">{{ bank_troop_silver_cost_per_day }}/日</span></div>
-                                <div class="status-item"><label>人员耗粮:</label> <span class="value negative">{{ personnel_grain_cost }}/时</span></div>
+                                <div class="status-item"><label>门客工资：</label> <span class="value negative">{{ total_guest_salary }}/日</span></div>
+                                <div class="status-item"><label>钱庄保管费：</label> <span class="value negative">{{ bank_troop_silver_cost_per_day }}/日</span></div>
+                                <div class="status-item"><label>人员耗粮：</label> <span class="value negative">{{ personnel_grain_cost }}/时</span></div>
                             </div>
                         </div>
                         {% if building_income %}
                         <div class="income-status-group income-status-group--revenue">
                             <div class="status-grid">
                                 {% for income in building_income %}
-                                <div class="status-item"><label>{{ income.label }}产量:</label> <span class="value positive">{{ income.rate }}/时</span></div>
+                                <div class="status-item"><label>{{ income.label }}产量：</label> <span class="value positive">{{ income.rate }}/时</span></div>
                                 {% endfor %}
                             </div>
                         </div>
@@ -563,10 +568,10 @@
                 <td class="section-title-cell" data-toggle="collapse" data-target="population-content">人口状况</td>
                 <td class="content-cell" id="population-content">
                     <div class="status-grid">
-                        <div class="status-item"><label>门客人数:</label> <span class="value">{{ guest_count }}</span></div>
-                        <div class="status-item"><label>门客上限:</label> <span class="value">{{ manor.guest_capacity }}</span></div>
-                        <div class="status-item"><label>家丁人数:</label> <span class="value">{{ manor.retainer_count }}</span></div>
-                        <div class="status-item"><label>家丁上限:</label> <span class="value">{{ manor.retainer_capacity }}</span></div>
+                        <div class="status-item"><label>门客人数：</label> <span class="value">{{ guest_count }}</span></div>
+                        <div class="status-item"><label>门客上限：</label> <span class="value">{{ manor.guest_capacity }}</span></div>
+                        <div class="status-item"><label>家丁人数：</label> <span class="value">{{ manor.retainer_count }}</span></div>
+                        <div class="status-item"><label>家丁上限：</label> <span class="value">{{ manor.retainer_capacity }}</span></div>
                     </div>
                 </td>
             </tr>
@@ -579,7 +584,7 @@
                         {% if guests %}
                         {% for guest in guests %}
                         <div class="guest-status-item">
-                            <span class="name">{{ guest.display_name }}</span><span class="status">: {{ guest.status_display }}</span>
+                            <span class="name">{{ guest.display_name }}</span><span class="status">：{{ guest.status_display }}</span>
                         </div>
                         {% endfor %}
                         {% else %}

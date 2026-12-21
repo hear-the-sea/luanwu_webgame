@@ -117,7 +117,7 @@ def unequip_view(request: HttpRequest) -> HttpResponse:
         next_url = safe_redirect_url(request, request.META.get("HTTP_REFERER"), default_url)
 
     if guest_id is None:
-        messages.error(request, "参数错误")
+        messages.error(request, "门客信息有误，请刷新后重试")
         return redirect(next_url)
 
     # 使用 manager 方法获取门客，避免重复的 select_related
@@ -152,7 +152,7 @@ def unequip_view(request: HttpRequest) -> HttpResponse:
     try:
         removed = equipment_service.unequip_guest_items(guest, gears)
         if removed:
-            messages.success(request, f"{guest.display_name} 卸下 {removed} 件装备")
+            messages.success(request, f"{guest.display_name} 已卸下 {removed} 件装备")
         else:
             messages.info(request, "没有可卸下的装备")
     except GameError as exc:
@@ -179,7 +179,7 @@ def gear_options_view(request):
     slot = request.GET.get("slot")
     slot_label_map = dict(GearSlot.choices)
     if not slot or slot not in slot_label_map:
-        return JsonResponse({"error": "无效的装备槽位"}, status=400)
+        return JsonResponse({"error": "无效的装备部位"}, status=400)
 
     cache_key = equipment_service.gear_options_cache_key(manor.id, slot)
     cached = _safe_cache_get(cache_key)

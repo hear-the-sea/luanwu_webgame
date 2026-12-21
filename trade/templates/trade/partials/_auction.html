@@ -17,7 +17,7 @@
                             {% endif %}
                         </h2>
                         {% if auction_stats.current_round %}
-                        <span class="tw-auction-hero-badge">暗拍进行中</span>
+                        <span class="tw-auction-hero-badge">匿名竞拍进行中</span>
                         {% endif %}
                     </div>
                     <p class="tw-auction-hero-subtitle">
@@ -48,7 +48,7 @@
                 <span class="value tw-auction-countdown-val auction-countdown"
                       data-remaining="{{ auction_stats.time_remaining }}">
                     {% if auction_stats.time_remaining %}
-                    {{ auction_stats.time_remaining|format_countdown }}
+                    {{ auction_stats.time_remaining|format_countdown:"已落槌" }}
                     {% else %}
                     -
                     {% endif %}
@@ -235,7 +235,7 @@
 
         {% if my_leading_slots %}
         <div class="tw-my-bids-section">
-            <h4 class="tw-bids-section-title">本轮中标范围内 ({{ my_leading_slots|length }})</h4>
+            <h4 class="tw-bids-section-title">本轮中标范围内（{{ my_leading_slots|length }}）</h4>
             <div class="tw-shop-table-wrapper">
                 <table class="tw-shop-table">
                     <thead>
@@ -285,7 +285,7 @@
 
         {% if my_bids %}
         <div class="tw-my-bids-section">
-            <h4 class="tw-bids-section-title">出价记录（含往期）</h4>
+            <h4 class="tw-bids-section-title">出价记录（最近 200 条，含往期）</h4>
             <div class="tw-shop-table-wrapper">
                 <table class="tw-shop-table">
                     <thead>
@@ -341,7 +341,7 @@
         <div class="tw-empty-hint">
             <p>暂无竞拍记录</p>
             <p class="text-sm text-text-muted">
-                去浏览竞拍区参与暗拍捡漏吧！
+                去浏览竞拍区参与匿名竞拍吧！
             </p>
         </div>
         {% endif %}
@@ -494,7 +494,7 @@
 
                 <div class="tw-market-form-summary tw-bid-rules-card">
                     <p class="tw-market-form-note">
-                        注意：出价后金条将被冻结，仅可使用非绑定金条；被挤出中标范围时冻结金条将立即退还。
+                        注意：出价后金条将被冻结，仅可使用非绑定金条；被挤出中标范围时冻结金条将立即退还。加价时请填写新的出价总额（原冻结金条将先解冻再按新总额重新冻结）。
                         <br>所有中标者最终统一按最低中标价（末位中标者出价）结算，多冻结的差额自动退还，每人获得 1 份标示数量的整包物品。
                         <br>中标物品将通过“消息中心”附件发放，请在消息中点击“领取”后入仓。
                     </p>

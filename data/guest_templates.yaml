@@ -114,7 +114,7 @@ pools:
 - key: huishi
   name: 会试
   tier: huishi
-  description: 在京城由礼部主持的统考举人考试，通过者称贡士。
+  description: 在京城由礼部主持的举人统考，通过者称贡士。
   cost:
     silver: 5000
   cooldown_seconds: 1800

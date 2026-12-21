@@ -8,8 +8,23 @@
   let candidateObserver = null;
   let actionInFlight = false;
 
-  const browserErrorMessage = (error, fallback = "请求失败，请重试") =>
-    window.PlayerFacingCopy?.browserErrorMessage(error, fallback) || fallback;
+  const browserErrorMessage = (error, fallback = "请求失败，请重试") => {
+    if (window.PlayerFacingCopy && typeof window.PlayerFacingCopy.browserErrorMessage === "function") {
+      return window.PlayerFacingCopy.browserErrorMessage(error, fallback);
+    }
+    const text = error && typeof error.message === "string" ? error.message : error;
+    if (typeof text === "string") {
+      const trimmed = text.trim();
+      if (
+        trimmed &&
+        /[\u3400-\u9fff]/u.test(trimmed) &&
+        !/(?:^|[\s(])(?:TypeError|ReferenceError|SyntaxError|RangeError|URIError|EvalError|ValueError|KeyError|AttributeError|RuntimeError|NameError|ZeroDivisionError|IntegrityError|OperationalError|ValidationError|Traceback)\s*:/i.test(trimmed)
+      ) {
+        return trimmed;
+      }
+    }
+    return fallback;
+  };
 
   const confirmDialog = async (message, options = {}) => {
     if (typeof window.gameConfirm === "function") {

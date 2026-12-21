@@ -214,7 +214,7 @@ class TestInventoryGuestItemActions:
 
     @pytest.mark.parametrize(
         ("recruitable", "pill_used", "error_text"),
-        [(False, False, "非招募门客，无法使用"), (True, True, "每名门客只能使用一次")],
+        [(False, False, "非招募门客无法使用升阶丹药"), (True, True, "每名门客仅限使用一次")],
     )
     def test_use_guest_rarity_pill_returns_specific_unavailability_reason(
         self, manor_with_user, recruitable, pill_used, error_text
@@ -452,7 +452,7 @@ class TestInventoryGuestItemActions:
         assert response.status_code == 500
         payload = response.json()
         assert payload["success"] is False
-        assert "操作失败，请稍后重试" in payload["error"]
+        assert "操作失败，请稍后再试" in payload["error"]
 
     def test_use_item_ajax_programming_error_bubbles_up(self, manor_with_user, monkeypatch):
         manor, client = manor_with_user
@@ -508,7 +508,7 @@ class TestInventoryGuestItemActions:
         assert response.status_code == 500
         payload = response.json()
         assert payload["success"] is False
-        assert "操作失败，请稍后重试" in payload["error"]
+        assert "操作失败，请稍后再试" in payload["error"]
 
     def test_use_rebirth_card_programming_error_bubbles_up(self, manor_with_user, monkeypatch):
         manor, client = manor_with_user

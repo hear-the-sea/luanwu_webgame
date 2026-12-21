@@ -79,7 +79,7 @@ def test_level_one_jail_allows_one_interaction_per_day(persuasion_world, monkeyp
     monkeypatch.setattr("gameplay.models.Manor.get_building_level", lambda self, key: 1)
 
     interact_prisoner(persuasion_world.captor, persuasion_world.prisoner.id, method=METHOD_KINDNESS)
-    with pytest.raises(JailError, match="今日招降次数已用完"):
+    with pytest.raises(JailError, match="今日对该俘虏的招降次数已用完"):
         interact_prisoner(persuasion_world.captor, persuasion_world.prisoner.id, method=METHOD_BRIBE)
 
 
@@ -311,7 +311,7 @@ def test_each_speaker_method_can_only_be_used_once_per_prisoner_per_day(persuasi
         method=METHOD_REASON,
         speaker_id=persuasion_world.strong_civil.id,
     )
-    with pytest.raises(JailError, match="今日已经使用过陈明大势"):
+    with pytest.raises(JailError, match="今日已对该俘虏使用过「陈明大势」"):
         interact_prisoner(
             persuasion_world.captor,
             persuasion_world.prisoner.id,

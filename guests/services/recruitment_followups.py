@@ -73,8 +73,14 @@ def send_recruitment_completion_notification(
 ) -> None:
     from gameplay.models import Message
 
-    title = f"{pool.name}招募完成"
-    body = f"您的{pool.name}已完成，生成 {candidate_count} 名候选门客，请前往聚贤庄挑选。"
+    title = f"「{pool.name}」招募完成"
+    if candidate_count > 0:
+        body = (
+            f"你的「{pool.name}」招募已完成，共迎来{candidate_count}名候选门客，"
+            "请于24小时内前往聚贤庄挑选（逾期将自动离去）。"
+        )
+    else:
+        body = f"你的「{pool.name}」招募已完成，但本次暂无合适候选门客。"
     try:
         create_message(
             manor=manor,

@@ -83,7 +83,7 @@ def use_medicine_item_view(request, pk: int):
     next_url = safe_redirect_url(request, request.POST.get("next"), default_url)
     item_id_int = safe_positive_int(item_id, default=None)
     if item_id_int is None:
-        error_msg = "请选择药品道具"
+        error_msg = "请选择疗伤药品"
         if is_ajax:
             return json_error(error_msg, status=400, include_message=True)
         messages.error(request, error_msg)
@@ -207,15 +207,15 @@ def heal_all_guests_view(request):
     elif healed_count == requested_count:
         messages.success(
             request,
-            f"一键疗伤完成：已治愈 {healed_count} 位门客，消耗疗伤道具 {consumed_item_count} 个",
+            f"一键疗伤完成：已治愈 {healed_count} 名门客，消耗疗伤药品 {consumed_item_count} 个",
         )
     elif consumed_item_count > 0:
         messages.warning(
             request,
-            f"疗伤道具不足：{healed_count} 位门客已满血，{partial_count} 位门客部分恢复，"
-            f"仍有 {unhealed_count} 位门客未满血；共消耗 {consumed_item_count} 个道具",
+            f"疗伤药品不足：{healed_count} 名门客已满血，{partial_count} 名门客部分恢复，"
+            f"仍有 {unhealed_count} 名门客未满血；共消耗 {consumed_item_count} 个",
         )
     else:
-        messages.warning(request, "仓库没有可用的疗伤道具，暂未治疗任何门客")
+        messages.warning(request, "仓库没有可用的疗伤药品，暂未治疗任何门客")
 
     return redirect("guests:roster")

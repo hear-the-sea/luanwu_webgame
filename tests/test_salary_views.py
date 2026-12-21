@@ -38,7 +38,7 @@ def test_pay_salary_view_database_error_degrades_with_message(manor_with_user, m
     assert response.status_code == 302
     assert response.url == reverse("guests:roster")
     messages = [str(m) for m in get_messages(response.wsgi_request)]
-    assert any("操作失败，请稍后重试" in m for m in messages)
+    assert any("操作失败，请稍后再试" in m for m in messages)
 
 
 @pytest.mark.django_db
@@ -55,7 +55,7 @@ def test_pay_salary_view_get_manor_database_error_degrades_with_message(manor_wi
     assert response.status_code == 302
     assert response.url == reverse("guests:roster")
     messages = [str(m) for m in get_messages(response.wsgi_request)]
-    assert any("操作失败，请稍后重试" in m for m in messages)
+    assert any("操作失败，请稍后再试" in m for m in messages)
 
 
 @pytest.mark.django_db
@@ -73,7 +73,7 @@ def test_pay_salary_view_guest_lookup_database_error_degrades_with_message(manor
     assert response.status_code == 302
     assert response.url == reverse("guests:roster")
     messages = [str(m) for m in get_messages(response.wsgi_request)]
-    assert any("操作失败，请稍后重试" in m for m in messages)
+    assert any("操作失败，请稍后再试" in m for m in messages)
 
 
 @pytest.mark.django_db
@@ -136,7 +136,7 @@ def test_pay_all_salaries_view_database_error_degrades_with_message(manor_with_u
     assert response.status_code == 302
     assert response.url == reverse("guests:roster")
     messages = [str(m) for m in get_messages(response.wsgi_request)]
-    assert any("操作失败，请稍后重试" in m for m in messages)
+    assert any("操作失败，请稍后再试" in m for m in messages)
 
 
 @pytest.mark.django_db
@@ -153,7 +153,7 @@ def test_pay_all_salaries_view_get_manor_database_error_degrades_with_message(ma
     assert response.status_code == 302
     assert response.url == reverse("guests:roster")
     messages = [str(m) for m in get_messages(response.wsgi_request)]
-    assert any("操作失败，请稍后重试" in m for m in messages)
+    assert any("操作失败，请稍后再试" in m for m in messages)
 
 
 @pytest.mark.django_db

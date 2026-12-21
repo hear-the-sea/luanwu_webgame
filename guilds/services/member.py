@@ -142,10 +142,10 @@ def _approve_application_state(application, reviewer, auto=False):
 
         # 验证权限（非自动审批时）
         if not auto:
-            membership = get_active_membership(guild_locked, reviewer, "您没有审批权限")
-            membership = lock_active_member_for_guild(membership, error_msg="您没有审批权限")
+            membership = get_active_membership(guild_locked, reviewer, "你没有审批权限")
+            membership = lock_active_member_for_guild(membership, error_msg="你没有审批权限")
             if not membership.can_manage:
-                raise GuildPermissionError("您没有审批权限")
+                raise GuildPermissionError("你没有审批权限")
 
         # 在锁内检查是否满员
         current_count = GuildMember.objects.filter(guild=guild_locked, is_active=True).count()
@@ -226,7 +226,7 @@ def _send_approve_application_followups(
         "approve",
         user_id=applicant_user_id,
         title="入帮申请通过",
-        body=f"您的入帮申请已通过，欢迎加入【{guild_name}】！{inherit_note}",
+        body=f"你的入帮申请已通过，欢迎加入【{guild_name}】！{inherit_note}",
         guild_name=guild_name,
         applicant_user_id=applicant_user_id,
     )
@@ -256,10 +256,10 @@ def _reject_application_state(application, reviewer, note=""):
         if application_locked.status != "pending":
             raise GuildMembershipError("申请已被处理")
 
-        membership = get_active_membership(application_locked.guild, reviewer, "您没有审批权限")
-        membership = lock_active_member_for_guild(membership, error_msg="您没有审批权限")
+        membership = get_active_membership(application_locked.guild, reviewer, "你没有审批权限")
+        membership = lock_active_member_for_guild(membership, error_msg="你没有审批权限")
         if not membership.can_manage:
-            raise GuildPermissionError("您没有审批权限")
+            raise GuildPermissionError("你没有审批权限")
 
         application_locked.status = "rejected"
         application_locked.reviewed_by = reviewer
@@ -275,7 +275,7 @@ def _send_reject_application_followups(applicant_user_id: int, guild_name: str, 
         "reject",
         user_id=applicant_user_id,
         title="入帮申请被拒绝",
-        body=f"您的入帮申请被拒绝。\n拒绝原因：{note if note else '无'}",
+        body=f"你向帮会【{guild_name}】提交的入帮申请已被拒绝。\n拒绝原因：{note if note else '无'}",
         guild_name=guild_name,
         applicant_user_id=applicant_user_id,
     )
@@ -283,7 +283,7 @@ def _send_reject_application_followups(applicant_user_id: int, guild_name: str, 
 
 def _leave_guild_state(member):
     if not member.is_active:
-        raise GuildMembershipError("您不在帮会中")
+        raise GuildMembershipError("你不在帮会中")
 
     if member.is_leader:
         raise GuildPermissionError("帮主无法直接退出，请先转让帮主或解散帮会")
@@ -294,7 +294,7 @@ def _leave_guild_state(member):
         guild_locked = Guild.objects.select_for_update().filter(pk=guild.pk, is_active=True).first()
         if guild_locked is None:
             raise GuildMembershipError("帮会已解散")
-        member_locked = lock_active_member_for_guild(member, error_msg="您不在帮会中")
+        member_locked = lock_active_member_for_guild(member, error_msg="你不在帮会中")
         if member_locked.is_leader:
             raise GuildPermissionError("帮主无法直接退出，请先转让帮主或解散帮会")
         left_at = timezone.now()
@@ -342,13 +342,13 @@ def _send_leave_guild_followups(guild, member_user_id: int, guild_name: str):
 
 
 def _kick_member_state(target_member, operator):
-    operator_member = get_active_membership(target_member.guild, operator, "您没有辞退权限")
+    operator_member = get_active_membership(target_member.guild, operator, "你没有移出成员的权限")
     if not operator_member.can_manage:
-        raise GuildPermissionError("您没有辞退权限")
+        raise GuildPermissionError("你没有移出成员的权限")
     if target_member.position in ["leader", "admin"]:
-        raise GuildPermissionError("无法辞退帮主或管理员")
+        raise GuildPermissionError("无法移出帮主或管理员")
     if target_member.user == operator:
-        raise GuildPermissionError("无法辞退自己")
+        raise GuildPermissionError("无法移出自己")
 
     guild = target_member.guild
     with transaction.atomic():
@@ -356,15 +356,15 @@ def _kick_member_state(target_member, operator):
         guild_locked = Guild.objects.select_for_update().filter(pk=guild.pk, is_active=True).first()
         if guild_locked is None:
             raise GuildMembershipError("帮会已解散")
-        operator_member = lock_active_member_for_guild(operator_member, error_msg="您没有辞退权限")
+        operator_member = lock_active_member_for_guild(operator_member, error_msg="你没有移出成员的权限")
         if not operator_member.can_manage:
-            raise GuildPermissionError("您没有辞退权限")
+            raise GuildPermissionError("你没有移出成员的权限")
 
         target_locked = lock_active_member_for_guild(target_member, error_msg="该成员已不在帮会中")
         if target_locked.position in ["leader", "admin"]:
-            raise GuildPermissionError("无法辞退帮主或管理员")
+            raise GuildPermissionError("无法移出帮主或管理员")
         if target_locked.user_id == operator.id:
-            raise GuildPermissionError("无法辞退自己")
+            raise GuildPermissionError("无法移出自己")
 
         left_at = timezone.now()
         prev_joined_at = target_locked.joined_at
@@ -401,7 +401,7 @@ def _kick_member_state(target_member, operator):
 def _send_kick_member_followups(guild, target_user_id: int, guild_name: str, retained_contribution: int = 0):
     display_name = resolve_display_name(target_user_id)
     retain_note = (
-        f"\n您的剩余当前贡献已按 50% 保留 {retained_contribution} 点，下次加入或创建帮会时将自动继承。"
+        f"\n你的剩余当前贡献度已按 50%（向下取整）保留 {retained_contribution} 点，下次加入或创建帮会时将自动继承。"
         if retained_contribution > 0
         else ""
     )
@@ -409,7 +409,7 @@ def _send_kick_member_followups(guild, target_user_id: int, guild_name: str, ret
         "kick",
         user_id=target_user_id,
         title="被移出帮会",
-        body=f"您已被移出帮会【{guild_name}】。{retain_note}",
+        body=f"你已被移出帮会【{guild_name}】。{retain_note}",
         guild_name=guild_name,
         target_user_id=target_user_id,
     )
@@ -458,7 +458,7 @@ def _send_appoint_admin_followups(guild, guild_name: str, operator_user_id: int,
         "appoint-admin",
         user_id=target_user_id,
         title="职位变更",
-        body=f"您已被任命为帮会【{guild_name}】的管理员！",
+        body=f"你已被任命为帮会【{guild_name}】的管理员！",
         guild_name=guild_name,
         target_user_id=target_user_id,
     )
@@ -502,7 +502,7 @@ def _send_demote_admin_followups(guild, guild_name: str, target_user_id: int):
         "demote-admin",
         user_id=target_user_id,
         title="职位变更",
-        body="您已被罢免管理员职位，降为普通成员。",
+        body="你已被罢免管理员职位，降为普通成员。",
         guild_name=guild_name,
         target_user_id=target_user_id,
     )
@@ -517,7 +517,7 @@ def _send_demote_admin_followups(guild, guild_name: str, target_user_id: int):
 
 def _transfer_leadership_state(current_leader_member, new_leader_member):
     if not current_leader_member.is_leader:
-        raise GuildPermissionError("您不是帮主")
+        raise GuildPermissionError("你不是帮主")
     if current_leader_member.pk == new_leader_member.pk:
         raise GuildMembershipError("不能将帮主转让给自己")
     if new_leader_member.guild_id != current_leader_member.guild_id:
@@ -540,7 +540,7 @@ def _transfer_leadership_state(current_leader_member, new_leader_member):
         }
         current_locked = locked_members.get(current_leader_member.pk)
         if current_locked is None or not current_locked.is_leader:
-            raise GuildPermissionError("您不是帮主")
+            raise GuildPermissionError("你不是帮主")
         new_locked = locked_members.get(new_leader_member.pk)
         if new_locked is None or not new_locked.is_active:
             raise GuildMembershipError("该成员已离开帮会")
@@ -562,7 +562,7 @@ def _send_transfer_leadership_followups(guild, guild_name: str, current_leader_u
         "transfer-leadership",
         user_id=new_leader_user_id,
         title="职位变更",
-        body=f"您已成为帮会【{guild_name}】的新任帮主！",
+        body=f"你已成为帮会【{guild_name}】的新任帮主！",
         guild_name=guild_name,
         new_leader_user_id=new_leader_user_id,
     )
@@ -604,7 +604,7 @@ def apply_to_guild(user, guild, message=""):
 
         existing_member = lock_existing_guild_member_by_user(user.id)
         if existing_member is not None and existing_member.is_active:
-            raise GuildMembershipError("您已加入帮会")
+            raise GuildMembershipError("你已加入帮会")
 
         from guilds.services.membership_history import ensure_guild_rejoin_cooldown_elapsed
 
@@ -616,7 +616,7 @@ def apply_to_guild(user, guild, message=""):
 
         existing = GuildApplication.objects.filter(guild=guild_locked, applicant=user, status="pending").exists()
         if existing:
-            raise GuildMembershipError("您已有待审批的申请")
+            raise GuildMembershipError("你已有待审批的申请")
 
         # 创建申请；数据库约束兜底处理并发重复 pending 申请。
         try:
@@ -628,7 +628,7 @@ def apply_to_guild(user, guild, message=""):
                     status="pending",
                 )
         except IntegrityError as exc:
-            raise GuildMembershipError("您已有待审批的申请") from exc
+            raise GuildMembershipError("你已有待审批的申请") from exc
 
         # 如果设置了自动接受，在同一事务内直接通过；失败则整体回滚不残留 pending 申请
         if guild_locked.auto_accept:

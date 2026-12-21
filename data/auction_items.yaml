@@ -105,7 +105,7 @@ items:
     starting_price: 35
     min_increment: 2
     tier: headline
-    slot_label: 压轴珍丸
+    slot_label: 压轴灵丹
     pool: headline_relic
     weight: 1
     enabled: true

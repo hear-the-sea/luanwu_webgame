@@ -55,7 +55,9 @@ def protect_black_mountain(team: list[Combatant], *, priority_rounds: int = 0) -
     for unit in team:
         if _has(unit, "qn_black_elite"):
             unit.battle_state["qn_judge"] = until_round
-            events.append(_event(unit, "喜堂护印", f"迎亲判官护阵，{unit.name}前两主力回合减伤15%"))
+            events.append(
+                _event(unit, "喜堂护印", f"迎亲判官护阵，{unit.name}所受伤害降低15%（持续至前两个主力回合结束）")
+            )
     return events
 
 
@@ -87,7 +89,8 @@ def begin_segment(
     if "tiandi" not in action and actor.skills and _has(actor, "qn_tiandi"):
         action["tiandi"] = min(0.24, 0.30 * (1 - actor.hp / max(1, actor.max_hp)))
     if strike := actor.battle_state.pop("qn_strike", None):
-        events.append(_event(actor, strike, f"{actor.name}发动{strike}，同时攻击多名敌人"))
+        strike_message = "凶煞骤起，本次至多攻击三名敌人" if strike == "迎亲煞" else "怨气激荡，本次至多攻击两名敌人"
+        events.append(_event(actor, strike, strike_message))
     if not skills:
         return
     key = skills[0].get("key")
@@ -96,7 +99,9 @@ def begin_segment(
         formula = (skills[0].get("passive_config") or {}).get("xiaoqian_formula")
         if formula:
             skills[0] = dict(skills[0], damage_formula=formula)
-            events.append(_event(actor, "浩然正气", "聂小倩在阵，运势提高50，浩然正气伤害提升", skill_label="技能联动"))
+            events.append(
+                _event(actor, "浩然正气", "聂小倩在阵（常驻运势+50，上限300），引动合璧术法", skill_label="技能联动")
+            )
     elif key == "qn_qiankun":
         stacks = actor.battle_state.pop("qn_sword_qi", 0)
         if stacks:
@@ -148,7 +153,7 @@ def guard_event(protector: Combatant, target: Combatant) -> dict[str, Any]:
     return _event(
         protector,
         "天地无极",
-        f"挺身替{target.name}挡刀，成为本次攻击的目标",
+        f"挺身代{target.name}迎击，承受本次攻势",
         original_target_guest_id=target.guest_id,
         original_target=target.name,
         original_target_template_key=target.template_key,
@@ -165,7 +170,7 @@ def gain_sword_qi(protector: Combatant, damage: int, events: list[dict[str, Any]
         return
     stacks += 1
     protector.battle_state["qn_sword_qi"] = stacks
-    events.append(_event(protector, "剑气护体", f"积累剑气 ×{stacks}，减伤{stacks * 5}%"))
+    events.append(_event(protector, "剑气护体", f"积累剑气（当前 {stacks}/3 层），减伤{stacks * 5}%"))
 
 
 def tree_drain(actor: Combatant, damage: int, events: list[dict[str, Any]]) -> None:
@@ -182,4 +187,4 @@ def tree_drain(actor: Combatant, damage: int, events: list[dict[str, Any]]) -> N
     heal = min(heal, actor.max_hp - actor.hp)
     if heal > 0:
         actor.hp += heal
-        events.append(_event(actor, effect, f"{actor.name}吸取{heal}点生命", healed=heal))
+        events.append(_event(actor, effect, "摄魄汲血", healed=heal))

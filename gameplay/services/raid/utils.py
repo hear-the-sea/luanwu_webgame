@@ -222,14 +222,14 @@ def get_target_attack_block_reason(
     """Return a blocker shared by every potential attacker for this target."""
     del recent_attacks, use_cached_recent_attacks, check_defeat_protection
     if check_ladder_bot and BotProfile.objects.filter(manor_id=defender.id, is_ladder_dedicated=True).exists():
-        return "该排位宿敌不可在大地图踢馆"
+        return "该目标仅限群雄逐鹿交手，不可在大地图踢馆"
     if (
         check_stale_bot
         and BotProfile.objects.filter(manor_id=defender.id)
         .exclude(state__in=VIRTUAL_PROFILE_ATTACKABLE_STATES)
         .exists()
     ):
-        return "该虚拟玩家暂不可用"
+        return "该庄园当前无法交战"
     from .combat.travel import get_defender_protection_block_reason
 
     return get_defender_protection_block_reason(defender, now=now) or ""
@@ -294,7 +294,7 @@ def get_troop_description(total_count: int) -> str:
     if total_count < 100:
         return "少量"
     elif total_count < 500:
-        return "旗鼓相当"
+        return "中等"
     elif total_count < 2000:
         return "较多"
     else:

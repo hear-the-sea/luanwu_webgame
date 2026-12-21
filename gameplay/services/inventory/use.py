@@ -59,6 +59,45 @@ from .random_source import inventory_random
 
 logger = logging.getLogger(__name__)
 
+
+def resolve_required_item_pool_auto_priority(
+    *,
+    rarity: str,
+    unique_status: Mapping[str, Any] | None,
+) -> int:
+    """返回召唤材料池自动扣除优先级（数值越小越优先消耗）。"""
+    if unique_status is not None:
+        return 2 if unique_status.get("is_available") else 1
+    if rarity == "orange":
+        return 3
+    return 2
+
+
+def order_required_item_pool_keys(
+    allowed_keys: list[str] | tuple[str, ...],
+    *,
+    available_by_key: Mapping[str, int],
+    rarity_by_key: Mapping[str, str],
+    unique_statuses: Mapping[str, Mapping[str, Any]],
+    unique_template_key_map: Mapping[str, str],
+) -> list[str]:
+    """按前端 auto_priority 相同规则排序：优先级升序 → 可用数量降序 → 原配置顺序。"""
+    return [
+        key
+        for _index, key in sorted(
+            enumerate(allowed_keys),
+            key=lambda pair: (
+                resolve_required_item_pool_auto_priority(
+                    rarity=rarity_by_key.get(pair[1], "purple"),
+                    unique_status=unique_statuses.get(unique_template_key_map.get(pair[1], "")),
+                ),
+                -int(available_by_key.get(pair[1], 0) or 0),
+                pair[0],
+            ),
+        )
+    ]
+
+
 ItemEffectHandler = Callable[[InventoryItem, ItemUseContext], dict[str, Any]]
 
 MAX_LOOT_BOX_BATCH_OPEN = 10
@@ -177,8 +216,32 @@ def _consume_required_item_pool_locked(
             available_total += qty
         if available_total < total_quantity:
             raise InsufficientStockError("指定人物卡合计", total_quantity, available_total)
+        from guests.services.world_unique import (
+            SENGOKU_CARD_WORLD_UNIQUE_TEMPLATE_KEYS,
+            get_world_unique_guest_statuses,
+        )
+
+        rarity_by_key = {
+            key: (row.template.rarity if (row := locked_pool_items.get(key)) is not None else "purple")
+            for key in allowed_keys
+        }
+        related_unique_template_keys = {
+            SENGOKU_CARD_WORLD_UNIQUE_TEMPLATE_KEYS[key]
+            for key in allowed_keys
+            if key in SENGOKU_CARD_WORLD_UNIQUE_TEMPLATE_KEYS
+        }
+        unique_statuses = (
+            get_world_unique_guest_statuses(related_unique_template_keys) if related_unique_template_keys else {}
+        )
+        ordered_keys = order_required_item_pool_keys(
+            allowed_keys,
+            available_by_key=available_by_key,
+            rarity_by_key=rarity_by_key,
+            unique_statuses=unique_statuses,
+            unique_template_key_map=SENGOKU_CARD_WORLD_UNIQUE_TEMPLATE_KEYS,
+        )
         remaining = total_quantity
-        for key in allowed_keys:
+        for key in ordered_keys:
             take = min(available_by_key.get(key, 0), remaining)
             if take > 0:
                 consumption_plan[key] = take
@@ -370,10 +433,11 @@ def _apply_peace_shield(item: InventoryItem) -> Dict[str, Any]:
 
     activate_peace_shield(item.manor, duration)
     hours = duration // 3600
+    duration_text = f"{hours}小时" if duration >= 3600 and duration % 3600 == 0 else f"{max(1, duration // 60)}分钟"
     return {
         "duration_seconds": duration,
         "duration_hours": hours,
-        "_message": f"获得 {hours}小时 免战保护",
+        "_message": f"获得 {duration_text} 免战保护",
     }
 
 
@@ -389,12 +453,13 @@ def _apply_march_order(item: InventoryItem) -> Dict[str, Any]:
     )
     expires_at = activate_march_order(item.manor, duration_seconds=duration)
     hours = duration // 3600
+    duration_text = f"{hours}小时" if duration >= 3600 and duration % 3600 == 0 else f"{max(1, duration // 60)}分钟"
     return {
         "duration_seconds": duration,
         "duration_hours": hours,
         "reduction_percent": reduction_percent,
         "expires_at": expires_at.isoformat(),
-        "_message": f"行军令已生效：{hours}小时内个人出征时间 -{reduction_percent}%（再次使用将刷新持续时间）",
+        "_message": f"行军令已生效：{duration_text}内个人出征时间 -{reduction_percent}%（再次使用将刷新持续时间）",
     }
 
 
@@ -457,7 +522,7 @@ def _apply_item_synthesis(item: InventoryItem, context: ItemUseContext) -> Dict[
         "items": actual_items,
         "result_item_key": result_key,
         "result_quantity": result_quantity,
-        "_message": "合成 "
+        "_message": "获得 "
         + "、".join(f"{actual_templates[key].name} ×{amount}" for key, amount in actual_items.items()),
     }
 
@@ -539,6 +604,16 @@ def _apply_tool(item: InventoryItem, context: ItemUseContext) -> Dict[str, Any]:
         from .aladdin_lamp import apply_aladdin_wish_lamp
 
         return apply_aladdin_wish_lamp(item, context=context, rng=inventory_random)
+    if normalized_action == "exchange_item":
+        from .item_exchange import apply_item_exchange
+
+        return apply_item_exchange(
+            item,
+            context=context,
+            rng=inventory_random,
+            consume_required_items_fn=consume_inventory_item_locked,
+            add_item_to_inventory_fn=add_item_to_inventory_locked,
+        )
     if normalized_action == "complete_recruitment":
         raise ItemNotUsableError(item.template.name, message="招募加速卡请在聚贤庄中使用")
     if normalized_action == "speedup_upgrade":
@@ -596,6 +671,7 @@ def use_inventory_item(
     target_manor_id: int | None = None,
     guest_template_key: str | None = None,
     wish_option: str | None = None,
+    exchange_option: str | None = None,
     required_item_pool_consumption: dict[str, int] | None = None,
 ) -> Dict[str, Any]:
     """使用背包物品（仓库可用）。"""
@@ -663,7 +739,7 @@ def use_inventory_item(
     )
     if not locked_item:
         if manor is not None:
-            raise ItemNotFoundError("物品不存在或不属于您的庄园")
+            raise ItemNotFoundError("物品不存在或不属于你的庄园")
         raise InsufficientStockError(item.template.name, normalized_quantity, 0)
 
     # 回填已持行锁的 Manor 实例，防止 RR 下 select_related 读取旧快照导致后续计数更新丢增。
@@ -692,6 +768,7 @@ def use_inventory_item(
         target_manor=locked_target_manor,
         selected_guest_template_key=guest_template_key,
         selected_wish_option=wish_option,
+        selected_exchange_option=exchange_option,
         required_item_pool_consumption=required_item_pool_consumption,
     )
     if required_item_pool_consumption is not None:

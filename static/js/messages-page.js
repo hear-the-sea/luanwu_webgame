@@ -31,7 +31,11 @@
         try {
           const dialog = window.gameDialog;
           const confirmed = dialog?.danger
-            ? await dialog.danger("确认清空所有消息？此操作无法撤销。", { title: "清空消息" })
+            ? await dialog.danger("确认清空所有消息？此操作无法撤销。", {
+                title: "清空消息",
+                okText: "确认清空",
+                cancelText: "返回",
+              })
             : window.confirm("确认清空所有消息？此操作无法撤销。");
           if (confirmed) {
             deleteAllForm.submit();
@@ -50,7 +54,11 @@
         try {
           const dialog = window.gameDialog;
           const confirmed = dialog?.danger
-            ? await dialog.danger("确认删除所有已读消息？未领取附件的消息会自动保留。", { title: "删除已读消息" })
+            ? await dialog.danger("确认删除所有已读消息？未领取附件的消息会自动保留。", {
+                title: "删除已读消息",
+                okText: "确认删除",
+                cancelText: "返回",
+              })
             : window.confirm("确认删除所有已读消息？未领取附件的消息会自动保留。");
           if (confirmed) {
             deleteReadForm.submit();
@@ -155,6 +163,24 @@
       feedbackEl.textContent = text;
     };
 
+    const safeBrowserErrorMessage = (raw, fallback) => {
+      if (window.PlayerFacingCopy && typeof window.PlayerFacingCopy.browserErrorMessage === "function") {
+        return window.PlayerFacingCopy.browserErrorMessage(raw, fallback);
+      }
+      const text = raw && typeof raw.message === "string" ? raw.message : raw;
+      if (typeof text === "string") {
+        const trimmed = text.trim();
+        if (
+          trimmed &&
+          /[\u3400-\u9fff]/u.test(trimmed) &&
+          !/(?:^|[\s(])(?:TypeError|ReferenceError|SyntaxError|RangeError|URIError|EvalError|ValueError|KeyError|AttributeError|RuntimeError|NameError|ZeroDivisionError|IntegrityError|OperationalError|ValidationError|Traceback)\s*:/i.test(trimmed)
+        ) {
+          return trimmed;
+        }
+      }
+      return fallback;
+    };
+
     const getCsrfToken = () => (
       window.GameHttp && typeof window.GameHttp.getCSRFToken === "function"
         ? window.GameHttp.getCSRFToken(document)
@@ -248,7 +274,10 @@
             payload = await response.json();
           }
           if (!response.ok || !payload || payload.success === false) {
-            const errMsg = (payload && (payload.error || payload.message)) || "领取失败，请稍后重试";
+            const errMsg = safeBrowserErrorMessage(
+              payload && (payload.error || payload.message),
+              "领取失败，请稍后重试"
+            );
             showClaimFeedback(button.parentElement, errMsg, true);
             restoreButton();
             return;

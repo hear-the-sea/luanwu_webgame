@@ -70,7 +70,7 @@ def _lock_guild_and_active_member(
     guild_id: int,
     member_id: int | None = None,
     user: Any | None = None,
-    error_msg: str = "您不在帮会中",
+    error_msg: str = "你不在帮会中",
 ) -> tuple[Guild, GuildMember]:
     locked_guild = Guild.objects.select_for_update().get(pk=guild_id)
     member_qs = (
@@ -131,7 +131,7 @@ def submit_hero_pool_entry(
         .first()
     )
     if not locked_guest:
-        raise GuildMembershipError("该门客不存在或不属于您")
+        raise GuildMembershipError("该门客不存在或不属于你")
 
     existing_entry = (
         GuildHeroPoolEntry.objects.select_for_update(of=("self",))
@@ -164,7 +164,7 @@ def submit_hero_pool_entry(
         if cooldown_until > current_time:
             remaining_seconds = int((cooldown_until - current_time).total_seconds())
             remaining_minutes = max(1, (remaining_seconds + 59) // 60)
-            raise GuildValidationError(f"该槽位替换冷却中，请 {remaining_minutes} 分钟后再试")
+            raise GuildValidationError(f"该槽位冷却中（无法清空或替换），请 {remaining_minutes} 分钟后再试")
 
     lineup_removed_count = 0
     if existing_entry:
@@ -207,7 +207,7 @@ def remove_hero_pool_entry(member: GuildMember, *, slot_index: int) -> HeroPoolR
     if cooldown_until > current_time:
         remaining_seconds = int((cooldown_until - current_time).total_seconds())
         remaining_minutes = max(1, (remaining_seconds + 59) // 60)
-        raise GuildValidationError(f"该槽位替换冷却中，请 {remaining_minutes} 分钟后再试")
+        raise GuildValidationError(f"该槽位冷却中（无法清空或替换），请 {remaining_minutes} 分钟后再试")
 
     lineup_removed_count = target_entry.lineup_entries.count()
     target_entry.delete()
@@ -235,7 +235,7 @@ def add_lineup_entry(
     locked_guild, operator_member = _lock_guild_and_active_member(
         guild_id=guild.pk,
         user=operator,
-        error_msg="您不在该帮会中",
+        error_msg="你不在该帮会中",
     )
     if not operator_member.can_manage:
         raise GuildPermissionError("只有管理员/帮主可以设置出战名单")
@@ -307,7 +307,7 @@ def remove_lineup_entry(*, guild: Guild, operator: Any, lineup_entry_id: int) ->
     locked_guild, operator_member = _lock_guild_and_active_member(
         guild_id=guild.pk,
         user=operator,
-        error_msg="您不在该帮会中",
+        error_msg="你不在该帮会中",
     )
     if not operator_member.can_manage:
         raise GuildPermissionError("只有管理员/帮主可以调整出战名单")

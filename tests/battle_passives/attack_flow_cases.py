@@ -598,7 +598,7 @@ def test_bloodthirsty_fury_hits_an_extra_or_current_target_with_troop_scaling(
         assert extra_attack["damage"] == expected_damage
         assert extra_attack.get("current_target_bonus", False) is False
         passive_event = extra_attack["passive_events_before"][0]
-        assert passive_event["message"] == "随机追加目标"
+        assert passive_event["message"] == "随机追加一名目标造成真实伤害"
     else:
         assert entry["damage"] == 1 + expected_damage
         assert entry.get("additional_targets", []) == []

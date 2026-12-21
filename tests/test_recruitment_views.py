@@ -77,7 +77,7 @@ class TestRecruitmentViews:
         assert response.status_code == 200
         body = response.content.decode("utf-8")
         assert ">庄园护院已满</button>" in body
-        assert ">资源不足</button>" not in body
+        assert ">家丁或非绑定装备不足</button>" not in body
         assert 'id="quantity-scout"' not in body
 
     def test_troop_recruitment_capacity_full_precedes_resource_shortage_and_keeps_shortage_hints(
@@ -99,7 +99,7 @@ class TestRecruitmentViews:
         assert response.status_code == 200
         body = response.content.decode("utf-8")
         assert ">庄园护院已满</button>" in body
-        assert ">资源不足</button>" not in body
+        assert ">家丁或非绑定装备不足</button>" not in body
         assert 'class="is-insufficient">家丁 0/1<' in body
         assert 'id="quantity-scout"' not in body
 
@@ -113,7 +113,7 @@ class TestRecruitmentViews:
 
         assert response.status_code == 200
         body = response.content.decode("utf-8")
-        assert ">资源不足</button>" in body
+        assert ">家丁或非绑定装备不足</button>" in body
         assert ">庄园护院已满</button>" not in body
         assert 'id="quantity-scout"' in body
 
@@ -133,7 +133,7 @@ class TestRecruitmentViews:
         body = response.content.decode("utf-8")
         assert '<button type="submit" class="tw-btn-primary w-full">招募</button>' in body
         assert ">庄园护院已满</button>" not in body
-        assert ">资源不足</button>" not in body
+        assert ">家丁或非绑定装备不足</button>" not in body
 
     def test_troop_recruitment_page_active_queue_has_refresh_endpoint(self, manor_with_user):
         manor, client = manor_with_user
@@ -241,7 +241,7 @@ class TestRecruitmentViews:
         assert response.status_code == 302
         assert response.url == reverse("gameplay:troop_recruitment")
         messages = [str(m) for m in get_messages(response.wsgi_request)]
-        assert any("操作失败，请稍后重试" in m for m in messages)
+        assert any("操作失败，请稍后再试" in m for m in messages)
 
     def test_start_troop_recruitment_unexpected_error_bubbles_up(self, manor_with_user, monkeypatch):
         _manor, client = manor_with_user

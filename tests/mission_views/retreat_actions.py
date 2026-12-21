@@ -61,7 +61,7 @@ class TestRetreatViews:
 
         response = client.post(reverse("gameplay:mission_retreat", kwargs={"pk": run.pk}))
         assert_redirect(response, reverse("home"))
-        assert any("任务请求处理中，请稍候重试" in message for message in response_messages(response))
+        assert any("任务请求处理中，请稍后再试" in message for message in response_messages(response))
         assert called["count"] == 0
 
     def test_retreat_scout_rejects_when_action_lock_conflicts(self, manor_with_user, monkeypatch, django_user_model):
@@ -85,7 +85,7 @@ class TestRetreatViews:
 
         response = client.post(reverse("gameplay:scout_retreat", kwargs={"pk": record.pk}))
         assert_redirect(response, reverse("home"))
-        assert any("任务请求处理中，请稍候重试" in message for message in response_messages(response))
+        assert any("任务请求处理中，请稍后再试" in message for message in response_messages(response))
         assert called["count"] == 0
 
     def test_retreat_mission_database_error_does_not_500(self, manor_with_user, monkeypatch):
@@ -104,7 +104,7 @@ class TestRetreatViews:
 
         response = client.post(reverse("gameplay:mission_retreat", kwargs={"pk": run.pk}))
         assert_redirect(response, reverse("home"))
-        assert any("操作失败，请稍后重试" in message for message in response_messages(response))
+        assert any("操作失败，请稍后再试" in message for message in response_messages(response))
 
     def test_retreat_mission_programming_error_bubbles_up(self, manor_with_user, monkeypatch):
         manor, client = manor_with_user
@@ -155,7 +155,7 @@ class TestRetreatViews:
 
         response = client.post(reverse("gameplay:scout_retreat", kwargs={"pk": record.pk}))
         assert_redirect(response, reverse("home"))
-        assert any("操作失败，请稍后重试" in message for message in response_messages(response))
+        assert any("操作失败，请稍后再试" in message for message in response_messages(response))
 
     def test_retreat_scout_programming_error_bubbles_up(self, manor_with_user, monkeypatch, django_user_model):
         attacker, client = manor_with_user

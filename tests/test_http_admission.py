@@ -94,7 +94,7 @@ async def test_saturation_rejects_before_body_read_or_business_execution():
         assert headers[b"cache-control"] == b"no-store"
         assert headers[b"content-type"] == b"application/json; charset=utf-8"
         assert rejected.messages[1]["type"] == "http.response.body"
-        assert json.loads(rejected.messages[1]["body"]) == {"success": False, "error": "服务器繁忙，请稍后重试"}
+        assert json.loads(rejected.messages[1]["body"]) == {"success": False, "error": "服务器繁忙，请稍后再试"}
         app.release.set()
         await asyncio.gather(*running)
         recovered = Request()

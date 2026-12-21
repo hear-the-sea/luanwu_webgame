@@ -88,7 +88,7 @@ class TestMapRaidAPI:
         assert response.status_code == 409
         payload = response.json()
         assert payload["success"] is False
-        assert "请求处理中，请稍候重试" in payload["error"]
+        assert "请求处理中，请稍后再试" in payload["error"]
         assert called["count"] == 0
 
     def test_start_raid_api_known_error_returns_400(self, manor_with_user, monkeypatch, django_user_model):
@@ -155,7 +155,7 @@ class TestMapRaidAPI:
         assert response.status_code == 500
         payload = response.json()
         assert payload["success"] is False
-        assert "操作失败，请稍后重试" in payload["error"]
+        assert "操作失败，请稍后再试" in payload["error"]
 
     def test_start_raid_api_programming_error_bubbles_up(self, manor_with_user, monkeypatch, django_user_model):
         attacker, client = manor_with_user
@@ -198,7 +198,7 @@ class TestMapRaidAPI:
         assert response.status_code == 409
         payload = response.json()
         assert payload["success"] is False
-        assert "请求处理中，请稍候重试" in payload["error"]
+        assert "请求处理中，请稍后再试" in payload["error"]
         assert called["count"] == 0
 
     def test_retreat_raid_api_database_error_returns_500(self, manor_with_user, monkeypatch, django_user_model):
@@ -219,7 +219,7 @@ class TestMapRaidAPI:
         assert response.status_code == 500
         payload = response.json()
         assert payload["success"] is False
-        assert "操作失败，请稍后重试" in payload["error"]
+        assert "操作失败，请稍后再试" in payload["error"]
 
     def test_retreat_raid_api_known_error_returns_400(self, manor_with_user, monkeypatch, django_user_model):
         attacker, client = manor_with_user

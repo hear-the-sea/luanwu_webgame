@@ -238,7 +238,7 @@ def _register_arena_wheel_entry_locked(
             ArenaWheelEvent.Status.RUNNING,
         ],
     ).exists():
-        raise ArenaEntryStateError("您已有进行中的三对三车轮战报名，请等待本场结束")
+        raise ArenaEntryStateError("你已有进行中的三对三车轮战报名，请等待本场结束")
 
     selected_guests = load_selected_registration_guests_locked(locked_manor, selected_guest_ids)
     deduct_registration_silver_locked(locked_manor, silver_cost=arena_core.ARENA_REGISTRATION_SILVER_COST)

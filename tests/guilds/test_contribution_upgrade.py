@@ -113,7 +113,7 @@ class TestGuildContribution:
         member = GuildMember.objects.get(user=user_with_gold_bars, guild=guild)
         monkeypatch.setattr("guilds.constants.MIN_DONATION_AMOUNT", 50)
 
-        with pytest.raises(GuildContributionError, match="单次捐赠最少50单位"):
+        with pytest.raises(GuildContributionError, match="单次捐献最少 50 银两"):
             contribution_service.donate_resource(member, "silver", 40)
 
     def test_donate_resource_uses_latest_runtime_contribution_rate(self, user_with_gold_bars, monkeypatch):
@@ -146,7 +146,7 @@ class TestGuildContribution:
         manor.silver = 100000
         manor.save(update_fields=["silver"])
 
-        with pytest.raises(GuildContributionError, match="您不在帮会中"):
+        with pytest.raises(GuildContributionError, match="你不在帮会中"):
             contribution_service.donate_resource(member, "silver", 10000)
 
         old_guild.refresh_from_db()
@@ -224,7 +224,7 @@ class TestGuildContribution:
         daily_limit = guild_constants.DAILY_DONATION_LIMITS["gold_bar"]
         contribution_service.donate_resource(member, "gold_bar", daily_limit - 1)
 
-        with pytest.raises(GuildContributionError, match="今日金条捐赠已达上限"):
+        with pytest.raises(GuildContributionError, match="今日金条捐献已达上限"):
             contribution_service.donate_resource(member, "gold_bar", 2)
 
     def test_donate_gold_bar_uses_member_daily_counter_as_authoritative_limit(self, user_with_gold_bars):
@@ -246,7 +246,7 @@ class TestGuildContribution:
         member.save(update_fields=["daily_donation_reset_at", "daily_donation_gold_bar"])
         GuildDonationLog.objects.filter(member=member, resource_type="gold_bar").delete()
 
-        with pytest.raises(GuildContributionError, match="今日金条捐赠已达上限"):
+        with pytest.raises(GuildContributionError, match="今日金条捐献已达上限"):
             contribution_service.donate_resource(member, "gold_bar", 2)
 
 

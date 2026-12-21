@@ -50,9 +50,12 @@ def troop_phase_skill(attack: object, action: object = None, round_priority: obj
     troop_class = get_troop_class_for_key(actor_key)
     phase = attack.get("priority_phase", action.get("priority_phase", round_priority))
     priority = attack.get("priority", action.get("priority"))
-    # 弓系远射和普通先攻统一显示凤舞九天，普通回合不显示；仅调整战报命名。
-    if troop_class == "gong" and priority in (-2, -1) and phase in (-2, -1):
-        return "凤舞九天"
+    # 弓系额外远程回合显示凤舞九天，普通先攻回合（全额伤害）显示先攻齐射。
+    if troop_class == "gong":
+        if priority == -2 and phase == -2:
+            return "凤舞九天"
+        if priority in (-2, -1) and phase == -1:
+            return "先攻齐射"
     if troop_class == "jian" and priority == -1 and phase == -1:
         return "驭剑之术"
     return ""
@@ -101,7 +104,14 @@ def _merge_bloodthirsty_recovery(row: dict[str, Any]) -> dict[str, Any]:
                         passive.get("effect") == "嗜血狂怒"
                         and passive.get("unit") == recovery.get("unit")
                         and passive is not recovery
-                        and passive.get("message") in {"随机追加目标", "当前目标追加伤害", "本次攻击追加真实伤害"}
+                        and passive.get("message")
+                        in {
+                            "随机追加目标",
+                            "当前目标追加伤害",
+                            "本次攻击追加真实伤害",
+                            "对当前目标追加真实伤害",
+                            "随机追加一名目标造成真实伤害",
+                        }
                         and (report_event_side(passive, attack) or report_event_side(row))
                         == report_event_side(recovery, row)
                     )
@@ -290,6 +300,10 @@ def _normalize_support_active_entry(event: Mapping[str, Any]) -> dict[str, Any]:
             target_part, rest = message[3:].split("（", 1)
             row.setdefault("target_name", target_part.strip())
             row["detail_message"] = f"施加策印（{rest}"
+        elif message.startswith("刷新 ") and " 的策印并保留更强印记（" in message:
+            target_part, rest = message[3:].split(" 的策印并保留更强印记（", 1)
+            row.setdefault("target_name", target_part.strip())
+            row["detail_message"] = f"刷新策印并保留更强印记（{rest}"
         elif message.startswith("刷新 ") and " 的策印（" in message:
             target_part, rest = message[3:].split(" 的策印（", 1)
             row.setdefault("target_name", target_part.strip())

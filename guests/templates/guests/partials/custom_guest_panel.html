@@ -9,7 +9,7 @@
         <div class="custom-weight"><span>{{ row.label }}</span><strong>{{ row.value }}</strong><span class="tw-muted">{{ row.percent }}%</span><meter min="0" max="100" value="{{ row.percent }}" aria-label="{{ row.label }}成长分配占比">{{ row.percent }}%</meter></div>
         {% endfor %}
     </div>
-    <p class="custom-weight-total">成长权重 {{ custom_guest.total_weight }}/25000 <span class="tw-muted">· 权重决定成长分配，不增加每级成长总量</span></p>
+    <p class="custom-weight-total">成长权重 {{ custom_guest.total_weight }}/{{ custom_guest.weight_cap|default:25000 }} <span class="tw-muted">· 权重决定成长分配，不增加每级成长总量</span></p>
     <div class="custom-cultivation-actions">
         <form method="post" action="{% url 'guests:custom_consume' guest.id %}" class="custom-consume-form" data-custom-guest-action>
             {% csrf_token %}
@@ -18,15 +18,15 @@
             <select name="equipment" id="custom-equipment" required {% if not custom_guest.equipment_rows %}disabled{% endif %}>
                 <option value="">选择装备或吞噬道具</option>
                 {% for row in custom_guest.equipment_rows %}
-                <option value="{{ row.value }}" data-max-quantity="{% if row.max_quantity == 0 %}0{% else %}{{ row.max_quantity|default:custom_guest.feeding_remaining }}{% endif %}" data-consumes-daily-feed="{% if row.consumes_daily_feed == False %}0{% else %}1{% endif %}">{{ row.item.template.name }}{% if row.mode == 'bound' %}（绑定）{% endif %} · {{ row.quantity }}件 · {{ row.label }}权重+{{ row.gain }}/件{% if row.consumes_daily_feed == False %} · 不计每日次数{% endif %}</option>
+                <option value="{{ row.value }}" data-max-quantity="{% if row.max_quantity == 0 %}0{% else %}{{ row.max_quantity|default:custom_guest.feeding_remaining }}{% endif %}" data-consumes-daily-feed="{% if row.consumes_daily_feed == False %}0{% else %}1{% endif %}">{{ row.item.template.name }}{% if row.mode == 'bound' %}（绑定）{% endif %} · {{ row.quantity }}{{ row.unit|default:'件' }} · {{ row.label }}权重+{{ row.gain }}/{{ row.unit|default:'件' }}{% if row.consumes_daily_feed == False %} · 不计每日次数{% endif %}</option>
                 {% endfor %}
             </select>
             <label class="custom-quantity-label" for="custom-quantity">数量</label><input type="number" name="quantity" id="custom-quantity" min="1" max="{{ custom_guest.max_consume_quantity|default:custom_guest.feeding_remaining|default:1 }}" value="1" required>
-            <button class="tw-btn-primary" type="submit" {% if not custom_guest.equipment_rows or not custom_guest.feeding_remaining and not custom_guest.has_free_devour_items or custom_guest.total_weight >= 25000 or guest.status != 'idle' %}disabled{% endif %}>吞噬</button>
+            <button class="tw-btn-primary" type="submit" {% if not custom_guest.equipment_rows or not custom_guest.feeding_remaining and not custom_guest.has_free_devour_items or custom_guest.total_weight >= custom_guest.weight_cap|default:25000 or guest.status != 'idle' %}disabled{% endif %}>吞噬</button>
         </form>
         <div class="custom-advance">
             {% if custom_guest.next_stage %}
-            <p>{% if guest.rarity != 'orange' %}升阶权重需满足{{ custom_guest.next_stage.required_weight }} · {% endif %}本次成功率 <strong>{{ custom_guest.next_stage.chance }}%</strong></p>
+            <p>{% if guest.rarity != 'orange' %}升阶需成长权重达到 {{ custom_guest.next_stage.required_weight }} · {% endif %}本次成功率 <strong>{{ custom_guest.next_stage.chance }}%</strong></p>
             <form method="post" action="{% url 'guests:custom_advance' guest.id %}" data-custom-guest-action>
                 {% csrf_token %}
                 <button class="tw-btn-primary" type="submit" {% if guest.status != 'idle' or custom_guest.total_weight < custom_guest.next_stage.required_weight or custom_guest.material_quantity < custom_guest.next_stage.cost %}disabled{% endif %}>{{ custom_guest.next_stage.label }} · 易筋经×{{ custom_guest.next_stage.cost }}</button>
@@ -35,6 +35,6 @@
             {% else %}<p>橙色强化已圆满</p>{% endif %}
         </div>
     </div>
-    <details class="custom-reset"><summary>重置成长方向</summary><form method="post" action="{% url 'guests:custom_reset_weights' guest.id %}" data-custom-guest-action>{% csrf_token %}<p class="tw-muted">四项权重恢复为各500，保留品质与强化。</p><button type="submit" class="tw-btn-secondary" {% if not custom_guest.has_resettable_weights or not custom_guest.fruit_quantity or guest.status != 'idle' %}disabled{% endif %}>使用千年朱果×1</button><span class="tw-muted">持有 {{ custom_guest.fruit_quantity }}</span></form></details>
+    <details class="custom-reset"><summary>重置成长方向</summary><form method="post" action="{% url 'guests:custom_reset_weights' guest.id %}" data-custom-guest-action>{% csrf_token %}<p class="tw-muted">四项权重恢复为各{{ custom_guest.default_weight|default:500 }}，保留稀有度与强化。</p><button type="submit" class="tw-btn-secondary" {% if not custom_guest.has_resettable_weights or not custom_guest.fruit_quantity or guest.status != 'idle' %}disabled{% endif %}>使用千年朱果×1</button><span class="tw-muted">持有 {{ custom_guest.fruit_quantity }}</span></form></details>
 </section>
 {% endif %}

@@ -17,6 +17,7 @@ from core.utils.time_scale import scale_duration
 from .travel import (
     AGILITY_TRAVEL_MAX_AGILITY,
     AGILITY_TRAVEL_REDUCTION_CAP,
+    apply_rudolph_travel_time_discount,
     calculate_agility_travel_factor,
     calculate_average_agility,
 )
@@ -371,6 +372,7 @@ def calculate_travel_time(
     resolved_time_mult = max(0.0, float(1.0 if march_time_multiplier is None else march_time_multiplier))
     if 0.0 < resolved_time_mult < 1.0:
         final_time = int(final_time * resolved_time_mult)
+    final_time = apply_rudolph_travel_time_discount(final_time, guest_list, minimum=MIN_TRAVEL_TIME)
     final_time = max(MIN_TRAVEL_TIME, final_time)
 
     # 应用全局时间流速倍率

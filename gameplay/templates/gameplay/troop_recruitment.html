@@ -103,7 +103,7 @@
                         <div class="production-requirements__items">
                             <span class="{% if not troop.retainer_satisfied %}is-insufficient{% endif %}">家丁 {{ manor.retainer_count }}/{{ troop.retainer_cost }}</span>
                             {% for eq in troop.equipment %}
-                            <span class="{% if not eq.satisfied %}is-insufficient{% endif %}">{{ eq.name }} {{ eq.have }}/{{ eq.required }}</span>
+                            <span class="{% if not eq.satisfied %}is-insufficient{% endif %}">{{ eq.name }}（非绑定） {{ eq.have }}/{{ eq.required }}</span>
                             {% endfor %}
                         </div>
                     </div>
@@ -127,7 +127,7 @@
                         {% if not troop.is_unlocked %}
                         <button type="button" class="tw-btn-secondary w-full" disabled>未解锁</button>
                         {% elif is_recruiting %}
-                        <button type="button" class="tw-btn-secondary w-full" disabled>招募中</button>
+                        <button type="button" class="tw-btn-secondary w-full" disabled>募兵队列已满</button>
                         {% elif not troop.capacity_satisfied %}
                         <button type="button" class="tw-btn-secondary w-full" disabled>庄园护院已满</button>
                         {% else %}
@@ -146,7 +146,7 @@
                         {% if troop.can_afford %}
                         <button type="submit" class="tw-btn-primary w-full">招募</button>
                         {% else %}
-                        <button type="button" class="tw-btn-secondary w-full" disabled>资源不足</button>
+                        <button type="button" class="tw-btn-secondary w-full" disabled>家丁或非绑定装备不足</button>
                         {% endif %}
                         {% endif %}
                     </form>

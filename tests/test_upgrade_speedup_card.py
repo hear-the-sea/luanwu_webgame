@@ -247,9 +247,9 @@ def test_daily_limit_is_shared_between_building_and_tech_and_resets_next_day(dja
 
     # 第 9 张无论建筑还是科技都拒绝且不扣卡
     cards_before = get_item_quantity(manor, UPGRADE_SPEEDUP_CARD_KEY)
-    with pytest.raises(GameError, match="今日建筑/科技加速次数已达上限"):
+    with pytest.raises(GameError, match="今日建筑科技加速卡已达使用上限"):
         speedup_building_upgrade(manor, building.pk, quantity=1, now=day1)
-    with pytest.raises(GameError, match="今日建筑/科技加速次数已达上限"):
+    with pytest.raises(GameError, match="今日建筑科技加速卡已达使用上限"):
         speedup_technology_upgrade(manor, "march_art", quantity=1, now=day1)
     assert get_item_quantity(manor, UPGRADE_SPEEDUP_CARD_KEY) == cards_before
 

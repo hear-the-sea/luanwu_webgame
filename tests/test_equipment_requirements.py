@@ -54,7 +54,7 @@ def test_level_boundary_rejects_before_consuming_and_accepts_at_requirement(equi
                 return equip_guest_from_inventory_locked(manor, guest, inventory.pk)
             return equip_guest_from_virtual_template_locked(manor, guest, template.pk)
 
-    with pytest.raises(EquipmentError, match="需要30级"):
+    with pytest.raises(EquipmentError, match="需达到30级"):
         equip()
     inventory.refresh_from_db()
     assert inventory.quantity == 1
@@ -70,7 +70,7 @@ def test_existing_equipment_exempt_until_removed(equipment_world):
     gear = GearItem.objects.create(manor=manor, template=template, guest=guest)
     assert equip_guest(gear, guest).pk == gear.pk
     unequip_guest_item(gear, guest)
-    with pytest.raises(EquipmentError, match="需要30级"):
+    with pytest.raises(EquipmentError, match="需达到30级"):
         equip_guest(gear, guest)
 
 

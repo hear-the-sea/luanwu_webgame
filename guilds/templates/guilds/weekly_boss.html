@@ -41,10 +41,10 @@
         </section>
 
         <section class="tw-card">
-            <h2 class="text-base font-bold mb-2">全服帮会竞速榜</h2>
+            <h2 class="text-base font-bold mb-2">全服帮会竞速榜（前 20 名）</h2>
             {% if weekly_race_reward_rows %}
             <div class="gwb-race-rewards">
-                <p class="gwb-race-rewards-note">至少击破 1 阶段方可上榜；每周一结算，全服前三获帮会仓库奖励：</p>
+                <p class="gwb-race-rewards-note">至少击破 1 阶段方可上榜；每周一 00:00 后自动结算，全服前三获帮会仓库奖励（按当周规则档位发放）：</p>
                 <div class="gwb-race-reward-list">
                     {% for reward in weekly_race_reward_rows %}
                     <div class="gwb-race-reward-item{% if reward.is_current_rank %} is-current{% endif %}">
@@ -84,7 +84,7 @@
 
     <section class="tw-card">
         {% if boss_all_cleared %}
-        <p class="text-sm font-semibold">本周讨伐首领三阶段已全部击破！破阶奖励已入帮会仓库，周一将统一结算竞速奖与分红。</p>
+        <p class="text-sm font-semibold">本周讨伐首领三个阶段已全部击破！破阶奖励已入帮会仓库，周一 00:00 后将统一结算竞速奖与角斗币、银两分红。</p>
         {% else %}
         <div class="gwb-hp-head">
             <strong>第 {{ boss_instance.current_stage }} 阶段 · {{ current_stage_cfg.name }}</strong>
@@ -138,10 +138,13 @@
                     </span>
                     {% endfor %}
                 </div>
-                <div class="text-text-muted">血量 {{ card.stage_max_hp }} · 破阵奖：{{ card.clear_parts|join:"、" }}</div>
+                <div class="text-text-muted">生命 {{ card.stage_max_hp }} · 破阶奖励：{{ card.clear_parts|join:"、" }}</div>
             </div>
             {% endfor %}
         </div>
+        <p class="text-xs text-text-muted mt-3">
+            规则说明：每人每日可出征 {{ max_attempts }} 次，同日出战门客锁定至次日 00:00；同一周期仅限在一个帮会参战并领取一份分红。每次造成有效伤害即获即时贡献度与银两（0 伤害无即时奖励）。周结分红需个人有效伤害达本帮总伤害 1% 以上（未破 1 阶段帮会还需累计伤害达 1 阶段生命 1%），未达门槛仅发参与鼓励附件。
+        </p>
     </section>
 
     {% if not boss_all_cleared %}
@@ -184,7 +187,7 @@
                                             <span class="tw-guest-level-sm">等级 {{ row.guest.level }}</span>
                                         </span>
                                         <span class="tw-raid-guest-stats">
-                                            {% if row.unavailable_reason %}{{ row.unavailable_reason }}{% else %}带兵 {{ row.troop_capacity }} · 血 {{ row.guest.current_hp }}/{{ row.guest.max_hp }}{% endif %}
+                                            {% if row.unavailable_reason %}{{ row.unavailable_reason }}{% else %}带兵 {{ row.troop_capacity }} · 生命 {{ row.guest.current_hp }}/{{ row.guest.max_hp }}{% endif %}
                                         </span>
                                     </span>
                                     <span class="tw-raid-guest-check" aria-hidden="true">✓</span>
@@ -200,10 +203,10 @@
                     <header class="tw-raid-panel-heading">
                         <div>
                             <h2>携带护院（真实战损）</h2>
-                            <p><strong id="boss-troop-summary" class="gwb-summary-pill">已配置兵力：0</strong>（含钱庄可用兵力）</p>
+                            <p><strong id="boss-troop-summary" class="gwb-summary-pill">已配置护院：0</strong>（含钱庄可用护院）</p>
                         </div>
                         <div class="tw-raid-panel-actions">
-                            <button type="button" id="boss-clear-troops" class="tw-btn-secondary tw-btn-sm">全部清零</button>
+                            <button type="button" id="boss-clear-troops" class="tw-btn-secondary tw-btn-sm">清零</button>
                         </div>
                     </header>
                     <div class="tw-panel-content tw-raid-panel-body gwb-scroll">
@@ -229,7 +232,7 @@
                                     <input type="number" name="troop_{{ troop.key }}" min="0" max="{{ troop.count }}" value="0" class="tw-raid-troop-input boss-troop-input" inputmode="numeric">
                                     <button type="button" class="tw-raid-step-btn" data-boss-adjust="10">+10</button>
                                     <button type="button" class="tw-raid-step-btn" data-boss-adjust="100">+100</button>
-                                    <button type="button" class="tw-raid-step-btn tw-raid-fill-btn" data-boss-fill>拉满</button>
+                                    <button type="button" class="tw-raid-step-btn tw-raid-fill-btn" data-boss-fill>选满</button>
                                 </div>
                             </div>
                             {% endfor %}

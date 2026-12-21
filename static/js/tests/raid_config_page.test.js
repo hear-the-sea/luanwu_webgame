@@ -197,7 +197,7 @@ test("quick actions select the squad, fill remaining capacity, and clear troops"
     [true, true, false]
   );
   assert.equal(harness.selectedCount.textContent, "2");
-  assert.equal(harness.summaryGuests.textContent, "2 人");
+  assert.equal(harness.summaryGuests.textContent, "2 名");
   assert.equal(harness.troopCapacity.textContent, "300");
 
   harness.fillTroopButton.on_click();

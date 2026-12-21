@@ -515,12 +515,16 @@ def build_growth_reroll_message(guest_name: str, result: GrowthRerollResult) -> 
             f"门客 {guest_name} {headline}成长点数+{result.growth_diff}"
             f"（{result.old_total}→{result.new_total}{cap_suffix}{capped_note}）"
         )
+    elif result.old_total == 0 and result.growth_cap == 0:
+        message = f"门客 {guest_name} 当前为1级，尚无升级成长点数可供洗髓（建议升级后再使用）"
     else:
         capped_note = "，已达洗髓上限" if result.growth_cap > 0 and result.old_total >= result.growth_cap else ""
         message = f"门客 {guest_name} 洗髓完成，成长点数未变（{result.old_total}点{capped_note}），属性重新分配"
 
     if change_parts:
-        message += f"，属性变化：{', '.join(change_parts)}"
+        message += f"，属性变化：{'、'.join(change_parts)}"
+    if result.changes.get("defense", 0) < 0:
+        message += "（若当前生命高于新上限，已随上限调整）"
     return message
 
 
@@ -562,5 +566,6 @@ def reset_guest_allocation(guest: "Guest") -> AllocationResetResult:
 
 
 def build_allocation_reset_message(guest_name: str, result: AllocationResetResult) -> str:
-    detail_parts = [f"{ATTRIBUTE_LABELS[key]}-{value}" for key, value in result.details.items() if value > 0]
-    return f"门客 {guest_name} 洗点成功！返还 {result.total_returned} 属性点（{', '.join(detail_parts)}）"
+    detail_parts = [f"收回{ATTRIBUTE_LABELS[key]}{value}" for key, value in result.details.items() if value > 0]
+    hp_note = "（若当前生命高于新上限，已随上限调整）" if result.details.get("defense", 0) > 0 else ""
+    return f"门客 {guest_name} 洗点成功！返还 {result.total_returned} 属性点（{'、'.join(detail_parts)}）{hp_note}"

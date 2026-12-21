@@ -364,23 +364,27 @@ def _build_return_mail_copy(
 ) -> tuple[str, str]:
     if reason == "rescue":
         title = "门客营救归还（待领取）"
-        lead = f"你方已从庄园「{captor_name}」的监牢中成功解救门客「{guest_name}」（Lv.{level}），其原等级与技能均已完整保留。"
+        lead = f"你方已从庄园「{captor_name}」的监牢中成功解救门客「{guest_name}」（{level}级），其原等级与技能均已完整保留。"
     else:
         title = "门客释放归还（待领取）"
-        lead = f"庄园「{captor_name}」已释放你方门客「{guest_name}」（Lv.{level}），其原等级与技能均已完整保留。"
+        lead = f"庄园「{captor_name}」已释放你方门客「{guest_name}」（{level}级），其原等级与技能均已完整保留。"
 
     if duplicate_blocked:
-        reason_note = f"因庄园当前已拥有同名门客「{guest_name}」，暂无法直接入驻，已通过邮件附件暂存。"
+        reason_note = f"因庄园当前已拥有同名或同系门客「{guest_name}」，暂无法直接入驻，已通过消息附件暂存。"
     elif is_unique:
-        reason_note = "因聚贤庄位置已满（全服唯一门客不可入驻逍遥山庄），已通过邮件附件暂存。"
+        reason_note = "因聚贤庄位置已满（全服唯一门客不可入驻逍遥山庄），已通过消息附件暂存。"
     else:
-        reason_note = "因聚贤庄与逍遥山庄均已满员，已通过邮件附件暂存。"
+        reason_note = "因聚贤庄与逍遥山庄均已满员，已通过消息附件暂存。"
 
-    if expires_at is None:
-        expiry_note = "剧情门客归还附件长期保留，腾出空位后即可领取。"
-    else:
+    hold_hours = int(PVPConstants.JAIL_RETURN_ATTACHMENT_HOLD_HOURS)
+    action_hint = "先处理重复门客后再领取附件" if duplicate_blocked else "腾出空位并领取附件"
+    if expires_at is not None:
         expires_display = timezone.localtime(expires_at).strftime("%Y-%m-%d %H:%M")
-        expiry_note = f"请于 {expires_display}（24小时内）腾出空位并领取附件；逾期未领将自动释放" + (
+        expiry_note = f"请于 {expires_display}（{hold_hours}小时内）{action_hint}；逾期未领将自动释放" + (
+            "并重归在野。" if is_unique else "。"
+        )
+    else:
+        expiry_note = f"请于 {hold_hours} 小时内{action_hint}；逾期未领将自动释放" + (
             "并重归在野。" if is_unique else "。"
         )
     return title, f"{lead}\n\n{reason_note}{expiry_note}"
@@ -398,10 +402,10 @@ def _send_direct_return_notice(
     place = "聚贤庄" if destination == RETURN_DESTINATION_MANOR else "逍遥山庄"
     if reason == "rescue":
         title = "门客营救归还通知"
-        body = f"你方已从庄园「{captor_name}」的监牢中成功解救门客「{guest_name}」（Lv.{level}），原等级与技能完整保留，现已自动归入你的{place}。"
+        body = f"你方已从庄园「{captor_name}」的监牢中成功解救门客「{guest_name}」（{level}级），原等级与技能完整保留，现已自动归入你的{place}。"
     else:
         title = "门客释放归还通知"
-        body = f"庄园「{captor_name}」已释放你方门客「{guest_name}」（Lv.{level}），原等级与技能完整保留，现已自动归入你的{place}。"
+        body = f"庄园「{captor_name}」已释放你方门客「{guest_name}」（{level}级），原等级与技能完整保留，现已自动归入你的{place}。"
     return create_message(
         manor=manor,
         kind=Message.Kind.SYSTEM,
@@ -665,14 +669,14 @@ def claim_pending_return_prisoner_locked(
     if prisoner.status == JailPrisoner.Status.RETURNED:
         raise JailError("该门客已领取归队")
     if prisoner.status != JailPrisoner.Status.PENDING_RETURN:
-        raise JailError("门客归还附件已超过24小时，门客已自动释放")
+        raise JailError("该归还记录已失效，无法领取")
     if prisoner.return_expires_at is not None and _normalize_utc(prisoner.return_expires_at) <= current_time:
-        raise JailError("门客归还附件已超过24小时，门客已自动释放")
+        raise JailError(f"归还附件已超过 {int(PVPConstants.JAIL_RETURN_ATTACHMENT_HOLD_HOURS)} 小时，门客已自动释放")
 
     template = resolve_return_template(prisoner)
     is_unique = is_world_unique_template(template)
     if has_non_repeatable_duplicate_guest(locked_manor, template):
-        raise JailError(f"庄园已拥有门客「{prisoner.display_name}」，请先处理重复门客后再领取")
+        raise JailError(f"庄园已拥有同名或同系门客「{prisoner.display_name}」，请先处理重复门客后再领取")
 
     if locked_manor.active_guest_count < locked_manor.guest_capacity:
         guest = restore_guest_from_prisoner_locked(

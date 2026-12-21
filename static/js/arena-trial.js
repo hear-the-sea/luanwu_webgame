@@ -151,7 +151,7 @@
                 }
             }
             statusEl.textContent = ready
-                ? "各阵均已编入出战门客，可发起挑战。"
+                ? "各接力队伍均已编入出战门客，可发起挑战。"
                 : "需为全部 " + requiredTeams + " 支接力队伍分别至少勾选 1 名不重复门客。";
             statusEl.classList.toggle("is-incomplete", !ready);
         }
@@ -221,6 +221,17 @@
             if (!selected.length) {
                 event.preventDefault();
                 refreshTeamState();
+                const message = "第 " + t + " 支接力队伍尚未安排门客，请先勾选后发起挑战。";
+                if (statusEl && typeof statusEl.scrollIntoView === "function") {
+                    statusEl.scrollIntoView({ behavior: "smooth", block: "center" });
+                }
+                if (window.gameDialog && typeof window.gameDialog.warning === "function") {
+                    window.gameDialog.warning(message, { title: "阵容提示" });
+                } else if (typeof window.gameAlert === "function") {
+                    window.gameAlert(message, { title: "阵容提示" });
+                } else if (typeof window.alert === "function") {
+                    window.alert(message);
+                }
                 return;
             }
         }

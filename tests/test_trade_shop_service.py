@@ -620,7 +620,7 @@ def test_buy_recruitment_speedup_card_enforces_daily_limit_per_manor_and_resets_
     assert exhausted_entry.max_purchase_quantity == 0
     assert exhausted_entry.stock_display == "今日剩余 0/3"
     assert exhausted_entry.available is False
-    assert exhausted_entry.unavailable_label == "今日已限购"
+    assert exhausted_entry.unavailable_label == "今日已达上限"
 
     # 其他庄园拥有独立额度
     other_entry = next(

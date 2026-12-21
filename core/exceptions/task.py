@@ -29,5 +29,5 @@ class TaskRescheduleError(TaskDispatchError):
     def __init__(self, reason: str = "调度服务暂时不可用", message: str | None = None):
         self.reason = reason
         if message is None:
-            message = "任务需要重新调度，请稍后重试"
+            message = "当前操作暂时繁忙，请稍后再试"
         super().__init__(reason, message)

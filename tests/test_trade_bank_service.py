@@ -337,7 +337,7 @@ def test_exchange_gold_bar_translates_missing_gold_bar_template(monkeypatch, dja
         lambda *_args, **_kwargs: (_ for _ in ()).throw(ItemNotFoundError("物品模板不存在: gold_bar")),
     )
 
-    with pytest.raises(TradeValidationError, match="金条物品不存在，请联系管理员"):
+    with pytest.raises(TradeValidationError, match="金条数据异常，暂无法兑换，请稍后再试。"):
         bank_service.exchange_gold_bar(manor, 1)
 
 

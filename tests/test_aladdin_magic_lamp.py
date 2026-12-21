@@ -271,7 +271,7 @@ def test_aladdin_lamp_luanwu_shop_daily_limit_of_3_and_next_day_reset(django_use
     assert lamp_card0["can_purchase"] is True
 
     # 2) 单次买 4 个被拒且不扣春秋币
-    with pytest.raises(GameError, match="今日最多还可购买 3 个"):
+    with pytest.raises(GameError, match="今日最多还可兑换 3 个"):
         luanwu_shop.purchase_luanwu_shop_item(manor, "aladdin_magic_lamp", quantity=4)
     assert InventoryItem.objects.get(manor=manor, template=coin).quantity == 30
 
@@ -280,7 +280,7 @@ def test_aladdin_lamp_luanwu_shop_daily_limit_of_3_and_next_day_reset(django_use
     assert r1["daily_purchased"] == 1
     assert r1["daily_remaining"] == 2
 
-    with pytest.raises(GameError, match="今日最多还可购买 2 个"):
+    with pytest.raises(GameError, match="今日最多还可兑换 2 个"):
         luanwu_shop.purchase_luanwu_shop_item(manor, "aladdin_magic_lamp", quantity=3)
     assert InventoryItem.objects.get(manor=manor, template=coin).quantity == 27
 
@@ -291,7 +291,7 @@ def test_aladdin_lamp_luanwu_shop_daily_limit_of_3_and_next_day_reset(django_use
     assert InventoryItem.objects.get(manor=manor, template__key="aladdin_magic_lamp").quantity == 3
 
     # 4) 买满 3 个后再次购买被拒，且不扣春秋币
-    with pytest.raises(GameError, match="今日已达购买上限"):
+    with pytest.raises(GameError, match="今日已达兑换上限"):
         luanwu_shop.purchase_luanwu_shop_item(manor, "aladdin_magic_lamp", quantity=1)
     assert InventoryItem.objects.get(manor=manor, template=coin).quantity == 21
 
@@ -302,7 +302,7 @@ def test_aladdin_lamp_luanwu_shop_daily_limit_of_3_and_next_day_reset(django_use
     assert page.status_code == 200
     html = page.content.decode()
     assert "今日限购 3/3" in html
-    assert "今日已达限购上限（3/3）" in html
+    assert "今日已达限购（3/3）" in html
     lamp_card_done = next(p for p in page.context["luanwu_shop_products"] if p["key"] == "aladdin_magic_lamp")
     assert lamp_card_done["can_purchase"] is False
     assert lamp_card_done["max_quantity"] == 0
@@ -442,7 +442,7 @@ def test_genie_encounter_requires_20_prior_wishes_then_5_percent_and_stops_when_
     res_24_owned = inventory_use.use_inventory_item(lamp_item, manor=manor, wish_option="growth")
     assert res_24_owned["genie_triggered"] is False
 
-    # 模拟灯神被俘且尚未归还：同样不触发重复获取
+    # 模拟灯神被俘且尚未归还：统一与 summon_guest 规则一致，允许重新触发灯神奇遇
     captor_user = django_user_model.objects.create_user(username="lamp_captor", password="pass123")
     captor_manor = ensure_manor(captor_user)
     genie_tpl = genie.template
@@ -455,11 +455,21 @@ def test_genie_encounter_requires_20_prior_wishes_then_5_percent_and_stops_when_
         captured_loyalty=60,
         status=JailPrisoner.Status.HELD,
     )
+    assert (
+        aladdin_lamp.manor_has_aladdin_guest(
+            manor,
+            template_key=GENIE_TEMPLATE_KEY,
+            card_key=aladdin_lamp.GENIE_CARD_KEY,
+        )
+        is False
+    )
     monkeypatch.setattr(inventory_use, "inventory_random", _ScriptedRng(randoms=[0.0, 0.01]))
     res_25_held = inventory_use.use_inventory_item(lamp_item, manor=manor, wish_option="growth")
-    assert res_25_held["genie_triggered"] is False
+    assert res_25_held["genie_triggered"] is True
+    assert res_25_held["items"].get("genie_guest_card") == 1
 
-    # 俘虏进入待归还状态（PENDING_RETURN）期间也仍视为已持有，避免重复触发奇遇
+    # 清除刚获得的门客卡后，俘虏处于待归还状态（PENDING_RETURN）同样不再视为已持有
+    InventoryItem.objects.filter(manor=manor, template__key=aladdin_lamp.GENIE_CARD_KEY).delete()
     prisoner.status = JailPrisoner.Status.PENDING_RETURN
     prisoner.save(update_fields=["status"])
     assert (
@@ -468,11 +478,12 @@ def test_genie_encounter_requires_20_prior_wishes_then_5_percent_and_stops_when_
             template_key=GENIE_TEMPLATE_KEY,
             card_key=aladdin_lamp.GENIE_CARD_KEY,
         )
-        is True
+        is False
     )
     monkeypatch.setattr(inventory_use, "inventory_random", _ScriptedRng(randoms=[0.0, 0.01]))
     res_26_pending_return = inventory_use.use_inventory_item(lamp_item, manor=manor, wish_option="growth")
-    assert res_26_pending_return["genie_triggered"] is False
+    assert res_26_pending_return["genie_triggered"] is True
+    assert res_26_pending_return["items"].get("genie_guest_card") == 1
 
 
 @pytest.mark.django_db

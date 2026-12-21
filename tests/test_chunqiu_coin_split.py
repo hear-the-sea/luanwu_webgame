@@ -24,7 +24,7 @@ def test_red_ruby_and_chunqiu_coin_are_distinct_resource_items():
     assert templates["chunqiu_coin"]["name"] == "春秋币"
     assert templates["chunqiu_coin"]["effect_type"] == "resource"
     assert templates["chunqiu_coin"]["description"] == (
-        "流传于春秋旧世的珍稀货币，价值非凡，是少数势力才能掌握的高级资源。"
+        "流传于春秋旧世的珍稀货币，价值非凡，可用于乱舞商城兑换珍品，是少数势力才能掌握的高级资源。"
     )
     assert templates["chunqiu_coin"]["is_usable"] is False
     assert templates["chunqiu_coin"]["tradeable"] is True

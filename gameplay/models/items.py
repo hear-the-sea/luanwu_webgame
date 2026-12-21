@@ -76,9 +76,9 @@ class ResourceEvent(models.Model):
         SHOP_SELL = "shop_sell", "商铺出售"
         WORK_REWARD = "work_reward", "打工报酬"
         GUILD_DONATION = "guild_donation", "帮会捐献"
-        MARKET_LISTING_FEE = "market_listing_fee", "交易行挂单手续费"
-        MARKET_PURCHASE = "market_purchase", "交易行购买"
-        MARKET_SOLD = "market_sold", "交易行出售"
+        MARKET_LISTING_FEE = "market_listing_fee", "集市挂单手续费"
+        MARKET_PURCHASE = "market_purchase", "集市购买"
+        MARKET_SOLD = "market_sold", "集市出售"
         ITEM_SOLD = "item_sold", "物品出售"
         TECH_UPGRADE = "tech_upgrade", "科技升级"
         CITY_DEFENSE_REPAIR = "city_defense_repair", "城防修复"
@@ -349,11 +349,11 @@ def _equipment_summary(payload: dict) -> str:
         parts.append(f"{_ITEM_EFFECT_STAT_LABELS.get(key, '未知属性')}+{value}")
 
     required_level = payload.get("required_level")
-    for key, label in (("equipment_attack_bonus", "攻击"), ("equipment_defense_bonus", "防御加成")):
+    for key, label in (("equipment_attack_bonus", "攻击加成"), ("equipment_defense_bonus", "防御加成")):
         if payload.get(key):
             parts.append(f"{label}+{payload[key]}")
     if isinstance(required_level, int) and not isinstance(required_level, bool) and required_level > 1:
-        parts.append(f"LV{required_level}")
+        parts.append(f"Lv.{required_level}")
 
     troop_bonus_text = format_raw_troop_device_bonus(payload.get("troop_stat_bonus"))
     if troop_bonus_text:
@@ -394,11 +394,23 @@ def _tool_summary(template_key: str, payload: dict) -> str:
     if template_key == "manor_rename_card":
         return "更换庄园名称"
     if template_key == "relocation_order":
-        return "在设置页面将庄园迁移至目标地区（冷却7天）"
+        return "在设置页面将庄园迁移至目标地区（每次消耗 1 个，冷却 7 天）"
     if template_key == "xiaoyao_card" or payload.get("action") == "upgrade_xiaoyao_shanzhuang":
         return "逍遥山庄满10级后在建筑列表或逍遥山庄页面使用，直接提升1级并增加1处归闲居所（每次使用后下次所需数量+1）"
     if template_key == "super_guest_disguise_card":
-        return "门客形象替换为吕布猴；生命+800、武力+20、敏捷+20（重生/被俘虏/重新招募后失效）"
+        from guests.constants import (
+            SUPER_GUEST_DISGUISE_AGILITY_BONUS,
+            SUPER_GUEST_DISGUISE_FORCE_BONUS,
+            SUPER_GUEST_DISGUISE_HP_BONUS,
+        )
+
+        hp_bonus = payload.get("hp_bonus") or SUPER_GUEST_DISGUISE_HP_BONUS
+        force_bonus = payload.get("force_bonus") or SUPER_GUEST_DISGUISE_FORCE_BONUS
+        agility_bonus = payload.get("agility_bonus") or SUPER_GUEST_DISGUISE_AGILITY_BONUS
+        return (
+            f"门客形象替换为吕布；生命+{hp_bonus}、武力+{force_bonus}、敏捷+{agility_bonus}"
+            "（重生/被俘虏/重新招募后失效；已更换特殊形象的门客不可使用）"
+        )
     if template_key == "super_guest_summon_card":
         return "随机获得一名未拥有的可招募橙色门客"
     if template_key == "guest_disguise_card":
@@ -456,7 +468,7 @@ class InventoryItem(models.Model):
         if effect_type == ItemTemplate.EffectType.RESOURCE_PACK and payload:
             return _resource_pack_summary(payload)
         if effect_type == ItemTemplate.EffectType.SKILL_BOOK:
-            skill_name = payload.get("skill_name") or payload.get("skill_key", "技能")
+            skill_name = payload.get("skill_name") or "未知技能"
             return f"学习 {skill_name}"
         if effect_type and effect_type.startswith("equip_"):
             return self.template.equipment_effect_summary
@@ -486,7 +498,7 @@ class InventoryItem(models.Model):
         if self.template.key == "recruitment_speedup_card":
             return "请在聚贤庄招募页面使用"
         if self.template.key == "red_ruby":
-            return "请在帮会页面捐赠"
+            return "请在帮会页面捐献"
         return "此物品不可在仓库使用"
 
     @property
@@ -945,3 +957,31 @@ class UpgradeSpeedupDailyUsage(models.Model):
 
     def __str__(self) -> str:
         return f"{self.manor_id}@{self.usage_date}x{self.used_quantity}"
+
+
+class ItemExchangeRecord(models.Model):
+    """仓库多选兑换道具的每庄园累计兑换次数记录（如瑞雪铃铛限量兑换绑定春秋币）。"""
+
+    manor = models.ForeignKey(
+        "gameplay.Manor",
+        on_delete=models.CASCADE,
+        related_name="item_exchange_records",
+        verbose_name="庄园",
+    )
+    source_item_key = models.SlugField("源道具标识", max_length=64)
+    option_key = models.SlugField("兑换项标识", max_length=64)
+    exchanged_count = models.PositiveIntegerField("已兑换次数", default=0)
+    updated_at = models.DateTimeField("更新时间", auto_now=True)
+
+    class Meta:
+        verbose_name = "道具兑换累计记录"
+        verbose_name_plural = "道具兑换累计记录"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["manor", "source_item_key", "option_key"],
+                name="item_exchange_manor_src_opt_uniq",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.manor_id}:{self.source_item_key}:{self.option_key}x{self.exchanged_count}"

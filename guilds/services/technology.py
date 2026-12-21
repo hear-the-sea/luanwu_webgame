@@ -381,7 +381,7 @@ def upgrade_technology(guild, tech_key, operator):
                 spend_guild_warehouse_items_locked(
                     guild_locked,
                     warehouse_cost,
-                    error_prefix="帮会资产",
+                    error_prefix="帮会仓库",
                 )
             except GuildWarehouseError as exc:
                 raise GuildTechnologyError(str(exc)) from exc
@@ -433,7 +433,7 @@ def upgrade_technology(guild, tech_key, operator):
 
     # 事务外发布公告，减少锁持有时间。公告失败不应影响升级结果。
     operator_manor = Manor.objects.filter(user_id=operator_user_id).first()
-    operator_name = getattr(operator_manor, "display_name", getattr(operator, "username", str(operator_user_id)))
+    operator_name = getattr(operator_manor, "display_name", "未知庄园")
     if operator_manor is None:
         logger.warning(
             "Guild tech upgrade announcement fallback name used because manor missing: user_id=%s guild_id=%s",

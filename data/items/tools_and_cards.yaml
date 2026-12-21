@@ -55,7 +55,7 @@ items:
 
   - key: li_plum
     name: 李子
-    description: 枝头刚摘的紫皮甘李，一口咬下清润回甘。每次使用可为全庄门客各回复5000点气血（满血则不会白白消耗）。
+    description: 枝头刚摘的紫皮甘李，一口咬下清润回甘。每次使用可为全庄门客各回复5000点生命（全庄门客均满血时使用不会消耗）。
     effect_type: tool
     category: guest_growth
     subcategory: medicine_exp
@@ -382,7 +382,7 @@ items:
 
   - key: panfeng_guest_card
     name: 潘凤门客卡
-    description: “吾有上将潘凤，可斩华雄！”——至于斩没斩成，招进庄园亲自问他便知。使用后直接招募绿色门客「潘凤」。
+    description: “吾有上将潘凤，可斩华雄！”——至于斩没斩成，招进庄园亲自问他便知。使用后直接招募绿色门客「潘凤」（每座庄园限拥有1位）。
     effect_type: tool
     category: guest_growth
     subcategory: guest_summon
@@ -404,7 +404,7 @@ items:
 
   - key: xingdaorong_guest_card
     name: 邢道荣门客卡
-    description: “说出吾名，吓汝一跳！”零陵上将气势这块就没输过。使用后直接招募绿色门客「邢道荣」。
+    description: “说出吾名，吓汝一跳！”零陵上将气势这块就没输过。使用后直接招募绿色门客「邢道荣」（每座庄园限拥有1位）。
     effect_type: tool
     category: guest_growth
     subcategory: guest_summon
@@ -709,7 +709,7 @@ items:
 
   - key: sengoku_card_oda_nobunaga
     name: 织田信长人物卡
-    description: “天下布武”朱印犹新的霸主信物。集齐200张配「织田信长召唤卷轴」可召橙色门客「织田信长」，也可混凑200张战国人物卡召唤「森兰丸」。
+    description: “天下布武”朱印犹新的霸主信物。集齐200张配「织田信长召唤卷轴」可召橙色门客「织田信长」，也可混凑200张战国人物卡并配「森兰丸召唤卷轴」召唤「森兰丸」。
     effect_type: tool
     category: guest_growth
     subcategory: guest_summon
@@ -1125,7 +1125,7 @@ items:
 
   - key: peerless_general_upgrade_token
     name: 《上将的自我修养》残卷1
-    description: 上将也得读书！可将潘凤或邢道荣升为蓝色品质。升阶后回到1级，属性重新生成，保留专属技能、其余技能清空，装备退回仓库。
+    description: 上将也得读书！可将潘凤或邢道荣升为蓝色稀有度。升阶后回到1级，属性重新生成，保留专属技能、其余技能清空，装备退回仓库。
     effect_type: tool
     category: guest_growth
     subcategory: guest_cultivation
@@ -1146,7 +1146,7 @@ items:
 
   - key: peerless_general_upgrade_token_2
     name: 《上将的自我修养》残卷2
-    description: 上将进修第二课！可将蓝色的潘凤或邢道荣升为紫色品质，专属技能同步进阶为紫色品质。升阶后回到1级，属性重新生成，其余技能清空，装备退回仓库。
+    description: 上将进修第二课！可将蓝色的潘凤或邢道荣升为紫色稀有度，专属技能同步进阶为紫色稀有度。升阶后回到1级，属性重新生成，其余技能清空，装备退回仓库。
     effect_type: tool
     category: guest_growth
     subcategory: guest_cultivation
@@ -1167,7 +1167,7 @@ items:
 
   - key: green_to_blue_pill
     name: 绿转蓝丸子
-    description: 吃颗丸子，潜力更上一层。仅可将可招募的绿色门客升为蓝色品质。每名门客只能使用一次绿转蓝或蓝转紫丸子，不能连续升阶。升阶后回到1级，属性重新生成，技能清空，装备退回仓库。
+    description: 吃颗丸子，潜力更上一层。仅可将可招募的绿色门客升为蓝色稀有度。每名门客只能使用一次绿转蓝或蓝转紫丸子，不能连续升阶。升阶后回到1级，属性重新生成，技能清空，装备退回仓库。
     effect_type: tool
     category: guest_growth
     subcategory: guest_cultivation
@@ -1184,7 +1184,7 @@ items:
 
   - key: blue_to_purple_pill
     name: 蓝转紫丸子
-    description: 吃颗丸子，向高手再迈一步。仅可将可招募的蓝色门客升为紫色品质。每名门客只能使用一次绿转蓝或蓝转紫丸子，不能连续升阶。升阶后回到1级，属性重新生成，技能清空，装备退回仓库。
+    description: 吃颗丸子，向高手再迈一步。仅可将可招募的蓝色门客升为紫色稀有度。每名门客只能使用一次绿转蓝或蓝转紫丸子，不能连续升阶。升阶后回到1级，属性重新生成，技能清空，装备退回仓库。
     effect_type: tool
     category: guest_growth
     subcategory: guest_cultivation
@@ -1214,7 +1214,7 @@ items:
 
   - key: peace_shield_small
     name: 免战牌·小
-    description: 往大门上一挂，“今夜打烊，谢绝踢馆！”使用后获得8小时免战保护，期间双方互不可侦察或踢馆。
+    description: 往大门上一挂，“今夜打烊，谢绝踢馆！”使用后获得8小时免战保护，期间双方互不可侦察或踢馆，但不影响野外资源点争夺。
     effect_type: tool
     category: utility_item
     subcategory: manor_utility
@@ -1229,7 +1229,7 @@ items:
 
   - key: peace_shield_medium
     name: 免战牌·中
-    description: 厚实的朱漆免战木牌，专治江湖恩怨没完没了。使用后获得24小时保护，期间双方互不可侦察或踢馆。
+    description: 厚实的朱漆免战木牌，专治江湖恩怨没完没了。使用后获得24小时免战保护，期间双方互不可侦察或踢馆，但不影响野外资源点争夺。
     effect_type: tool
     category: utility_item
     subcategory: manor_utility
@@ -1244,7 +1244,7 @@ items:
 
   - key: peace_shield_large
     name: 免战牌·大
-    description: 威严的鎏金大牌匾，挂上便能安心闭关种田！使用后获得3天保护，期间双方互不可侦察或踢馆。
+    description: 威严的鎏金大牌匾，挂上便能安心闭关种田！使用后获得72小时免战保护，期间双方互不可侦察或踢馆，但不影响野外资源点争夺。
     effect_type: tool
     category: utility_item
     subcategory: manor_utility
@@ -1364,7 +1364,7 @@ items:
 
   - key: millennium_zhuguo
     name: 千年朱果
-    description: 悬崖绝壁间千年方熟的赤红灵果，服下可将专属门客的四维成长倾向重归均衡，且完好保留现有品质与强化成果。
+    description: 悬崖绝壁间千年方熟的赤红灵果，服下可将专属门客的四维成长倾向重归均衡，且完好保留现有稀有度与强化成果。
     rarity: orange
     tradeable: true
     default_bound: false
@@ -1452,7 +1452,7 @@ items:
 
   - key: guest_rebirth_card
     name: 门客重生卡
-    description: 江湖少有后悔药，但这一张算半颗！使用可令指定门客重归1级、重置成长方向，原学技能将清空，所穿装备则退回仓库。
+    description: 江湖少有后悔药，但这一张算半颗！使用可令指定门客重归1级、重置成长方向，原学技能将清空（不可遗忘的专属自带技能将保留），所穿装备则退回仓库。
     effect_type: tool
     category: guest_growth
     subcategory: guest_cultivation
@@ -1520,7 +1520,7 @@ items:
 
   - key: xisuidan
     name: 洗髓丹
-    description: 药香扑鼻的伐毛洗髓灵丹，服下可重塑门客的升级成长点数。保底绝不低于当下水准，全看这波能不能脱胎换骨！
+    description: 药香扑鼻的伐毛洗髓灵丹，仅限100级门客服用（普通门客至多10次），可重塑升级成长点数且总点数保底不低于当下水准；若已达成长上限，则保留总数并重分四维。
     effect_type: tool
     category: guest_growth
     subcategory: guest_cultivation
@@ -1550,7 +1550,7 @@ items:
 
   - key: soul_container
     name: 灵魂容器
-    description: 幽光流转的秘宝琉璃匣，可将一名30级以上空闲或休假的可招募绿/蓝/紫门客炼化为不可交易饰品（属性随原门客而定，绿转蓝得紫色北冥冰链，蓝转紫得橙色龙纹赤血佩）。专属、非招募与全服唯一门客不可融合；融合后门客永久消失，原装备退回仓库。
+    description: 幽光流转的秘宝琉璃匣，可将一名30级以上空闲或归闲的可招募绿/蓝/紫门客炼化为不可交易饰品（属性随原门客而定：绿门客炼成蓝色「玉海棠」，蓝门客炼成紫色「北冥冰链」，紫门客炼成橙色「龙纹赤血佩」）。专属、非招募与全服唯一门客不可融合；融合后门客永久消失，原装备退回仓库。
     effect_type: tool
     category: guest_growth
     subcategory: guest_cultivation
@@ -1586,7 +1586,7 @@ items:
 
   - key: guild_theft_card
     name: 抢夺卡
-    description: 妙手空空的顺手牵羊帖！对可攻击的目标庄园使用，随机摸走仓库一件未绑定、可交易的蓝色及以上珍品（同一庄园1小时内至多中招1次）。
+    description: 妙手空空的顺手牵羊帖！对可攻击的目标庄园使用，随机摸走仓库一件非绑定、可交易的蓝色及以上珍品（不含藏宝阁内物品与冻结中金条；同一庄园1小时内至多中招1次）。
     effect_type: tool
     category: utility_item
     subcategory: pvp_strategy
@@ -1602,7 +1602,7 @@ items:
 
   - key: guild_injury_card
     name: 重伤卡
-    description: 夜黑风高闷棍帖！对可攻击的目标庄园使用，令对方一名门客瞬间重伤、气血直跌至1（同一庄园1小时内至多中招1次）。
+    description: 夜黑风高闷棍帖！对可攻击的目标庄园使用，令对方一名门客瞬间重伤、生命直跌至1（同一庄园1小时内至多中招1次）。
     effect_type: tool
     category: utility_item
     subcategory: pvp_strategy
@@ -1618,7 +1618,7 @@ items:
 
   - key: guild_grain_boost_card
     name: 均粮卡
-    description: “你的粮仓太满，我帮你分担点！”对可攻击目标使用，将双方现有粮食合起来平分（超出己方粮仓上限的部分会遗失，同一庄园1小时内至多中招1次）。
+    description: “你的粮仓太满，我帮你分担点！”对可攻击目标使用，将双方现有粮食合起来平分（若己方存量高于对方则会反将差额分予对方，余数舍去，超出己方粮仓上限的部分会遗失；同一庄园1小时内至多中招1次）。
     effect_type: tool
     category: utility_item
     subcategory: pvp_strategy
@@ -1634,7 +1634,7 @@ items:
 
   - key: guild_silver_boost_card
     name: 均贫卡
-    description: 江湖劫富济己经典款！对可攻击目标使用，将双方现有银两合起来平分（超出己方银库上限的部分会遗失，同一庄园1小时内至多中招1次）。
+    description: 江湖劫富济己经典款！对可攻击目标使用，将双方现有银两合起来平分（若己方存量高于对方则会反将差额分予对方，余数舍去，超出己方银库上限的部分会遗失；同一庄园1小时内至多中招1次）。
     effect_type: tool
     category: utility_item
     subcategory: pvp_strategy
@@ -1650,7 +1650,7 @@ items:
 
   - key: guild_sheep_wrath
     name: 羊的愤怒
-    description: 别惹老实人，更别惹发飙的羊！消耗1根金条对可攻击目标使用，瞬间席卷清空对方庄园的银两、粮食与全部护院（同一庄园7天内至多中招1次）。
+    description: 别惹老实人，更别惹发飙的羊！消耗1根金条对可攻击目标使用，无视银库免掠保底，瞬间席卷清空对方当前庄园内的银两、粮食与驻庄护院（不含已出征、驻防及钱庄护院；同一庄园7天内至多中招1次）。
     effect_type: tool
     category: utility_item
     subcategory: pvp_strategy
@@ -1933,3 +1933,81 @@ items:
       exclusive_template_keys: [orig_aladdin_yunv]
       choices:
         - {template_key: orig_aladdin_yunv, weight: 100}
+
+  - key: ruixue_bell
+    name: 瑞雪铃铛
+    description: 「雪夜红袍客」活动掉落的清越铜铃，可自由交易；在仓库使用可兑换放大镜、招募卡、招募加速卡、洗点卡、绑定春秋币（每庄园限10枚）、瑞雪驯鹿橇图纸、鲁道夫（绿，限1位）及圣诞老人（紫，限1位）。
+    effect_type: tool
+    category: material_token
+    subcategory: currency_supply
+    rarity: blue
+    tradeable: true
+    default_bound: false
+    price: 1000
+    storage_space: 25
+    is_usable: true
+    image: ruixue_bell.png
+    effect_payload:
+      action: exchange_item
+      exchange_title: 瑞雪铃铛兑换
+      exchange_hint: 可自由交易的冬夜庆典信物；绑定春秋币每庄园限兑10枚，两位门客每庄园各限1位。
+      exchange_submit_text: 确认兑换
+      exchange_options:
+        - key: fangdajing_x5
+          label: 放大镜 ×5
+          description: 聚贤庄相人道具，无兑换上限。
+          cost: 12
+          target_type: item
+          item_key: fangdajing
+          quantity: 5
+        - key: recruitment_card_x1
+          label: 招募卡 ×1
+          description: 增加1次今日招募次数，无兑换上限。
+          cost: 12
+          target_type: item
+          item_key: recruitment_card
+          quantity: 1
+        - key: recruitment_speedup_card_x1
+          label: 招募加速卡 ×1
+          description: 立即完成当前招募，无兑换上限。
+          cost: 24
+          target_type: item
+          item_key: recruitment_speedup_card
+          quantity: 1
+        - key: chunqiu_coin_bound_x1
+          label: 绑定春秋币 ×1
+          description: 乱舞商城货币（强制绑定，每庄园限兑 10 枚）。
+          cost: 24
+          target_type: item
+          item_key: chunqiu_coin
+          quantity: 1
+          force_bound: true
+          max_per_manor: 10
+        - key: xidianka_x1
+          label: 洗点卡 ×1
+          description: 重置门客已分配属性点，无兑换上限。
+          cost: 30
+          target_type: item
+          item_key: xidianka
+          quantity: 1
+        - key: guest_rudolph
+          label: 绿色门客「鲁道夫」
+          description: 绿品武门客，自带「雪夜特急」：随队出征个人任务/野外资源点时，该队单程与往返行军时间均缩短15%（不叠加；每庄园限1位）。
+          cost: 60
+          target_type: guest
+          template_key: orig_rudolph
+          exclusive: true
+        - key: blueprint_ruixue_sleigh
+          label: 瑞雪驯鹿橇图纸 ×1
+          description: 科技「锻造技」8级后可在铁匠铺锻造紫色全军辅助器械「瑞雪驯鹿橇」，无兑换上限。
+          cost: 200
+          target_type: item
+          item_key: blueprint_ruixue_sleigh
+          quantity: 1
+        - key: guest_santa_claus
+          label: 紫色门客「圣诞老人」
+          description: 紫品武门客，自带「超载派送」：前2回合（先攻回合计第1回合）负重减伤叠层，第3回合起卸袋加速并保留增伤（每庄园限 1 位）。
+          cost: 600
+          target_type: guest
+          template_key: orig_santa_claus
+          exclusive: true

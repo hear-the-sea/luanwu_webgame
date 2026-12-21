@@ -34,7 +34,7 @@ def test_recruit_view_rejects_when_action_lock_conflicts(game_data, django_user_
     assert response.status_code == 302
     assert response.url == reverse("gameplay:recruitment_hall")
     messages = [str(m) for m in get_messages(response.wsgi_request)]
-    assert any("请求处理中，请稍候重试" in m for m in messages)
+    assert any("请求处理中，请稍后重试" in m for m in messages)
     assert called["count"] == 0
 
 
@@ -117,7 +117,7 @@ def test_candidate_accept_view_rejects_when_action_lock_conflicts(game_data, dja
     assert response.status_code == 302
     assert response.url == reverse("gameplay:recruitment_hall")
     messages = [str(m) for m in get_messages(response.wsgi_request)]
-    assert any("请求处理中，请稍候重试" in m for m in messages)
+    assert any("请求处理中，请稍后重试" in m for m in messages)
     assert called["count"] == 0
 
 
@@ -184,7 +184,7 @@ def test_candidate_accept_view_retain_ajax_success_returns_recruitment_hall_part
     payload = response.json()
     assert payload["success"] is True
     assert "recruit-candidates-section" in payload["hall_candidates_html"]
-    assert payload["message"] == "共获得 5 名家丁。"
+    assert payload["message"] == "共招募 5 名家丁。"
 
     manor.refresh_from_db()
     assert manor.retainer_count == retainer_before + 5
@@ -213,7 +213,7 @@ def test_candidate_accept_view_retain_ajax_clamps_near_capacity_and_reports_over
     assert response.status_code == 200
     payload = response.json()
     assert payload["success"] is True
-    assert payload["message"] == "共获得 2 名家丁，家丁房已补满（溢出 3 名已作废）。"
+    assert payload["message"] == "共招募 2 名家丁，家丁房已满（其余 3 名未能安置，已自行散去）。"
     manor.refresh_from_db()
     assert manor.retainer_count == manor.retainer_capacity
     assert RecruitmentCandidate.objects.filter(pk=candidate.pk).exists() is False
@@ -358,7 +358,7 @@ def test_candidate_accept_view_rejects_invalid_action(game_data, django_user_mod
     assert response.status_code == 302
     assert response.url == reverse("gameplay:recruitment_hall")
     messages = [str(m) for m in get_messages(response.wsgi_request)]
-    assert any("操作类型无效" in m for m in messages)
+    assert any("无法识别的操作，请刷新后重试" in m for m in messages)
     assert called["finalize"] == 0
     assert called["retain"] == 0
     assert RecruitmentCandidate.objects.filter(pk=candidate.pk).exists()
@@ -426,7 +426,7 @@ def test_use_magnifying_glass_view_rejects_when_action_lock_conflicts_ajax(game_
     assert response.status_code == 409
     payload = response.json()
     assert payload["success"] is False
-    assert "请求处理中，请稍候重试" in payload["error"]
+    assert "请求处理中，请稍后重试" in payload["error"]
     assert called["count"] == 0
 
 

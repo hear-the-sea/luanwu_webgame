@@ -24,7 +24,7 @@ from asgiref.typing import (
 )
 
 HEALTH_PATHS = frozenset({"/health/live", "/health/live/", "/health/ready", "/health/ready/"})
-OVERLOAD_BODY = json.dumps({"success": False, "error": "服务器繁忙，请稍后重试"}, ensure_ascii=False).encode("utf-8")
+OVERLOAD_BODY = json.dumps({"success": False, "error": "服务器繁忙，请稍后再试"}, ensure_ascii=False).encode("utf-8")
 
 
 def positive_int(value: Any, name: str) -> int:

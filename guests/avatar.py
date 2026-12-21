@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import random
+import re
 from collections.abc import Sequence
 from functools import lru_cache
 from pathlib import Path
@@ -80,6 +81,11 @@ GUEST_DISGUISE_AVATAR_PART_LABELS = {
     "mission": "任务",
     "mistry": "神秘",
 }
+_CUSTOM_AVATAR_SERIES_PREFIXES = {
+    CUSTOM_GUEST_AVATAR_DIRECTORY: "悠嘻猴",
+    CUSTOM_GUEST_PIG_AVATAR_DIRECTORY: "萌猪",
+}
+_CHINESE_SEGMENT_RE = re.compile(r"[\u4e00-\u9fff]+")
 
 
 def uses_instance_avatar_generation(template_key: str | None) -> bool:
@@ -286,8 +292,57 @@ def get_guest_disguise_avatar_filenames() -> tuple[str, ...]:
     return _cached_disguise_avatar_filenames(str(settings.BASE_DIR))
 
 
+def _extract_chinese_avatar_parts(raw_text: str) -> tuple[str, list[str]]:
+    gender = ""
+    descriptors: list[str] = []
+    for raw_part in raw_text.replace("-", "_").split("_"):
+        for segment in _CHINESE_SEGMENT_RE.findall(raw_part):
+            if segment in {"文", "武"}:
+                continue
+            cleaned = segment[1:] if segment.startswith(("文", "武")) and segment[1:] in {"男", "女"} else segment
+            if cleaned in {"男", "女"}:
+                if not gender:
+                    gender = cleaned
+                continue
+            descriptors.append(cleaned)
+    return gender, descriptors
+
+
+@lru_cache(maxsize=16)
+def _cached_custom_avatar_labels(base_dir: str, directory_posix: str) -> dict[str, str]:
+    directory = Path(directory_posix)
+    series_label = _CUSTOM_AVATAR_SERIES_PREFIXES.get(directory, "门客")
+    labels: dict[str, str] = {}
+    bucket_counts: dict[str, int] = {}
+    for filename in _cached_custom_guest_directory_filenames(base_dir, directory_posix):
+        gender, descriptors = _extract_chinese_avatar_parts(Path(filename).stem)
+        if descriptors:
+            parts = [gender, *descriptors] if gender else descriptors
+            base_label = f"{series_label}·{'·'.join(parts)}"
+            count = bucket_counts.get(base_label, 0) + 1
+            bucket_counts[base_label] = count
+            labels[filename] = base_label if count == 1 else f"{base_label}{count:02d}"
+            continue
+        bucket = gender or "造型"
+        count = bucket_counts.get(bucket, 0) + 1
+        bucket_counts[bucket] = count
+        labels[filename] = f"{series_label}·{bucket}{count:02d}"
+    return labels
+
+
 def _guest_disguise_avatar_label(filename: str) -> str:
-    stem = Path(filename).stem
+    path = Path(filename)
+    if path.parent in _CUSTOM_AVATAR_SERIES_PREFIXES:
+        cached_label = _cached_custom_avatar_labels(str(settings.BASE_DIR), path.parent.as_posix()).get(path.as_posix())
+        if cached_label:
+            return cached_label
+        series_label = _CUSTOM_AVATAR_SERIES_PREFIXES[path.parent]
+        gender, descriptors = _extract_chinese_avatar_parts(path.stem)
+        parts = [gender, *descriptors] if gender else descriptors
+        detail = "·".join(parts)
+        return f"{series_label}·{detail}" if detail else f"{series_label}·造型"
+
+    stem = path.stem
     normalized_stem = stem.lower()
     prefix = next(
         (candidate for candidate in GUEST_DISGUISE_AVATAR_PREFIXES if normalized_stem.startswith(candidate)),
@@ -295,21 +350,28 @@ def _guest_disguise_avatar_label(filename: str) -> str:
     )
     prefix_label = GUEST_DISGUISE_AVATAR_LABELS.get(prefix, "门客")
     suffix = stem[len(prefix) :].lstrip("_-") if prefix else stem
-    label_parts = []
+    label_parts: list[str] = []
     for part in suffix.replace("-", "_").split("_"):
         normalized_part = part.lower()
         # 文件名中的文/武仅用于区分资源，玩家选择形象时不需要看到这层技术标记。
-        if normalized_part in {"wen", "wu"}:
+        if not normalized_part or normalized_part in {"wen", "wu", "文", "武"}:
             continue
-        label = next(
+        translated_label = next(
             (
                 f"{translated}{normalized_part[len(english):]}"
                 for english, translated in GUEST_DISGUISE_AVATAR_PART_LABELS.items()
                 if normalized_part.startswith(english)
+                and (len(normalized_part) == len(english) or normalized_part[len(english) :].isdigit())
             ),
-            part,
+            "",
         )
-        label_parts.append(label or part)
+        if translated_label:
+            label_parts.append(translated_label)
+            continue
+        gender, descriptors = _extract_chinese_avatar_parts(part)
+        if gender:
+            label_parts.append(gender)
+        label_parts.extend(descriptors)
     detail = "".join(label_parts)
     return f"{prefix_label}·{detail}" if detail else f"{prefix_label}形象"
 

@@ -672,7 +672,7 @@ def test_expired_candidates_rejected_on_read_and_finalize_and_stale_message_is_a
     old_cand.refresh_from_db()
 
     assert list(recruitment_queries.list_candidates(manor)) == []
-    with pytest.raises(RecruitmentCandidateStateError, match="超过保留期限"):
+    with pytest.raises(RecruitmentCandidateStateError, match="超过24小时保留期限"):
         recruitment_guests_service.finalize_candidate(old_cand)
 
     # 失效候补不应误报“门客容量不足”
@@ -1092,7 +1092,7 @@ def test_warehouse_selector_adds_lubu_protection_notice():
     manor.save(update_fields=["peace_shield_until"])
     ctx_shield = get_warehouse_context(manor, current_tab="warehouse", selected_category="all", page=1)
     scroll_entry = next(entry for entry in ctx_shield["inventory_items"] if entry.template.key == scroll_tpl.key)
-    assert "解除您当前的免战牌保护" in getattr(scroll_entry, "world_unique_use_extra_notice", "")
+    assert "解除你当前的免战牌保护" in getattr(scroll_entry, "world_unique_use_extra_notice", "")
 
     # 2. 新手保护状态下，弹窗应提示保护期结束后方可召唤
     manor.peace_shield_until = None
@@ -1143,10 +1143,10 @@ def test_failed_recruitment_refund_reports_silver_overflow_honestly(monkeypatch,
 
     manor.refresh_from_db()
     assert manor.silver == 20_000
-    notice = Message.objects.filter(manor=manor, title__contains="退款通知").order_by("-id").first()
+    notice = Message.objects.filter(manor=manor, title__contains="退还通知").order_by("-id").first()
     assert notice is not None
     assert "银两 500" in notice.body
-    assert "另有 1500 银两因银库已满无法入账" in notice.body
+    assert "另有 1500 银两因库容已满未能入账" in notice.body
 
 
 @pytest.mark.django_db
@@ -1344,7 +1344,7 @@ def test_retain_candidates_deletes_expired_rows_encountered_in_batch():
     retained, error_msg, gained = recruitment_guests_service.retain_candidates([c1, c2])
     assert retained == 1
     assert gained > 0
-    assert error_msg and "超过保留期限" in error_msg
+    assert error_msg and "超过24小时保留期限" in error_msg
     assert not RecruitmentCandidate.objects.filter(pk=c1.pk).exists()
     assert not RecruitmentCandidate.objects.filter(pk=c2.pk).exists()
 
@@ -1363,7 +1363,7 @@ def test_loot_box_full_resource_overflow_omits_empty_resource_label():
     )
     box = InventoryItem.objects.create(manor=manor, template=box_tpl, quantity=1)
     result = use_inventory_item(box, manor=manor)
-    assert result["_message"] == "打开宝箱获得：空"
+    assert result["_message"] == "打开宝箱未能获得资源（因容量上限未获得：银两+500）"
     assert "资源：" not in result["_message"]
 
 
@@ -1633,7 +1633,7 @@ def test_retain_candidates_skips_leading_expired_and_cleans_single_expired():
     )
     assert retained == 1
     assert gained > 0
-    assert error_msg and "超过保留期限" in error_msg
+    assert error_msg and "超过24小时保留期限" in error_msg
     assert not RecruitmentCandidate.objects.filter(pk__in=[expired_first.pk, fresh_middle.pk, expired_last.pk]).exists()
 
     # 单条过期候补收为家丁也应原子清理该过期记录
@@ -1646,7 +1646,7 @@ def test_retain_candidates_skips_leading_expired_and_cleans_single_expired():
     retained_solo, solo_err, solo_gained = recruitment_guests_service.retain_candidates([solo_expired])
     assert retained_solo == 0
     assert solo_gained == 0
-    assert solo_err and "超过保留期限" in solo_err
+    assert solo_err and "超过24小时保留期限" in solo_err
     assert not RecruitmentCandidate.objects.filter(pk=solo_expired.pk).exists()
 
 
@@ -1688,7 +1688,7 @@ def test_retain_expired_candidates_ajax_error_refreshes_hall_state():
     )
     assert resp.status_code == 400
     payload = json.loads(resp.content)
-    assert "超过保留期限" in payload.get("error", "")
+    assert "超过24小时保留期限" in payload.get("error", "")
     assert "hall_candidates_html" in payload
     assert payload.get("candidate_count") == 0
     assert not RecruitmentCandidate.objects.filter(pk=expired.pk).exists()

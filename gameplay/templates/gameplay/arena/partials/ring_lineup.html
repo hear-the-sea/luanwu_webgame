@@ -5,7 +5,7 @@
             {% for guest in lineup.guests %}
             <div class="p-3 rounded-md border border-border-light bg-bg-hover">
                 <p class="font-semibold">{{ guest.display_name }} · 等级 {{ guest.level }}</p>
-                <p class="text-xs text-text-muted mt-1">攻击 {{ guest.attack }} / 防御 {{ guest.defense }} / 气血 {{ guest.max_hp }}</p>
+                <p class="text-xs text-text-muted mt-1">攻击 {{ guest.attack }} / 防御 {{ guest.defense }} / 生命 {{ guest.max_hp }}</p>
                 <p class="text-xs text-text-muted">带兵 {{ guest.troop_capacity }} · 敏捷 {{ guest.agility }}</p>
                 {% if guest.skill_names %}<p class="text-xs text-text-muted mt-1">技能：{{ guest.skill_names|join:'、' }}</p>{% endif %}
             </div>

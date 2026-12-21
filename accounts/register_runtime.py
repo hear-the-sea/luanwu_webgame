@@ -48,4 +48,4 @@ def apply_registration_integrity_errors(
     if manor_name and manor_model.objects.filter(name__iexact=manor_name).exists():
         form.add_error("manor_name", "该庄园名称已被使用")
         return
-    form.add_error(None, "注册失败，请稍后重试")
+    form.add_error(None, "注册失败，请稍后再试")

@@ -105,7 +105,7 @@ def test_failed_login_message_uses_account_limit_on_shared_ip(client):
         REMOTE_ADDR=request.META["REMOTE_ADDR"],
     )
     assert response.status_code == 200
-    assert "用户名或密码错误，请重试" in response.content.decode()
+    assert "用户名或邮箱、密码不正确（密码区分大小写），请重试。" in response.content.decode()
     assert "登录尝试次数过多" not in response.content.decode()
 
 

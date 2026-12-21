@@ -72,7 +72,7 @@ def test_registration_creates_pending_user_and_sends_verification_email(client, 
     assert client.session.get("pending_email_verification_user_id") == user.pk
     assert len(mail.outbox) == 1
     assert "email-pending@example.com" in mail.outbox[0].to
-    assert mail.outbox[0].subject == "完成邮箱验证，开启你的春秋乱世之旅"
+    assert mail.outbox[0].subject == "【春秋乱世庄园主】请验证你的邮箱"
     assert "verify-email/" in mail.outbox[0].body
     assert _verification_token_from_email() not in response.content.decode()
     assert EmailSendQuota.objects.get(month=quota_month()).sent_count == 1
@@ -221,7 +221,7 @@ def test_verification_link_requires_post_then_activates_user_and_logs_them_in(cl
 
     repeated = client.get(reverse("accounts:verify_email", kwargs={"token": token}))
     assert repeated.status_code == 200
-    assert "邮箱已经验证" in repeated.content.decode()
+    assert "邮箱已验证" in repeated.content.decode()
 
 
 @override_settings(
@@ -291,7 +291,7 @@ def test_expired_verification_link_offers_resend_without_registration_session(cl
     )
 
     assert resent.status_code == 200
-    assert "新的验证邮件已安排发送" in resent.content.decode()
+    assert "新的验证邮件正在发送至你的邮箱" in resent.content.decode()
     assert len(mail.outbox) == 2
     assert EmailSendQuota.objects.get(month=quota_month()).sent_count == 2
     assert django_user_model.objects.get(username="email_expired_resend_user").is_active is False
@@ -531,7 +531,7 @@ def test_resend_cooldown_prevents_duplicate_messages(client):
     second = client.post(url, REMOTE_ADDR="203.0.113.206")
 
     assert first.status_code == 200
-    assert "新的验证邮件已安排发送" in first.content.decode()
+    assert "新的验证邮件正在发送至你的邮箱" in first.content.decode()
     assert second.status_code == 200
     assert "验证邮件刚刚发送过" in second.content.decode()
     assert len(mail.outbox) == 2
@@ -615,7 +615,7 @@ def test_resend_respects_monthly_email_quota(client):
     )
 
     assert response.status_code == 200
-    assert "本月注册验证邮件额度已用尽" in response.content.decode()
+    assert "本月验证邮件额度已用尽" in response.content.decode()
     assert len(mail.outbox) == 1
     assert EmailSendQuota.objects.get(month=quota_month()).sent_count == 1
 
@@ -659,7 +659,7 @@ def test_monthly_email_quota_stops_new_registration(client, django_user_model):
 
     assert first.status_code == 200
     assert second.status_code == 200
-    assert "本月注册验证邮件额度已用尽" in second.content.decode()
+    assert "本月验证邮件额度已用尽" in second.content.decode()
     assert not django_user_model.objects.filter(username="quota_second_user").exists()
     assert len(mail.outbox) == 1
     assert EmailSendQuota.objects.get(month=quota_month()).sent_count == 1

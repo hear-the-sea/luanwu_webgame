@@ -85,7 +85,7 @@ def test_consume_equipment_insufficient_keeps_inventory_unchanged(recruit_manor)
     set_inventory(manor, spear, 5)
     set_inventory(manor, shield, 1)
 
-    with pytest.raises(TroopRecruitmentError, match="所需装备不足"):
+    with pytest.raises(TroopRecruitmentError, match="短盾不足（需非绑定 2 件，当前可用 1 件；绑定装备不可用于募兵）"):
         _consume_equipment_for_recruitment(manor, ["equip_spear_short", "equip_shield_short"], quantity=2)
 
     spear_item = InventoryItem.objects.get(
@@ -176,7 +176,9 @@ def test_start_troop_recruitment_rollback_on_insufficient_equipment(monkeypatch,
         lambda current_manor, troop_key, quantity: troop_data,
     )
 
-    with pytest.raises(TroopRecruitmentError, match="所需装备不足"):
+    with pytest.raises(
+        TroopRecruitmentError, match="回滚盾牌不足（需非绑定 2 件，当前可用 1 件；绑定装备不可用于募兵）"
+    ):
         start_troop_recruitment(manor, "rollback_unit", quantity=2)
 
     manor.refresh_from_db()

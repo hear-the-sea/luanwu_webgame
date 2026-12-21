@@ -1034,7 +1034,7 @@ def test_b14_market_band_lock_blocks_abnormal_trade_allows_fair():
         try:
             market_service.purchase_listing(buyer.manor, abnormal.pk)
         except TradeValidationError as exc:
-            blocked = "集市异常交易保护期" in str(exc)
+            blocked = "该挂单价格异常，暂无法成交" in str(exc)
 
         tx_fair = market_service.purchase_listing(buyer.manor, fair.pk)
         actual_pos = blocked and tx_fair.quantity == 1

@@ -65,6 +65,16 @@ def test_final_migration_profiles_match_all_four_missions_and_ten_guest_template
             new_silver, new_card_limit = reward_rebalance_overrides[key]
             final["mission_card_daily_limit"] = new_card_limit
             final["drop_table"] = {**final["drop_table"], "silver": new_silver}
+        if key == "zhanlong_wuhu_shizhen":
+            # 后续文案润色修正了张飞与马超在演武场描述中的措辞。
+            final["description"] = (
+                "自长坂一别，岁月流转，蜀中五虎如今已齐聚军前。庄园主昔日在燕山护民、长坂接应的经历，经赵云举荐传入刘备耳中。"
+                "一封演武邀书送到庄园，邀众门客入营会武，也请庄园主当面谈一谈乱世之中如何待人、如何用人。\n\n"
+                "演武场上，关羽按刀镇住阵脚，张飞持矛蓄势，赵云银枪穿阵，马超策马游走，黄忠在后方搭箭观阵。"
+                "五人各有所长，彼此照应：重刀可破甲，蛇矛伺机重击，银枪横扫三人、专击负伤之敌，快马横扫三人，强弓专寻伤处。"
+                "赵云虽是旧识，今日仍将亲自入阵，检验庄园门客的武艺与庄园主的临阵取舍。\n\n"
+                "仁义之名须见诸行事，举荐之情也须以本领相承。此行需消耗一封「当阳义勇书」，请庄园主率众赴约，在五虎合阵之前展现庄园的担当。\n"
+            )
         assert {field: missions[key].get(field) for field in final} == final
     all_defaults = {**base.ENEMY_DEFAULTS, **exchange.GUEST_DEFAULTS}
     changed = {}

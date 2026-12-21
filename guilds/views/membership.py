@@ -10,7 +10,7 @@ from django.views.decorators.http import require_POST
 from core.utils.rate_limit import rate_limit_redirect
 
 from ..decorators import require_guild_leader, require_guild_manager, require_guild_member
-from ..models import Guild
+from ..models import Guild, GuildMember
 from ..services import guild as guild_service
 from ..services import member as member_service
 from .helpers import (
@@ -137,19 +137,24 @@ def member_list(request):
     return render(request, "guilds/members.html", context)
 
 
+def _member_display_name(member: GuildMember) -> str:
+    manor = getattr(member.user, "manor", None)
+    return str(getattr(manor, "display_name", "") or "未知庄园")
+
+
 @login_required
 @require_guild_manager
 @require_POST
 @rate_limit_redirect("guild_kick", limit=10, window_seconds=60)
 def kick_member(request, member_id):
-    """辞退成员"""
+    """移出成员"""
     # 安全修复：在查询时就过滤帮会，防止信息泄露
     target_member = get_manageable_member(request.guild_member.guild_id, member_id)
 
     execute_guild_action(
         request,
         action=lambda: member_service.kick_member(target_member, request.user),
-        success_message=lambda _result: f"已辞退{target_member.user.username}",
+        success_message=lambda _result: f"已将{_member_display_name(target_member)}移出帮会",
     )
 
     return redirect("guilds:members")
@@ -167,7 +172,7 @@ def appoint_admin(request, member_id):
     execute_guild_action(
         request,
         action=lambda: member_service.appoint_admin(target_member, request.user),
-        success_message=lambda _result: f"已任命{target_member.user.username}为管理员",
+        success_message=lambda _result: f"已任命{_member_display_name(target_member)}为管理员",
     )
 
     return redirect("guilds:members")
@@ -185,7 +190,7 @@ def demote_admin(request, member_id):
     execute_guild_action(
         request,
         action=lambda: member_service.demote_admin(target_member, request.user),
-        success_message=lambda _result: f"已罢免{target_member.user.username}的管理员职位",
+        success_message=lambda _result: f"已罢免{_member_display_name(target_member)}的管理员职位",
     )
 
     return redirect("guilds:members")
@@ -204,7 +209,7 @@ def transfer_leadership(request, member_id):
     execute_guild_action(
         request,
         action=lambda: member_service.transfer_leadership(current_leader, new_leader),
-        success_message=lambda _result: f"已将帮主之位传给{new_leader.user.username}",
+        success_message=lambda _result: f"已将帮主之位传给{_member_display_name(new_leader)}",
     )
 
     return redirect("guilds:members")
@@ -256,7 +261,7 @@ def disband_guild(request):
 
     # 验证确认
     confirm_name = request.POST.get("confirm_name", "")
-    if confirm_name != guild.name:
+    if confirm_name.strip() != guild.name:
         messages.error(request, "请输入正确的帮会名称以确认解散")
         return redirect("guilds:detail", guild_id=guild.id)
 

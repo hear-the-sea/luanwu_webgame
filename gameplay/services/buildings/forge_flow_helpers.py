@@ -135,7 +135,8 @@ def consume_forging_materials_locked(
         )
         mat_name = material_name_map.get(mat_key, material_name_fallback_map.get(mat_key, "所需材料"))
         if not item or item.quantity < total_amount:
-            raise ForgeOperationError(f"{mat_name}不足")
+            have = int(item.quantity) if item else 0
+            raise ForgeOperationError(f"{mat_name}不足，需要 {total_amount} 个（当前拥有 {have} 个）")
         bound_used = consume_inventory_item_locked(item, total_amount)
         if mat_key.startswith("blueprint_"):
             # 多张图纸一件时，先消耗绑定图纸，计算有绑定图纸参与的件数。
@@ -271,8 +272,8 @@ def send_equipment_forging_completion_notification(
         create_message(
             manor=production.manor,
             kind=Message.Kind.SYSTEM,
-            title=f"{production.equipment_name}{quantity_text}锻造完成",
-            body=f"您的{production.equipment_name}{quantity_text}已锻造完成，请到仓库查收。",
+            title=f"{production.equipment_name}{quantity_text} 锻造完成",
+            body=f"你的{production.equipment_name}{quantity_text}已锻造完成，请到仓库查收。",
         )
     except FORGE_MESSAGE_BEST_EFFORT_EXCEPTIONS as exc:
         logger.warning(
@@ -289,7 +290,7 @@ def send_equipment_forging_completion_notification(
             production.manor.user_id,
             {
                 "kind": "system",
-                "title": f"{production.equipment_name}{quantity_text}锻造完成",
+                "title": f"{production.equipment_name}{quantity_text} 锻造完成",
                 "equipment_key": production.equipment_key,
                 "quantity": production.quantity,
             },

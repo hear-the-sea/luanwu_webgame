@@ -21,6 +21,13 @@ GENIE_THREE_WISHES_SKILL_KEY = "aladdin_genie_three_wishes"
 JINTONG_WORK_SILVER_SKILL_KEY = "aladdin_jintong_work_silver"
 YUNV_WORK_CHEST_SKILL_KEY = "aladdin_yunv_work_chest"
 
+# 圣诞节「雪夜红袍客」专属门客与不可遗忘被动
+SANTA_TEMPLATE_KEY = "orig_santa_claus"
+RUDOLPH_TEMPLATE_KEY = "orig_rudolph"
+SANTA_OVERLOADED_DELIVERY_SKILL_KEY = "santa_overloaded_delivery"
+RUDOLPH_SLEIGH_EXPRESS_SKILL_KEY = "rudolph_sleigh_express"
+RUDOLPH_TRAVEL_TIME_MULTIPLIER = 0.85
+
 # 这些升阶模板代表同一名门客；招募和收编时应按人物判重。
 UPGRADE_TEMPLATE_FAMILIES = (
     ("hist_sljnbc_0589", "hist_sljnbc_0589_blue", "hist_sljnbc_0589_purple"),

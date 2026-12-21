@@ -106,7 +106,7 @@ def add_item_to_warehouse(
         if updated:
             return
 
-    raise GuildWarehouseError("帮会资产入库并发冲突，请重试")
+    raise GuildWarehouseError("帮会仓库入库并发冲突，请重试")
 
 
 def _get_or_create_item_template_for_exchange(item_key: str) -> ItemTemplate | None:
@@ -180,7 +180,7 @@ def _validate_weekly_personal_limit(member: GuildMember, item_key: str, quantity
     if used_quantity + quantity <= weekly_limit:
         return
     if used_quantity >= weekly_limit:
-        raise GuildWarehouseError(f"本周该物品兑换次数已达上限（{weekly_limit}件）")
+        raise GuildWarehouseError(f"本周该物品兑换数量已达上限（{weekly_limit} 件）")
     remaining = max(0, weekly_limit - used_quantity)
     raise GuildWarehouseError(f"本周该物品剩余可兑换{remaining}件")
 
@@ -190,7 +190,7 @@ def _grant_exchanged_item_locked(manor: Manor, item_key: str, template: Any, qua
         credited, _overflow = grant_resources_locked(
             manor,
             {item_key: quantity},
-            note="帮会资产兑换",
+            note="帮会仓库兑换",
             reason=ResourceEvent.Reason.TASK_REWARD,
             sync_production=False,
         )
@@ -355,7 +355,7 @@ def _execute_warehouse_item_exchange_locked(
             template=template,
             contribution_cost=warehouse_item.contribution_cost,
         ):
-            raise GuildWarehouseError("此物品不可在帮会资产中直接使用")
+            raise GuildWarehouseError("此物品暂不可在帮会仓库中兑换")
 
     updated_member = GuildMember.objects.filter(
         pk=member_locked.pk,

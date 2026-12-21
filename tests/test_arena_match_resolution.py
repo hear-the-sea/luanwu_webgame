@@ -107,11 +107,11 @@ def test_invalid_snapshot_forfeit_does_not_block_other_match_in_round(monkeypatc
     assert invalid_match.battle_engine_version != "legacy"
     assert invalid_match.status == ArenaMatch.Status.FORFEIT
     assert invalid_match.winner_entry_id == valid_defender.pk
-    assert "攻击方报名快照无效" in invalid_match.notes
+    assert "攻击方参赛阵容异常，判定防守方晋级" in invalid_match.notes
     assert valid_match.status == ArenaMatch.Status.COMPLETED
     assert valid_match.winner_entry_id == valid_attacker.pk
     assert valid_match.battle_report_id is not None
-    assert "剩余有效HP比例" in valid_match.notes
+    assert "剩余生命比例" in valid_match.notes
 
 
 @pytest.mark.django_db
@@ -155,8 +155,8 @@ def test_double_invalid_snapshot_forfeit_replays_same_side_from_match_seed():
         outcomes.append((winner.pk == attacker.pk, match.base_seed, match.notes))
 
     assert outcomes[0] == outcomes[1]
-    assert "双方报名快照均无效" in outcomes[0][2]
-    assert "tie_break" in outcomes[0][2]
+    assert "双方参赛阵容异常，已随机裁定胜负" in outcomes[0][2]
+    assert "已随机裁定胜负" in outcomes[0][2]
 
 
 def test_tied_report_uses_four_stage_resolution_order():
@@ -210,7 +210,7 @@ def test_tied_report_uses_four_stage_resolution_order():
         rng=random.Random(1),
     )
     assert winner is attacker
-    assert "剩余有效HP比例" in note
+    assert "剩余生命比例" in note
 
     winner, note = resolve_report_winner(
         damage_report,
@@ -238,4 +238,4 @@ def test_tied_report_uses_four_stage_resolution_order():
         rng=random.Random(7),
     )
     assert winner is expected
-    assert "tie_break" in note
+    assert "各项战绩相同，已随机裁定胜负" in note

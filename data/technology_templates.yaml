@@ -153,7 +153,7 @@ technologies:
     name: 旭日回元
     category: martial
     troop_class: dao
-    description: 血条变长，能多挨几下，死前还能多喊两句。升级提升刀系护院生命值（每级+10%，满级+100%）。
+    description: 血条变长，能多挨几下，死前还能多喊两句。升级提升刀系护院生命（每级+10%，满级+100%）。
     effect_type: troop_hp
     effect_per_level: 0.10
     max_level: 10
@@ -220,7 +220,7 @@ technologies:
     name: 体血倍增
     category: martial
     troop_class: qiang
-    description: 血牛本牛，打不死的小强精神。升级提升枪系护院生命值（每级+10%，满级+100%）。
+    description: 血牛本牛，打不死的小强精神。升级提升枪系护院生命（每级+10%，满级+100%）。
     effect_type: troop_hp
     effect_per_level: 0.10
     max_level: 10
@@ -285,7 +285,7 @@ technologies:
     name: 回春转气
     category: martial
     troop_class: jian
-    description: 内功深厚，气血充盈，越打越精神。升级提升剑系护院生命值（每级+10%，满级+100%）。
+    description: 内功深厚，气血充盈，越打越精神。升级提升剑系护院生命（每级+10%，满级+100%）。
     effect_type: troop_hp
     effect_per_level: 0.10
     max_level: 10
@@ -352,7 +352,7 @@ technologies:
     name: 炼气回元
     category: martial
     troop_class: quan
-    description: 气血两旺，能吃能打能扛揍。升级提升拳系护院生命值（每级+15%，满级+150%）。
+    description: 气血两旺，能吃能打能扛揍。升级提升拳系护院生命（每级+15%，满级+150%）。
     effect_type: troop_hp
     effect_per_level: 0.15
     max_level: 10
@@ -417,7 +417,7 @@ technologies:
     name: 云流转气
     category: martial
     troop_class: gong
-    description: 多喝枸杞养生茶，血量蹭蹭往上涨。升级提升弓系护院生命值（每级+10%，满级+100%）。
+    description: 多喝枸杞养生茶，血量蹭蹭往上涨。升级提升弓系护院生命（每级+10%，满级+100%）。
     effect_type: troop_hp
     effect_per_level: 0.10
     max_level: 10
@@ -440,7 +440,7 @@ technologies:
     name: 短刃杀法
     category: martial
     troop_class: gong
-    description: 被近身了也不慌，掏出小刀就是干。弓系普通回合近战基础攻击为80%，升级每级在此基础上提升10%（满级10级达160%）。
+    description: 被近身了也不慌，掏出小刀就是干。弓系普通回合近战基础攻击为常规的80%，每升1级按该基础值额外提升10%（单利叠加，满级10级共提升100%，即达常规攻击的160%）。
     effect_type: melee_attack
     effect_per_level: 0.10
     max_level: 10

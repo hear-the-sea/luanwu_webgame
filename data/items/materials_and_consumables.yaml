@@ -82,7 +82,7 @@ items:
 
   - key: chunqiu_coin
     name: 春秋币
-    description: 流传于春秋旧世的珍稀货币，价值非凡，是少数势力才能掌握的高级资源。
+    description: 流传于春秋旧世的珍稀货币，价值非凡，可用于乱舞商城兑换珍品，是少数势力才能掌握的高级资源。
     effect_type: resource
     category: material_token
     subcategory: currency_supply
@@ -95,7 +95,7 @@ items:
 
   - key: haorenka
     name: 好人卡
-    description: 乱舞最有囤积价值的道具之一，是成为好人的重要证明。
+    description: 乱舞最有囤积价值的道具之一，是成为好人的重要证明（可用于召唤梁山伯、祝英台、马文才、恒景等门客）。
     effect_type: resource
     category: guest_growth
     subcategory: guest_summon
@@ -486,7 +486,7 @@ items:
 
   - key: baicaodan
     name: 白草丹
-    description: 百草炼制而成，非常珍贵。
+    description: 由常见百草炼制的入门疗伤丹药，可回复少量生命。
     effect_type: medicine
     category: guest_growth
     subcategory: medicine_exp
@@ -542,7 +542,7 @@ items:
 
   - key: experience_fruit
     name: 经验果
-    description: 酸甜爽口的江湖奇果，门客嚼上一颗顿觉灵台清明，可缩短1小时升级时间。
+    description: 酸甜爽口的江湖奇果，仅限50级以下门客使用；嚼上一颗顿觉灵台清明，可缩短1小时门客升级时间。
     effect_type: experience_items
     category: guest_growth
     subcategory: medicine_exp

@@ -9,7 +9,7 @@ from typing import Any, Protocol
 from django.db import transaction
 from django.utils import timezone
 
-from core.exceptions import GameError, GuestCapacityFullError
+from core.exceptions import GameError, GuestCapacityFullError, GuestNotIdleError
 from gameplay.models import InventoryItem, ItemTemplate, Manor
 from gameplay.services.inventory.core import (
     add_item_to_inventory_locked,
@@ -25,6 +25,18 @@ CUSTOM_GUEST_DEVOUR_ACTION = "custom_guest_devour"
 WEIGHT_CAP = 25000
 WEIGHT_GAINS = {"blue": 15, "purple": 50, "orange": 100}
 DAILY_FEED_LIMIT = 50
+_WEIGHT_STAT_LABELS = {
+    "force": "武力",
+    "intellect": "智力",
+    "defense": "防御",
+    "agility": "敏捷",
+}
+_CUSTOM_RARITY_LABELS = {
+    "green": "绿",
+    "blue": "蓝",
+    "purple": "紫",
+    "orange": "橙",
+}
 
 
 class RandomSource(Protocol):
@@ -111,7 +123,7 @@ def _appearance(name: object, avatar_key: object) -> tuple[str, str]:
         raise GameError("请输入门客姓名")
     name = name.strip()
     if not 2 <= len(name) <= 12 or any(unicodedata.category(char).startswith("C") for char in name):
-        raise GameError("姓名须为2～12个字符，不能包含控制字符")
+        raise GameError("姓名须为2～12个字，且不能包含换行或特殊不可见字符")
     avatar = resolve_custom_guest_avatar_asset(avatar_key)
     if not avatar:
         raise GameError("请选择有效的门客头像")
@@ -131,13 +143,19 @@ def _lock_guest(manor: Manor, guest_id: int) -> tuple[Manor, Guest, CustomGuestP
     if guest is None or not is_custom_guest(guest):
         raise GameError("专属门客不存在")
     if guest.status != GuestStatus.IDLE:
-        raise GameError("门客空闲时才能进行此操作")
+        raise GuestNotIdleError(guest)
     progress = CustomGuestProgress.objects.select_for_update().get(manor=manor, guest=guest)
     guest._state.fields_cache["custom_progress"] = progress
     return manor, guest, progress
 
 
-def _inventory(manor: Manor, *, inventory_id: int | None = None, key: str | None = None) -> InventoryItem:
+def _inventory(
+    manor: Manor,
+    *,
+    inventory_id: int | None = None,
+    key: str | None = None,
+    item_label: str | None = None,
+) -> InventoryItem:
     from core.utils.db_locks import self_lock_targets
 
     query = (
@@ -149,7 +167,7 @@ def _inventory(manor: Manor, *, inventory_id: int | None = None, key: str | None
         query.filter(pk=inventory_id).first() if inventory_id is not None else query.filter(template__key=key).first()
     )
     if item is None or (key and item.template.key != key):
-        raise GameError("仓库中没有所需道具")
+        raise GameError(f"仓库中没有「{item_label}」" if item_label else "仓库中没有所需道具")
     return item
 
 
@@ -179,7 +197,7 @@ def create_custom_guest(manor: Manor, inventory_id: int, name: str, avatar_key: 
         raise GameError("庄园已有专属门客")
     if manor.active_guest_count >= manor.guest_capacity:
         raise GuestCapacityFullError()
-    item = _inventory(manor, inventory_id=inventory_id, key=CUSTOM_GUEST_CARD_KEY)
+    item = _inventory(manor, inventory_id=inventory_id, key=CUSTOM_GUEST_CARD_KEY, item_label="自定义门客卡")
     validate_inventory_item_group(item, 1, None)
     template = GuestTemplate.objects.get(key="custom_guest_green")
     attributes = get_custom_guest_initial_attributes(template)
@@ -244,12 +262,12 @@ def custom_equipment_weight_gain(template: ItemTemplate) -> tuple[str, int]:
         not in {"equip_weapon", "equip_helmet", "equip_armor", "equip_shoes", "equip_mount", "equip_ornament"}
         or not isinstance(payload, dict)
     ):
-        raise GameError("只能吞噬蓝色及以上的带前缀装备或专属吞噬道具")
+        raise GameError("只能吞噬蓝色及以上的带四维词缀装备（魂饰除外）或专属吞噬道具")
     stat = payload.get("equipment_affix")
-    if stat not in default_custom_guest_weights() or str(payload.get("equipment_base_key", template.key)).startswith(
-        "soulorn_"
-    ):
-        raise GameError("此装备不能用于吞噬")
+    if str(payload.get("equipment_base_key", template.key)).startswith("soulorn_"):
+        raise GameError("魂饰不可用于吞噬")
+    if stat not in default_custom_guest_weights():
+        raise GameError("此装备缺少可用四维词缀，不能用于吞噬")
     return stat, WEIGHT_GAINS[template.rarity]
 
 
@@ -258,21 +276,25 @@ def consume_custom_guest_equipment(
     manor: Manor, guest_id: int, inventory_id: int, quantity: int, binding_mode: str | None = None
 ) -> dict[str, Any]:
     if isinstance(quantity, bool) or not isinstance(quantity, int) or quantity < 1:
-        raise GameError("吞噬数量须为正整数")
+        raise GameError("请输入大于0的整数数量")
     manor, guest, progress = _lock_guest(manor, guest_id)
     item = _inventory(manor, inventory_id=inventory_id)
     stat, gain = custom_equipment_weight_gain(item.template)
     consumes_daily_feed = consumes_daily_feed_limit(item.template)
     today = timezone.localdate()
     used = progress.feeding_count if progress.feeding_date == today else 0
-    if consumes_daily_feed and quantity > DAILY_FEED_LIMIT - used:
-        raise GameError(f"今日还可吞噬{max(0, DAILY_FEED_LIMIT - used)}件")
+    remaining_feed = DAILY_FEED_LIMIT - used
+    if consumes_daily_feed and quantity > remaining_feed:
+        if remaining_feed <= 0:
+            raise GameError(f"今日吞噬次数已达上限（{DAILY_FEED_LIMIT}件）")
+        raise GameError(f"超出每日上限，今日还可吞噬{remaining_feed}件（上限{DAILY_FEED_LIMIT}件）")
     remaining = WEIGHT_CAP - sum(progress.weights.values())
     if remaining <= 0:
-        raise GameError("成长权重已达上限")
+        raise GameError(f"总成长权重已达上限（{WEIGHT_CAP}）")
     # 只有最后一件可以溢出，避免整批吞掉没有收益的装备。
-    if quantity > (remaining + gain - 1) // gain:
-        raise GameError("吞噬数量超过剩余权重所需数量")
+    max_qty = (remaining + gain - 1) // gain
+    if quantity > max_qty:
+        raise GameError(f"最多只需吞噬{max_qty}件即可补满成长权重上限（仅最后1件允许溢出）")
     validate_inventory_item_group(item, quantity, binding_mode)
     actual_gain = min(remaining, quantity * gain)
     progress.weights = {**progress.weights, stat: progress.weights[stat] + actual_gain}
@@ -283,7 +305,13 @@ def consume_custom_guest_equipment(
         update_fields.extend(["feeding_date", "feeding_count"])
     progress.save(update_fields=update_fields)
     consume_inventory_item_locked(item, quantity, binding_mode=binding_mode)
-    return {"stat": stat, "gain": actual_gain, "quantity": quantity, "message": f"吞噬成功，成长权重增加{actual_gain}"}
+    stat_label = _WEIGHT_STAT_LABELS.get(stat, stat)
+    return {
+        "stat": stat,
+        "gain": actual_gain,
+        "quantity": quantity,
+        "message": f"吞噬成功，{stat_label}成长权重 +{actual_gain}",
+    }
 
 
 def reset_custom_guest_level(guest: Guest, *, target_template: GuestTemplate | None = None) -> None:
@@ -310,12 +338,13 @@ def advance_custom_guest(manor: Manor, guest_id: int, rng: RandomSource | None =
     if stage is None:
         raise GameError("已完成全部强化")
     if context["total_weight"] < stage["required_weight"]:
-        raise GameError("成长权重尚未达到升阶要求")
-    item = _inventory(manor, key="yijinjing")
+        raise GameError(f"当前总成长权重为{context['total_weight']}，需达到{stage['required_weight']}方可升阶")
+    item = _inventory(manor, key="yijinjing", item_label="易筋经")
     validate_inventory_item_group(item, stage["cost"], None)
     success = (rng or random.SystemRandom()).random() < stage["chance"] / 100
+    is_enhancement = guest.rarity == "orange"
     if success:
-        if guest.rarity == "orange":
+        if is_enhancement:
             progress.enhancement_level += 1
         else:
             target = GuestTemplate.objects.get(key=f"custom_guest_{stage['target']}")
@@ -328,10 +357,19 @@ def advance_custom_guest(manor: Manor, guest_id: int, rng: RandomSource | None =
         progress.failed_attempts += 1
     progress.save(update_fields=["enhancement_level", "failed_attempts"])
     consume_inventory_item_locked(item, stage["cost"])
+    if success:
+        if is_enhancement:
+            message = f"强化成功！当前强化+{progress.enhancement_level}，每级成长上限提升1。"
+        else:
+            target_rarity_label = _CUSTOM_RARITY_LABELS.get(stage["target"], stage["target"])
+            message = f"升阶成功！已晋升为{target_rarity_label}色稀有度，等级已重置为1级，穿戴装备已退回仓库。"
+    else:
+        next_chance = min(100, stage["chance"] + 10)
+        message = f"{stage['label']}失败，已消耗{stage['cost']}本易筋经；下次成功率提升10%（当前{next_chance}%）。"
     return {
         "success": success,
         "chance": stage["chance"],
-        "message": f"{stage['label']}{'成功' if success else '失败，下次成功率提升'}",
+        "message": message,
     }
 
 
@@ -340,7 +378,7 @@ def reset_custom_guest_weights(manor: Manor, guest_id: int, binding_mode: str | 
     manor, guest, progress = _lock_guest(manor, guest_id)
     if progress.weights == default_custom_guest_weights():
         raise GameError("成长权重已为初始状态")
-    item = _inventory(manor, key="millennium_zhuguo")
+    item = _inventory(manor, key="millennium_zhuguo", item_label="千年朱果")
     validate_inventory_item_group(item, 1, binding_mode)
     progress.weights = default_custom_guest_weights()
     progress.save(update_fields=["weights"])

@@ -89,6 +89,7 @@ def _equipment_rows(manor):
                         "label": WEIGHT_LABELS[stat],
                         "gain": gain,
                         "is_devour_tool": is_devour_tool,
+                        "unit": "个" if is_devour_tool else "件",
                         "consumes_daily_feed": consumes_daily_feed,
                         "value": f"{item.pk}:{mode}",
                     }
@@ -122,7 +123,11 @@ def get_custom_guest_panel_context(manor, guest):
         (row["max_quantity"] for row in equipment_rows),
         default=context["feeding_remaining"],
     )
-    context["has_resettable_weights"] = any(value != 500 for value in context["weights"].values())
+    from guests.models import default_custom_guest_weights
+
+    default_weight = default_custom_guest_weights()["force"]
+    context["default_weight"] = default_weight
+    context["has_resettable_weights"] = any(value != default_weight for value in context["weights"].values())
     material_counts = {"yijinjing": 0, "millennium_zhuguo": 0}
     for template_key, qty in manor.inventory_items.filter(
         template__key__in=["yijinjing", "millennium_zhuguo"],
@@ -235,10 +240,11 @@ def _preview(manor, guest, params, card_id):
             raise GameError(f"今日还可吞噬{context['feeding_remaining']}件")
         if params["quantity"] > row["quantity"]:
             raise GameError("可用吞噬物品数量不足")
-        gain = min(params["quantity"] * row["gain"], 25000 - context["total_weight"])
+        weight_cap = int(context["weight_cap"])
+        gain = min(params["quantity"] * row["gain"], weight_cap - context["total_weight"])
         if gain <= 0:
             raise GameError("成长权重已达上限")
-        if params["quantity"] > (25000 - context["total_weight"] + row["gain"] - 1) // row["gain"]:
+        if params["quantity"] > (weight_cap - context["total_weight"] + row["gain"] - 1) // row["gain"]:
             raise GameError("吞噬数量超过剩余权重所需数量")
         old = context["weights"][row["stat"]]
         total = context["total_weight"]
@@ -257,12 +263,16 @@ def _preview(manor, guest, params, card_id):
             ),
         }
     if action == "reset":
-        if all(value == 500 for value in context["weights"].values()):
+        from guests.models import default_custom_guest_weights
+
+        default_weights = default_custom_guest_weights()
+        default_weight = default_weights["force"]
+        if context["weights"] == default_weights:
             raise GameError("四项成长权重已为初始值")
         return {
             "title": "重置成长权重",
             "summary": "消耗1个千年朱果",
-            "detail": "四项权重重置为各500；保留品质、强化、等级和现有属性，不返还已吞噬装备。",
+            "detail": f"四项权重重置为各{default_weight}；保留稀有度、强化、等级和现有属性，已吞噬的装备与道具不予返还。",
         }
     stage = context["next_stage"]
     if not stage:

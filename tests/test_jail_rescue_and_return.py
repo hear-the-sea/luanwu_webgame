@@ -663,3 +663,39 @@ def test_real_captor_30d_expiration_destroys_without_returning_and_without_notic
     assert prisoner.return_message_id is None
     assert not Guest.objects.filter(manor=owner, template=tpl).exists()
     assert not Message.objects.filter(manor=owner).exists()
+
+
+def test_release_duplicate_guest_sends_mail_with_duplicate_hint_and_blocks_claim(django_user_model):
+    captor = ensure_manor(django_user_model.objects.create_user(username="dup_ret_captor"))
+    owner = ensure_manor(django_user_model.objects.create_user(username="dup_ret_owner"))
+    tpl = GuestTemplate.objects.create(key="dup_ret_tpl", name="蜡笔小新测试", rarity="purple")
+    new_guest = Guest.objects.create(manor=owner, template=tpl, level=1, status=GuestStatus.IDLE)
+    prisoner = JailPrisoner.objects.create(
+        captor=captor,
+        original_manor=owner,
+        guest_template=tpl,
+        original_guest_name="蜡笔小新测试",
+        original_level=42,
+        loyalty=55,
+        captured_loyalty=88,
+        status=JailPrisoner.Status.HELD,
+    )
+
+    release_prisoner(captor, prisoner.pk)
+    prisoner.refresh_from_db()
+    assert prisoner.status == JailPrisoner.Status.PENDING_RETURN
+    mail = prisoner.return_message
+    assert mail is not None
+    assert "因庄园当前已拥有同名或同系门客「蜡笔小新测试」，暂无法直接入驻，已通过消息附件暂存。" in mail.body
+    assert "先处理重复门客后再领取附件" in mail.body
+    assert "腾出空位并领取附件" not in mail.body
+
+    with pytest.raises(GameError, match="请先处理重复门客后再领取"):
+        claim_message_attachments(mail)
+
+    new_guest.delete()
+    claim_message_attachments(mail)
+    prisoner.refresh_from_db()
+    assert prisoner.status == JailPrisoner.Status.RETURNED
+    restored = Guest.objects.get(manor=owner, template=tpl)
+    assert restored.level == 42

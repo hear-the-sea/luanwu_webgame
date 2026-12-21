@@ -272,3 +272,224 @@ test("non-success HTTP response exits loading without parsing its body", async (
   });
   assert.equal(elements.get("manor-list").childNodes[0].textContent, "加载失败，请稍后重试");
 });
+
+test("resource node deploy modal locks background scroll, pauses countdowns, and cleans up on close or partial nav", async () => {
+  const scriptPath = path.resolve(__dirname, "..", "map-page.js");
+  const scriptSource = fs.readFileSync(scriptPath, "utf8");
+  const classSet = new Set();
+  const docListeners = new Map();
+  const intervals = new Map();
+  let intervalSeq = 0;
+  let focusCalls = 0;
+
+  function makeNode({ dataset = {}, value = "", textContent = "" } = {}) {
+    const attrs = new Map();
+    const listeners = new Map();
+    return {
+      dataset,
+      value,
+      textContent,
+      style: {},
+      disabled: false,
+      hidden: false,
+      isConnected: true,
+      className: "",
+      childNodes: [],
+      scrollTop: 0,
+      listeners,
+      addEventListener(type, fn) {
+        listeners.set(type, fn);
+      },
+      appendChild(child) {
+        this.childNodes.push(child);
+        return child;
+      },
+      replaceChildren(...children) {
+        this.childNodes = children;
+      },
+      setAttribute(name, val) {
+        attrs.set(name, String(val));
+      },
+      getAttribute(name) {
+        return attrs.has(name) ? attrs.get(name) : null;
+      },
+      querySelector(sel) {
+        if (sel === "[data-rn-deploy-root]") {
+          return this.innerHTML && this.innerHTML.includes("data-rn-deploy-root") ? {} : null;
+        }
+        return null;
+      },
+      querySelectorAll(sel) {
+        if (sel === "[data-rn-countdown-iso]") {
+          return [{ dataset: { rnCountdownIso: new Date(Date.now() + 60000).toISOString() }, textContent: "" }];
+        }
+        return [];
+      },
+      focus() {
+        focusCalls += 1;
+      },
+    };
+  }
+
+  const contentArea = {
+    scrollTop: 240,
+    classList: {
+      add(cls) {
+        classSet.add(cls);
+      },
+      remove(cls) {
+        classSet.delete(cls);
+      },
+    },
+  };
+  const page = makeNode({
+    dataset: {
+      mapApiBase: "/manor/api/map/search/",
+      mapBackfillApiUrl: "/manor/api/map/backfill/",
+      scoutApiUrl: "/manor/api/map/scout/",
+      currentManorId: "1",
+      raidConfigUrlPrefix: "/manor/map/raid/",
+      resourceNodesApiUrl: "/manor/api/map/resource-nodes/",
+      resourceNodeDeployUrlPrefix: "/manor/map/resource-nodes/",
+    },
+  });
+  page.closest = (sel) => (sel === ".content-area" ? contentArea : null);
+
+  const deployModal = makeNode();
+  deployModal.setAttribute("aria-hidden", "true");
+  const deployModalBody = makeNode();
+  deployModalBody.scrollTop = 180;
+  const deployModalClose = makeNode();
+  const deployModalTitle = makeNode();
+  const manorList = makeNode();
+  const elements = new Map([
+    ["map-page", page],
+    ["region-select", makeNode({ value: "resource_nodes" })],
+    ["manor-search", makeNode()],
+    ["search-btn", makeNode()],
+    ["manor-list", manorList],
+    ["pagination", makeNode()],
+    ["prev-page", makeNode()],
+    ["next-page", makeNode()],
+    ["page-info", makeNode()],
+    ["resource-node-summary-section", makeNode()],
+    ["resource-node-summary-body", makeNode()],
+    ["resource-node-deploy-modal", deployModal],
+    ["resource-node-deploy-modal-title", deployModalTitle],
+    ["resource-node-deploy-modal-body", deployModalBody],
+    ["resource-node-deploy-modal-close", deployModalClose],
+  ]);
+
+  const openerBtn = { isConnected: true, focus() { focusCalls += 1; } };
+  const document = {
+    cookie: "csrftoken=test-csrf-token",
+    activeElement: openerBtn,
+    getElementById: (id) => elements.get(id) || null,
+    querySelector: () => null,
+    createElement: () => makeNode(),
+    createTextNode: (text) => ({ textContent: text }),
+    createDocumentFragment: () => makeNode(),
+    addEventListener(type, fn) {
+      docListeners.set(type, fn);
+    },
+    removeEventListener(type, fn) {
+      if (docListeners.get(type) === fn) docListeners.delete(type);
+    },
+  };
+
+  const context = {
+    console,
+    AbortController,
+    URLSearchParams,
+    document,
+    fetch: async (url) => {
+      if (url.includes("/deploy/?modal=1")) {
+        return {
+          ok: true,
+          headers: { get: () => "text/html; charset=utf-8" },
+          text: async () => "<div data-rn-deploy-root></div>",
+        };
+      }
+      return {
+        ok: true,
+        json: async () => ({
+          success: true,
+          total: 1,
+          page_size: 20,
+          has_more: false,
+          summary: { occupations: [] },
+          results: [{
+            id: 7,
+            tier: 3,
+            name: "松风谷",
+            region_display: "北俱芦洲",
+            coordinate_x: 10,
+            coordinate_y: 20,
+            remaining_percent: 100,
+            remaining_pool: [],
+            dropped_loot: [],
+            garrison_label: "普通守军",
+            can_deploy: true,
+            action_label: "占领",
+          }],
+        }),
+      };
+    },
+    window: {
+      setTimeout,
+      clearTimeout,
+      setInterval(fn) {
+        const id = ++intervalSeq;
+        intervals.set(id, fn);
+        return id;
+      },
+      clearInterval(id) {
+        intervals.delete(id);
+      },
+    },
+    encodeURIComponent,
+    Number,
+    String,
+  };
+  context.window.window = context.window;
+  context.window.document = document;
+  context.window.GameHttp = require("../game_http.js");
+  vm.createContext(context);
+  vm.runInContext(scriptSource, context, { filename: "map-page.js" });
+  await new Promise((resolve) => setImmediate(resolve));
+  await new Promise((resolve) => setImmediate(resolve));
+
+  assert.equal(intervals.size, 1);
+
+  // Locate rendered deploy link inside the card and open modal
+  const fragment = manorList.childNodes[0];
+  const card = fragment.childNodes[0];
+  const actions = card.childNodes[1];
+  const deployLink = actions.childNodes[0];
+  deployLink.listeners.get("click")({ preventDefault() {} });
+  await new Promise((resolve) => setImmediate(resolve));
+  await new Promise((resolve) => setImmediate(resolve));
+
+  assert.equal(classSet.has("is-rn-deploy-modal-open"), true);
+  assert.equal(deployModal.getAttribute("aria-hidden"), "false");
+  assert.equal(deployModalBody.scrollTop, 0);
+  assert.equal(intervals.size, 0);
+
+  // Simulate iOS scroll drift while locked, then close modal
+  contentArea.scrollTop = 0;
+  deployModalClose.listeners.get("click")();
+  assert.equal(classSet.has("is-rn-deploy-modal-open"), false);
+  assert.equal(contentArea.scrollTop, 240);
+  assert.equal(focusCalls, 1);
+  assert.equal(intervals.size, 1);
+
+  // Reopen modal and trigger partial-nav:started cleanup while still open
+  deployLink.listeners.get("click")({ preventDefault() {} });
+  await new Promise((resolve) => setImmediate(resolve));
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(classSet.has("is-rn-deploy-modal-open"), true);
+  docListeners.get("partial-nav:started")();
+  assert.equal(classSet.has("is-rn-deploy-modal-open"), false);
+  assert.equal(intervals.size, 0);
+  assert.equal(focusCalls, 1);
+});

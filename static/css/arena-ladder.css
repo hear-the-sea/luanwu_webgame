@@ -160,6 +160,8 @@
     max-height: 234px;
     overflow-y: auto;
     overflow-x: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
     scrollbar-width: thin;
     scrollbar-color: rgba(139, 69, 19, 0.25) transparent;
 }

@@ -76,7 +76,7 @@
     if (myBidAmount > 0) {
       myBidVisible = true;
       minBid = myBidAmount + minIncrement;
-      hintText = `最低出价为 ${minBid} 金条（需在您当前出价 ${myBidAmount} 金条基础上至少加价 ${minIncrement} 金条）`;
+      hintText = `最低出价为 ${minBid} 金条（需在你当前出价 ${myBidAmount} 金条基础上至少加价 ${minIncrement} 金条）`;
     } else if (winnerCount > 0 && bidderCount >= winnerCount) {
       minBid = cutoffPrice + minIncrement;
       hintText = `名额已满，最低出价为 ${minBid} 金条（当前最低中标价 ${cutoffPrice} 金条，需至少加价 ${minIncrement} 金条）才能进入前 ${winnerCount} 名`;

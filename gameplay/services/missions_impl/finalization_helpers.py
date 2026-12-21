@@ -88,6 +88,7 @@ def _build_offense_fallback_report(
         normalize_guest_configs=_normalize_guest_configs,
         normalize_mapping=_normalize_mapping,
         now=getattr(locked_run, "started_at", None),
+        scaling_snapshot=getattr(locked_run, "scaling_snapshot", None),
     )
     if logger is not None:
         logger.warning(

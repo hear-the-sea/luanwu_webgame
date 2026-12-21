@@ -300,7 +300,7 @@ def _message_deletion_feedback(result: MessageDeleteResult) -> str:
     if protected_count and deleted_count:
         return f"已删除 {deleted_count} 条消息，{protected_count} 条未领取附件消息已保留"
     if protected_count:
-        return f"{protected_count} 条未领取附件消息已保留，领取附件后可删除"
+        return f"{protected_count} 条未领取附件消息已保留，领取附件后方可删除"
     return f"已删除 {deleted_count} 条消息"
 
 
@@ -709,9 +709,10 @@ def claim_all_attachments_view(request: HttpRequest) -> HttpResponse:
     elif result.claimed_count > 0 and result.failed_count == 0:
         messages.success(request, f"已领取 {result.claimed_count} 条消息附件：{summary_text}")
     elif result.claimed_count > 0:
+        reason = f"（{result.first_error}）" if result.first_error else ""
         messages.warning(
             request,
-            f"已领取 {result.claimed_count} 条消息附件：{summary_text}，另有 {result.failed_count} 条附件领取失败",
+            f"已领取 {result.claimed_count} 条消息附件：{summary_text}；另有 {result.failed_count} 条未能领取{reason}",
         )
     else:
         messages.error(request, result.first_error or f"{result.failed_count} 条消息附件领取失败")

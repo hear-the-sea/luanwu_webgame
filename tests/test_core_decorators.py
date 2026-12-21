@@ -22,7 +22,7 @@ def test_flash_view_error_database_error_degrades_with_message():
     )
 
     messages = [str(message) for message in request._messages]
-    assert any("操作失败，请稍后重试" in message for message in messages)
+    assert any("操作失败，请稍后再试" in message for message in messages)
 
 
 def test_flash_view_error_programming_error_bubbles_up():
@@ -51,7 +51,7 @@ def test_action_error_response_database_error_returns_generic_json():
     )
 
     assert response.status_code == 500
-    assert json.loads(response.content)["error"] == "操作失败，请稍后重试"
+    assert json.loads(response.content)["error"] == "操作失败，请稍后再试"
 
 
 def test_action_error_response_programming_error_bubbles_up():

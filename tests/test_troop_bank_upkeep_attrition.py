@@ -353,7 +353,7 @@ def test_troop_bank_withdraw_and_deposit_settle_before_transfer_preventing_fee_e
         silver=0,
         resource_updated_at=timezone.now() - timedelta(seconds=UPKEEP_ATTRITION_INTERVAL_SECONDS + 5),
     )
-    with pytest.raises(TradeValidationError, match="当前仅有7"):
+    with pytest.raises(TradeValidationError, match="当前仅有 7"):
         withdraw_troops_from_bank(manor, "dao_ke", 10)
     withdraw_troops_from_bank(manor, "dao_ke", 7)
     assert not TroopBankStorage.objects.filter(manor=manor, troop_template=dao).exists()

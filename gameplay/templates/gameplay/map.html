@@ -122,7 +122,7 @@
             <details class="tw-rn-rules-details">
                 <summary>规则说明</summary>
                 <div class="tw-rn-rules-body" id="resource-node-rules-caption">
-                    每日 12:00 统一刷新补充（点位保留至次日 12:00，采空后次日再补，避免夜间偷占）；标准行军 30 分钟；与个人任务、踢馆、侦察共享 {{ max_expeditions }} 个行动位（出征、占领与返程占 1 个行动位，在途增援额外占 1 个行动位，抵达己方资源点合流后自动合并为 1 个）；每个资源点拥有固定矿池，采空自动带回 100% 收益并消失（门客与护院越多采得越快，封顶 250%）；无敌情主动召回带回 80%（损 20%），遭敌抢夺或弃点撤军损失 70% 已采收益并由新占领者接力采集；所有野战均为满血零兵损、无经验果与装备回收；免战牌不影响资源点争夺；隐士点采集期间每 10 分钟及采空均可能通过邮件结缘隐士。
+                    每日 12:00 统一刷新补充（点位保留至次日 12:00，采空后次日再补，避免夜间偷占）；标准行军 30 分钟；与个人任务、踢馆、侦察共享 {{ max_expeditions }} 个行动位（出征、占领与返程占 1 个行动位，在途增援额外占 1 个行动位，抵达己方资源点合流后自动合并为 1 个）；每个资源点拥有固定矿池，采空自动带回 100% 收益并消失（门客与护院越多采得越快，封顶 250%）；无敌情主动召回带回 80%（损 20%）；遭敌抢夺时损失 70% 已采收益（由胜方夺得）并由胜方接管剩余矿池继续采集，有敌情弃点时遗留 70% 已采收益供后续占领者拾取；所有野战均为满血零兵损、无经验果与装备回收；免战牌不影响资源点争夺；隐士点采集期间每 10 分钟及采空均可能通过消息结缘隐士。
                 </div>
             </details>
         </div>
@@ -164,7 +164,7 @@
                 <h3 id="resource-node-deploy-modal-title">野外资源点出征配置</h3>
                 <button type="button" class="tw-modal-close" id="resource-node-deploy-modal-close" aria-label="关闭">&times;</button>
             </div>
-            <div class="tw-modal-body tw-rn-deploy-modal-body" id="resource-node-deploy-modal-body" aria-live="polite">
+            <div class="tw-modal-body tw-rn-deploy-modal-body" id="resource-node-deploy-modal-body">
                 <p class="tw-loading-hint">正在加载出征阵容与目标情报...</p>
             </div>
         </div>

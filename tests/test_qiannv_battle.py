@@ -312,12 +312,12 @@ def test_guard_report_survives_compaction_as_part_of_the_attack(skills, monkeypa
             "is_spectator": False,
         },
     )
-    assert "天地无极" in html and "替聂小倩挡刀" in html
+    assert "天地无极" in html and "代聂小倩迎击" in html
     assert 'class="event-target-name">燕赤霞<' in html
     assert html.count('class="event-damage-value"') == 1
 
     assert "剑气护体" in html and "减伤5%" in html
-    assert html.index("替聂小倩挡刀") < html.index("event-damage-value") < html.index("剑气护体")
+    assert html.index("代聂小倩迎击") < html.index("event-damage-value") < html.index("剑气护体")
 
 
 def test_bailing_lowers_weight_at_battle_start(skills):

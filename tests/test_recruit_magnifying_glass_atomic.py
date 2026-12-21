@@ -73,7 +73,7 @@ def test_repeated_magnifying_glass_request_returns_business_error_without_extra_
     assert first.json()["success"] is True
     assert second.status_code == 400
     assert second.json()["success"] is False
-    expected_error = "道具不存在或不属于您的庄园" if quantity == 1 else "当前候选门客的稀有度已全部显现"
+    expected_error = "道具不存在或不属于你的庄园" if quantity == 1 else "当前候选门客的稀有度已全部显现"
     assert second.json()["error"] == expected_error
     assert manor.candidates.filter(rarity_revealed=True).count() == candidate_count
     remaining = InventoryItem.objects.filter(pk=item.pk).values_list("quantity", flat=True).first()

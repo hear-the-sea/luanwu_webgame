@@ -27,7 +27,7 @@ def build_running_tournament_card_row(row: dict) -> dict:
     tournament = row["tournament"]
     return {
         "title": f"天下布武 #{tournament.id}",
-        "summary": f"第 {tournament.current_round} 轮 | 存活 {tournament.active_entries}/{tournament.total_entries}",
+        "summary": f"第 {tournament.current_round} 轮 ｜ 存活 {tournament.active_entries}/{tournament.total_entries}",
         "badge_text": "我已参赛" if row["is_mine"] else "",
         "badge_class": "rarity-blue",
         "countdown_at": tournament.next_round_at,
@@ -85,7 +85,7 @@ def get_arena_events_context(manor: Manor) -> dict:
         is_running = coop_event.status in [ArenaCoopEvent.Status.PREPARING, ArenaCoopEvent.Status.RUNNING]
         card = {
             "title": f"围攻光明顶 #{coop_event.id}",
-            "summary": f"{coop_event.get_status_display()} | 首领：{coop_event.boss_name}",
+            "summary": f"{coop_event.get_status_display()} ｜ 首领：{coop_event.boss_name}",
             "badge_text": "我已参赛" if coop_event.id in my_coop_ids else "",
             "countdown_at": (
                 coop_event.prepare_ends_at if coop_event.status == ArenaCoopEvent.Status.PREPARING else None
@@ -94,7 +94,7 @@ def get_arena_events_context(manor: Manor) -> dict:
             "meta_datetime": coop_event.ended_at,
             "meta_label": "结束",
             "action_url": reverse("gameplay:arena_coop_detail", args=[coop_event.id]),
-            "action_label": "查看共斗详情",
+            "action_label": "查看围攻光明顶详情",
         }
         if is_running:
             running_coop_cards.append(card)
@@ -136,11 +136,11 @@ def get_arena_events_context(manor: Manor) -> dict:
     running_wheel_cards = []
     for wheel_event in wheel_events:
         is_running = wheel_event.status in [ArenaWheelEvent.Status.PREPARING, ArenaWheelEvent.Status.RUNNING]
-        winner_text = f" | 获胜队伍：{wheel_event.get_winner_team_display()}" if wheel_event.winner_team else ""
+        winner_text = f" ｜ 获胜队伍：{wheel_event.get_winner_team_display()}" if wheel_event.winner_team else ""
         card = {
             "title": f"金羽擂台 #{wheel_event.id}",
             "summary": (
-                f"{wheel_event.get_status_display()} | 参赛 "
+                f"{wheel_event.get_status_display()} ｜ 参赛 "
                 f"{wheel_event.entry_count}/{wheel_event.player_limit}{winner_text}"
             ),
             "badge_text": "我已参赛" if wheel_event.id in my_wheel_event_ids else "",
@@ -152,7 +152,7 @@ def get_arena_events_context(manor: Manor) -> dict:
             "meta_label": "结束",
             "action_url": reverse("gameplay:arena_wheel_detail", args=[wheel_event.id]),
             "action_label": (
-                "进入逐场观战" if wheel_event.status == ArenaWheelEvent.Status.RUNNING else "查看车轮战详情"
+                "进入逐场观战" if wheel_event.status == ArenaWheelEvent.Status.RUNNING else "查看金羽擂台详情"
             ),
         }
         if is_running:

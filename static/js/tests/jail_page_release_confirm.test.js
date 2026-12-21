@@ -1103,7 +1103,7 @@ test("execute cancellation keeps the prisoner and warns of permanent destruction
   assert.equal(submission.submitted(), 0);
   assert.equal(harness.confirmCalls.length, 1);
   assert.match(harness.confirmCalls[0].message, /成昆/);
-  assert.match(harness.confirmCalls[0].message, /直接销毁/);
+  assert.match(harness.confirmCalls[0].message, /永久除名/);
   assert.match(harness.confirmCalls[0].message, /不会返回原庄园/);
   assert.match(harness.confirmCalls[0].message, /无法撤回/);
   assert.equal(harness.confirmCalls[0].options.title, "确认处决");

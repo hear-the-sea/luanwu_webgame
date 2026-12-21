@@ -32,9 +32,9 @@ def _normalize_positive_quantity(quantity: int, *, action_label: str) -> int:
     try:
         normalized = int(quantity)
     except (TypeError, ValueError) as exc:
-        raise TradeValidationError(f"{action_label}数量必须是正整数") from exc
+        raise TradeValidationError(f"{action_label}数量须为大于 0 的整数") from exc
     if normalized <= 0:
-        raise TradeValidationError(f"{action_label}数量必须大于0")
+        raise TradeValidationError(f"{action_label}数量须为大于 0 的整数")
     return normalized
 
 
@@ -141,15 +141,15 @@ def _notify_discarded_returning_troops(manor: Manor, discarded: dict[str, int]) 
     troop_names = dict(TroopTemplate.objects.filter(key__in=discarded).values_list("key", "name"))
     total_discarded = sum(int(count) for count in discarded.values())
     detail_lines = "\n".join(
-        f"- {troop_names.get(key, key)} ×{int(count):,} 名" for key, count in sorted(discarded.items())
+        f"- {troop_names.get(key, '未知护院')} ×{int(count):,} 名" for key, count in sorted(discarded.items())
     )
     manor_id = int(manor.pk)
-    title = "【护院爆仓】返程护院溢出丢弃提示"
+    title = "【护院超额】返程护院未能安置通知"
     body = (
-        f"您的出征护院已返程，但因庄园与钱庄护院容量均已满，"
-        f"本次返程中共有 {total_discarded:,} 名护院溢出并按规则丢弃（优先丢弃低阶护院）：\n"
+        f"你的出征护院已返程，但因庄园与钱庄护院容量均已满，"
+        f"本次返程中共有 {total_discarded:,} 名护院超额未能安置（优先遣散低阶护院）：\n"
         f"{detail_lines}\n\n"
-        f"提示：建议提前清理或留足庄园/钱庄护院空位，避免返程护院损毁。"
+        f"提示：建议提前将庄园护院转入钱庄或预留空位，避免返程护院流失。"
     )
     delivery_exceptions = combine_infrastructure_exceptions(
         MessageError,
@@ -308,11 +308,14 @@ def deposit_troops_to_bank(
     if not player_troop:
         raise TradeValidationError("没有该类型的护院")
     if player_troop.count < quantity:
-        raise TradeValidationError(f"{player_troop.troop_template.name}数量不足，当前可用{player_troop.count}")
+        raise TradeValidationError(f"{player_troop.troop_template.name}数量不足，当前可用 {player_troop.count} 名")
 
     used = get_troop_bank_used_space(locked_manor)
     if used + quantity > TROOP_BANK_CAPACITY:
-        raise TradeValidationError(f"钱庄护院容量不足，最多可存放{TROOP_BANK_CAPACITY}名")
+        remaining_space = max(0, TROOP_BANK_CAPACITY - used)
+        raise TradeValidationError(
+            f"钱庄护院容量不足，当前还可存放 {remaining_space} 名（上限 {TROOP_BANK_CAPACITY} 名）"
+        )
 
     bank_troop, _created = TroopBankStorage.objects.get_or_create(
         manor=locked_manor,
@@ -358,7 +361,7 @@ def withdraw_troops_from_bank(
     if not bank_troop:
         raise TradeValidationError("钱庄中没有该类型护院")
     if bank_troop.count < quantity:
-        raise TradeValidationError(f"钱庄中{bank_troop.troop_template.name}数量不足，当前仅有{bank_troop.count}")
+        raise TradeValidationError(f"钱庄中{bank_troop.troop_template.name}数量不足，当前仅有 {bank_troop.count} 名")
 
     try:
         ensure_manor_troop_capacity_locked(locked_manor, quantity)

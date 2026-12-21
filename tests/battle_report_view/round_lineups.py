@@ -131,10 +131,10 @@ def test_report_round_renders_starting_lineups_in_fixed_attacker_defender_column
     assert 'src="/media/guests/defender-fast.webp" alt="防守快门客"' in round_html
     assert round_html.index('alt="进攻快门客"') < round_html.index('alt="进攻慢门客"')
     assert round_html.index('alt="防守快门客"') < round_html.index('alt="防守慢门客"')
-    assert round_html.index("崭新的高级城墙") < round_html.index("刀圣</span>:<strong>500</strong>")
-    assert "刀圣</span>:<strong>500</strong>" in round_html
-    assert "剑圣</span>:<strong>450</strong>" in round_html
-    assert "被歼灭" in round_html
+    assert round_html.index("完好的高级城墙") < round_html.index("刀圣</span>：<strong>500</strong>")
+    assert "刀圣</span>：<strong>500</strong>" in round_html
+    assert "剑圣</span>：<strong>450</strong>" in round_html
+    assert "无剩余护院" in round_html
     assert "蓄势待发" in round_html
     assert "严阵以待" in round_html
     assert "回合开始阵容" not in round_html
@@ -260,8 +260,8 @@ def test_defense_mission_and_raid_defender_put_viewer_on_left_across_all_section
         'aria-label="敌方（进攻方）剩余门客"'
     )
     assert round_html.index("我方守将") < round_html.index("来袭敌将")
-    assert round_html.index("崭新的高级城墙") < round_html.index("刀圣</span>:<strong>300</strong>")
-    assert round_html.index("箭神</span>:<strong>200</strong>") < round_html.index("刀圣</span>:<strong>300</strong>")
+    assert round_html.index("完好的高级城墙") < round_html.index("刀圣</span>：<strong>300</strong>")
+    assert round_html.index("箭神</span>：<strong>200</strong>") < round_html.index("刀圣</span>：<strong>300</strong>")
     assert round_html.index("据城反击") < round_html.index("敌军强攻")
 
     settlement_html = defense_body.split('<div class="battle-settlement-table"', 1)[1].split("</section>", 1)[0]
@@ -378,7 +378,7 @@ def test_report_uses_reserved_equipment_and_settlement_tables_without_lineup_com
     assert response.status_code == 200
     body = response.content.decode("utf-8")
     assert '<div class="tw-section-header battle-report-title">' in body
-    assert "<h1>= 演武对手 战报 =</h1>" in body
+    assert "<h1>演武对手 战报</h1>" in body
     assert "阵容对比" not in body
     assert 'class="battle-overview-table"' in body
     assert body.count('<span class="battle-table-label">装备属性加成</span>') == 2
@@ -475,7 +475,7 @@ def test_report_renders_persisted_troop_device_bonuses_and_five_copy_cap(client,
     assert response.status_code == 200
     body = response.content.decode("utf-8")
     assert "机械猫 × 5" in body
-    assert "弓系生命 +5%" in body
+    assert "弓系生命+5%" in body
     assert "已装备 7 件，仅前 5 件生效" in body
     assert "玄武机龟 × 2" in body
-    assert "枪系全部属性 +1%" in body
+    assert "枪系全部属性+1%" in body

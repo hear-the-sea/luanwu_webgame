@@ -37,10 +37,10 @@ def test_yingxiong_jiumei_yaml_contract_and_avatars():
 
     assert mission["name"] == "英雄救美"
     assert mission["difficulty"] == "junior"
-    assert mission["display_order"] == 4
+    assert mission["display_order"] == 5
     assert mission["guest_only"] is False
-    assert mission["enemy_troops"] == {"dao_ke": 100}
-    assert mission["enemy_technology"] == {"level": 3, "guest_level": 20, "guest_bonus": 0.05}
+    assert mission["enemy_troops"] == {"dao_ke": 180}
+    assert mission["enemy_technology"] == {"level": 3, "guest_level": 24, "guest_bonus": 0.1}
     assert mission["enemy_guests"] == [
         {"key": "task_yingxiong_huadan", "label": "花旦"},
         {"key": "task_yingxiong_laosheng", "label": "老生"},
@@ -155,8 +155,8 @@ def test_migration_0336_syncs_mission_guests_cards_and_is_idempotent_and_reversi
             migration_0336.apply_yingxiong_jiumei_mission(apps, schema)
 
         mission = MissionTemplate.objects.get(key="yingxiong_jiumei")
-        assert mission.display_order == 4
-        assert mission.enemy_troops == {"dao_ke": 100}
+        assert mission.display_order == 5
+        assert mission.enemy_troops == {"dao_ke": 180}
         assert len(mission.enemy_guests) == 3
 
         for key, (_prev_order, new_order) in migration_0336.SHIFTED_JUNIOR_DISPLAY_ORDER.items():

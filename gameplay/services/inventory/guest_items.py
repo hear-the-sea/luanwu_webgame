@@ -27,7 +27,7 @@ from guests.growth_engine import (
     reroll_guest_growth,
     reset_guest_allocation,
 )
-from guests.models import Guest, GuestStatus
+from guests.models import Guest, GuestRarity, GuestStatus
 from guests.services.template_identity import recruitable_source_template_ids
 from guests.services.world_unique import ensure_guest_not_world_unique
 
@@ -118,8 +118,10 @@ def use_super_guest_disguise_card(
     avatar_key, hp_bonus, force_bonus, agility_bonus = _resolve_super_guest_disguise_config(
         locked_item.template.effect_payload
     )
-    if guest.super_disguise_applied or guest.avatar_override_key:
-        raise GuestItemConfigurationError("该门客已经使用过超级门客易容卡")
+    if guest.super_disguise_applied:
+        raise GuestItemConfigurationError("该门客已使用过超级门客易容卡，无法再次使用")
+    if guest.avatar_override_key:
+        raise GuestItemConfigurationError("该门客当前已更换特殊形象，无法使用超级门客易容卡")
 
     current_hp = max(0, int(guest.current_hp or 0))
     was_at_full_hp = current_hp >= guest.max_hp
@@ -153,7 +155,7 @@ def use_super_guest_disguise_card(
         "force_bonus": force_bonus,
         "agility_bonus": agility_bonus,
         "_message": (
-            f"门客 {guest.display_name} 已完成超级易容：形象替换为吕布猴，"
+            f"门客 {guest.display_name} 已完成超级易容：形象替换为吕布，"
             f"生命+{hp_bonus}、武力+{force_bonus}、敏捷+{agility_bonus}"
         ),
     }
@@ -199,7 +201,7 @@ def use_guest_disguise_card(
     if not avatar_asset_key:
         raise GuestItemConfigurationError("门客形象不存在或不可用")
     if guest.super_disguise_applied or guest.avatar_override_key:
-        raise GuestItemConfigurationError("该门客已经使用过特殊易容效果")
+        raise GuestItemConfigurationError("该门客当前已更换特殊形象（含超级易容），无法再使用普通易容卡")
 
     if guest.original_avatar_asset_key is None:
         guest.original_avatar_asset_key = guest.avatar_asset_key
@@ -287,8 +289,10 @@ def use_xisuidan(
 
     from guests.services.custom_guest import is_custom_guest
 
-    if guest.level != 100 or (not is_custom_guest(guest) and guest.xisuidan_used >= 10):
-        raise GuestItemConfigurationError("洗髓需要100级，普通门客最多使用10次")
+    if guest.level != 100:
+        raise GuestItemConfigurationError("洗髓需门客达到 100 级后方可使用")
+    if not is_custom_guest(guest) and guest.xisuidan_used >= 10:
+        raise GuestItemConfigurationError("普通门客最多可使用 10 次洗髓丹（专属门客不限次数）")
 
     result = reroll_guest_growth(
         guest,
@@ -401,7 +405,7 @@ def use_guest_rarity_upgrade_item(
         "old_rarity": reset_prep.old_rarity_display,
         "new_rarity": target_template.get_rarity_display(),
         "_message": (
-            f"门客 {guest.display_name} 已从{reset_prep.old_rarity_display}升至{target_template.get_rarity_display()}，"
+            f"门客 {guest.display_name} 已从{reset_prep.old_rarity_display}色升至{target_template.get_rarity_display()}色，"
             f"{'，'.join(extras)}"
         ),
     }
@@ -451,7 +455,9 @@ def use_soul_container(
 
         guest_rarity = str(getattr(getattr(guest, "template", None), "rarity", "") or "").strip()
         if guest_rarity not in allowed_rarities:
-            raise GuestItemConfigurationError("仅可融合绿色、蓝色或紫色门客")
+            allowed_labels = [f"{label}色" for value, label in GuestRarity.choices if value in allowed_rarities]
+            rarity_text = "、".join(allowed_labels) if allowed_labels else "指定"
+            raise GuestItemConfigurationError(f"仅可融合{rarity_text}稀有度门客")
 
         config = SOUL_FUSION_RESULT_CONFIG.get(guest_rarity)
         if not config:

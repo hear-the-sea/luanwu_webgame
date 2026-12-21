@@ -144,7 +144,7 @@ class TestGuildMembership:
 
         monkeypatch.setattr(GuildApplication.objects, "create", _raise_integrity_error)
 
-        with pytest.raises(GuildMembershipError, match="您已有待审批的申请"):
+        with pytest.raises(GuildMembershipError, match="你已有待审批的申请"):
             member_service.apply_to_guild(second_user, guild, "请收留我")
 
     def test_approve_keeps_success_when_followup_notification_fails(
@@ -184,7 +184,7 @@ class TestGuildMembership:
 
         monkeypatch.setattr("guilds.services.member.get_active_membership", _demote_after_initial_check)
 
-        with pytest.raises(GuildPermissionError, match="您没有审批权限"):
+        with pytest.raises(GuildPermissionError, match="你没有审批权限"):
             member_service.approve_application(application, user_with_gold_bars)
 
         application.refresh_from_db()
@@ -301,7 +301,7 @@ class TestGuildMembership:
 
         monkeypatch.setattr("guilds.services.member.get_active_membership", _demote_after_initial_check)
 
-        with pytest.raises(GuildPermissionError, match="您没有辞退权限"):
+        with pytest.raises(GuildPermissionError, match="你没有移出成员的权限"):
             member_service.kick_member(target_member, user_with_gold_bars)
 
         target_member.refresh_from_db()
@@ -350,7 +350,7 @@ class TestGuildMembership:
         new_guild = Guild.objects.create(name="新退出帮会", founder=user_with_gold_bars, is_active=True)
         GuildMember.objects.filter(pk=stale_member.pk).update(guild=new_guild)
 
-        with pytest.raises(GuildMembershipError, match="您不在帮会中"):
+        with pytest.raises(GuildMembershipError, match="你不在帮会中"):
             member_service.leave_guild(stale_member)
 
         stale_member.refresh_from_db()

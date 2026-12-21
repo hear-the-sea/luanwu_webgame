@@ -419,7 +419,7 @@ items:
 
   - key: equip_niupibian
     name: 牛皮鞭
-    description: 生牛皮编制的长鞭，相当难用。
+    description: 生牛皮编织的长鞭，相当难用。
     effect_type: equip_weapon
     category: equipment
     subcategory: equip_weapon

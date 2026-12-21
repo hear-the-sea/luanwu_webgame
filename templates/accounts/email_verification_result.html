@@ -7,7 +7,7 @@
 <section class="tw-auth-card tw-email-verification-card" aria-labelledby="email-verification-result-title">
     {% if verification_pending %}
         <h1 id="email-verification-result-title">确认邮箱验证</h1>
-        <p>请确认这是你本人发起的注册操作。确认后账号会被激活并自动登录游戏。</p>
+        <p>请确认这是你本人发起的注册操作。确认后将激活账号并尝试自动登录游戏。</p>
         <form method="post" action="{% url 'accounts:verify_email' token=verification_token %}" class="tw-resend-form" data-login-form>
             {% csrf_token %}
             <input type="hidden" name="_client_fp" value="">
@@ -15,11 +15,11 @@
         </form>
         <p class="tw-resend-help">如果这是邮件客户端的自动预览，请不要点击确认按钮。</p>
     {% elif already_verified %}
-        <h1 id="email-verification-result-title">邮箱已经验证</h1>
+        <h1 id="email-verification-result-title">邮箱已验证</h1>
         <p>该验证链接已经使用过，请直接登录。</p>
     {% else %}
         <h1 id="email-verification-result-title">验证链接无效</h1>
-        <p>链接可能已过期、已被使用，或地址不正确。</p>
+        <p>链接可能已过期（有效期 {{ verification_ttl_label|default:"24 小时" }}）、已被使用，或地址不正确。</p>
         {% if resend_user %}
             <p>可以重新发送验证邮件到：</p>
             <p class="tw-email-address" translate="no"><strong>{{ resend_user.email }}</strong></p>

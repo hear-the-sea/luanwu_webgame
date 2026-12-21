@@ -143,7 +143,7 @@ def return_guest_gear_to_inventory_locked(manor: Manor, guest: Guest) -> int:
 
     _require_atomic_block("return_guest_gear_to_inventory_locked")
     if guest.manor_id != manor.pk:
-        raise GuestOwnershipError(message="门客不存在或不属于该庄园")
+        raise GuestOwnershipError(message="门客不存在或不属于你的庄园")
 
     is_virtual_manor = is_bot_manor_id(int(manor.pk))
     gear_items = list(_lock_gear_items(GearItem.objects.select_related("template").filter(guest_id=guest.pk)))
@@ -166,7 +166,7 @@ def return_guest_gear_to_inventory_locked(manor: Manor, guest: Guest) -> int:
             slots.add(gear.template.slot)
             item_template = templates_by_key.get(gear.template.key)
             if not item_template:
-                raise ItemNotFoundError("找不到对应的装备模板，无法返还库存")
+                raise ItemNotFoundError("该装备数据异常，暂时无法退回仓库，请联系管理员")
             gear.guest = None
             gear.inventory_backed = True
             returned_gears.append(gear)
@@ -246,7 +246,7 @@ def _clear_replaced_items(
         updates.update({"attack_bonus", "defense_bonus"})
         item_template = templates_by_key.get(item.template.key)
         if not item_template:
-            raise ItemNotFoundError("找不到对应的装备模板，无法返还库存")
+            raise ItemNotFoundError("该装备数据异常，暂时无法退回仓库，请联系管理员")
         inventory_core.add_item_to_inventory_locked(
             manor,
             item_template.key,
@@ -275,7 +275,7 @@ def _apply_gear_to_locked_guest(
 ) -> GearItem:
     _require_atomic_block("_apply_gear_to_locked_guest")
     if not manor.pk or not guest.pk or guest.manor_id != manor.pk:
-        raise GuestOwnershipError(message="门客不存在或不属于该庄园")
+        raise GuestOwnershipError(message="门客不存在或不属于你的庄园")
     if guest.status != GuestStatus.IDLE:
         raise GuestNotIdleError(guest)
 
@@ -289,7 +289,7 @@ def _apply_gear_to_locked_guest(
         return gear
 
     if guest.level < gear.template.required_level:
-        raise EquipmentError(f"门客等级不足，穿戴此装备需要{gear.template.required_level}级")
+        raise EquipmentError(f"门客等级不足（当前{guest.level}级），穿戴此装备需达到{gear.template.required_level}级")
 
     existing_items = list(
         _lock_gear_items(guest.gear_items.select_related("template").filter(template__slot=resolved_slot))
@@ -305,7 +305,7 @@ def _apply_gear_to_locked_guest(
                 None,
             )
             if replaced is None:
-                raise EquipmentError("待替换的多槽位装备已发生变化")
+                raise EquipmentError("待替换的装备已发生变化，请刷新后重试")
             replaced_id = int(replaced.id)
             _clear_replaced_items(
                 manor,
@@ -366,7 +366,7 @@ def equip_guest_from_inventory_locked(
     """在已锁 Manor -> Guest 的事务内，消费一件现有仓库装备并穿戴。"""
     _require_atomic_block("equip_guest_from_inventory_locked")
     if not manor.pk or not locked_guest.pk or locked_guest.manor_id != manor.pk:
-        raise GuestOwnershipError(message="门客不存在或不属于该庄园")
+        raise GuestOwnershipError(message="门客不存在或不属于你的庄园")
     resolved = resolve_inventory_equippable_gear_locked(
         manor,
         inventory_item_id,
@@ -394,14 +394,14 @@ def equip_guest_from_virtual_template_locked(
 
     _require_atomic_block("equip_guest_from_virtual_template_locked")
     if not manor.pk or not locked_guest.pk or locked_guest.manor_id != manor.pk:
-        raise GuestOwnershipError(message="门客不存在或不属于该庄园")
+        raise GuestOwnershipError(message="门客不存在或不属于你的庄园")
     template = GearTemplate.objects.filter(pk=int(template_id)).first()
     if template is None:
-        raise EquipmentError("虚拟装备模板已不存在")
+        raise EquipmentError("装备信息已失效或发生变化，请刷新后重试")
     if expected_template_key is not None and str(template.key) != str(expected_template_key):
-        raise EquipmentError("虚拟装备模板已发生变化")
+        raise EquipmentError("装备信息已失效或发生变化，请刷新后重试")
     if expected_slot is not None and str(template.slot) != str(expected_slot):
-        raise EquipmentError("虚拟装备槽位已发生变化")
+        raise EquipmentError("装备信息已失效或发生变化，请刷新后重试")
     gear = GearItem.objects.create(
         manor=manor,
         template=template,
@@ -440,7 +440,7 @@ def equip_guest(gear: str | GearItem, guest: Guest, *, slot: str | None = None) 
     locked_manor = Manor.objects.select_for_update().get(pk=guest.manor_id)
     locked_guest = Guest.objects.select_for_update(of=lock_targets).select_related("template").get(pk=guest.pk)
     if locked_guest.manor_id != locked_manor.pk:
-        raise GuestOwnershipError(message="门客不存在或不属于该庄园")
+        raise GuestOwnershipError(message="门客不存在或不属于你的庄园")
 
     if isinstance(gear, GearItem):
         locked_gear = GearItem.objects.select_for_update(of=lock_targets).select_related("template").get(pk=gear.pk)
@@ -498,7 +498,7 @@ def unequip_guest_item(gear: GearItem, guest: Guest, *, allow_injured: bool = Fa
 
     item_template = ItemTemplate.objects.filter(key=gear.template.key).first()
     if not item_template:
-        raise ItemNotFoundError("找不到对应的装备模板，无法入库")
+        raise ItemNotFoundError("该装备数据异常，暂时无法退回仓库，请联系管理员")
 
     updates = {"attack_bonus", "defense_bonus"}
     apply_template_stats_to_guest(guest, gear.template, -1, updates)

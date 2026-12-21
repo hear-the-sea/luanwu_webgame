@@ -34,9 +34,9 @@ from .report_presentation import (
 )
 from .report_rewards import (
     build_reward_context,
-    resolve_capture_loss_label,
     resolve_display_drops,
     resolve_display_losses,
+    resolve_special_loss_items,
 )
 from .troops import load_troop_templates
 
@@ -353,14 +353,14 @@ class BattleReportDetailView(LoginRequiredMixin, DetailView):
         if not is_spectator:
             loss_map = resolve_display_losses(player_won=player_won, player_side=player_side, raid_run=raid_run)
 
-        capture_loss_label = (
-            "" if is_spectator else resolve_capture_loss_label(player_side=player_side, raid_run=raid_run)
+        special_loss_items = (
+            [] if is_spectator else resolve_special_loss_items(player_side=player_side, raid_run=raid_run)
         )
         context.update(
             build_reward_context(
                 drops=drops,
                 loss_map=loss_map,
-                capture_loss_label=capture_loss_label,
+                extra_loss_items=special_loss_items,
             )
         )
         context["return_url"] = self._resolve_return_url(report, report_runtime)

@@ -169,7 +169,7 @@ def test_super_guest_disguise_cannot_stack_on_one_guest(django_user_model):
 
     use_super_guest_disguise_card(manor, item, guest.id)
 
-    with pytest.raises(GuestItemConfigurationError, match="已经使用过"):
+    with pytest.raises(GuestItemConfigurationError, match="已使用过超级门客易容卡"):
         use_super_guest_disguise_card(manor, item, guest.id)
 
     guest.refresh_from_db()

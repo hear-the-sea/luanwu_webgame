@@ -254,7 +254,7 @@ def test_active_listing_cap_soft_lock_bank_low_tier_limit_and_raid_messaging(dja
         lambda u1, u2, restriction_type="", now=None: restriction_type == "MARKET_BAND_LOCK"
         and {u1, u2} == {seller.user_id, buyer.user_id},
     )
-    with pytest.raises(TradeValidationError, match="集市异常交易保护期"):
+    with pytest.raises(TradeValidationError, match="该挂单价格异常，暂无法成交，请选择其他挂单或稍后再试"):
         market_service.purchase_listing(buyer, listing_high.id)
     fair_listing = MarketListing.objects.filter(seller=seller, unit_price=1000).first()
     assert fair_listing is not None
@@ -271,7 +271,7 @@ def test_active_listing_cap_soft_lock_bank_low_tier_limit_and_raid_messaging(dja
     _, vet = _make_player(django_user_model, "bank_vet", age_days=20, prestige=5_000, silver=50_000_000)
     monkeypatch.setattr(bank_service, "calculate_supply_factor", lambda fail_closed=True: 1.0)
     bank_service.exchange_gold_bar(rookie, 2)
-    with pytest.raises(TradeValidationError, match="今日低档限额 2 根"):
+    with pytest.raises(TradeValidationError, match="当前每日限额 2 根，今日已兑换 2 根"):
         bank_service.exchange_gold_bar(rookie, 1)
     vet_res = bank_service.exchange_gold_bar(vet, 3)
     assert vet_res["quantity"] == 3
@@ -297,8 +297,12 @@ def test_active_listing_cap_soft_lock_bank_low_tier_limit_and_raid_messaging(dja
     _send_raid_battle_messages(run)
     att_mail = seller.messages.order_by("-id").first()
     def_mail = buyer.messages.order_by("-id").first()
-    assert att_mail is not None and "战败免掠冷却中" in att_mail.body and "双方近7日内曾同处一个帮会" in att_mail.body
-    assert def_mail is not None and "双方近7日内曾同处一个帮会" in def_mail.body
+    assert (
+        att_mail is not None
+        and "战败免掠冷却中" in att_mail.body
+        and "双方当前同处一帮或近7日内曾同帮" in att_mail.body
+    )
+    assert def_mail is not None and "双方当前同处一帮或近7日内曾同帮" in def_mail.body
 
     # 5) repeat_loot_cooldown 同时出现在 prestige_block_reason 和 capture_block_reason 时只提示一次（去重）
     dup_run = SimpleNamespace(

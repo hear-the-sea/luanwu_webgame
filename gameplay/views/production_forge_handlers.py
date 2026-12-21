@@ -97,8 +97,10 @@ def _build_start_equipment_forging_success_message(raw_result: object) -> str:
         getattr(raw_result, "actual_duration", None),
         contract_name="forge production result actual_duration",
     )
+    from gameplay.selectors.recruitment import _format_duration_cn
+
     quantity_text = f"×{quantity}" if quantity > 1 else ""
-    return f"{equipment_name}{quantity_text} 开始锻造，预计 {actual_duration} 秒后完成"
+    return f"{equipment_name}{quantity_text} 开始锻造，预计 {_format_duration_cn(actual_duration)}后完成"
 
 
 def _build_decompose_success_message(raw_result: object) -> str:
@@ -137,7 +139,12 @@ def _build_blueprint_synthesize_success_message(raw_result: object) -> str:
             or not 0 <= bound_quantity <= quantity
         ):
             raise AssertionError(f"invalid forge blueprint bound quantity: {bound_quantity!r}")
-        binding_text = f"（绑定×{bound_quantity}，非绑定×{quantity - bound_quantity}）"
+        if bound_quantity == quantity:
+            binding_text = "（绑定）"
+        elif bound_quantity == 0:
+            binding_text = "（非绑定）"
+        else:
+            binding_text = f"（绑定×{bound_quantity}，非绑定×{quantity - bound_quantity}）"
     return f"{result_name}{quantity_text} 合成完成{binding_text}"
 
 

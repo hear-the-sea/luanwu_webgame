@@ -6,6 +6,7 @@ from django.utils.html import conditional_escape, format_html, format_html_join
 from guests.models import GuestRarity
 from guests.utils.set_bonus_parser import (
     format_set_bonus_entry_texts,
+    format_signed_stat_text,
     iter_set_bonus_stat_pairs,
     parse_set_bonus_entries,
 )
@@ -36,20 +37,24 @@ _GEAR_STAT_LABELS = {
 }
 
 
-def _iter_template_stat_parts(template) -> list[str]:
-    parts: list[str] = []
+def _iter_template_stat_pairs(template) -> list[tuple[str, object]]:
+    pairs: list[tuple[str, object]] = []
     atk = getattr(template, "attack_bonus", 0)
     if atk:
-        parts.append(f"{_GEAR_STAT_LABELS['attack']}+{atk}")
+        pairs.append((_GEAR_STAT_LABELS["attack"], atk))
     defense_bonus = getattr(template, "defense_bonus", 0)
     if defense_bonus:
-        parts.append(f"{_GEAR_STAT_LABELS['defense']}+{defense_bonus}")
+        pairs.append((_GEAR_STAT_LABELS["defense"], defense_bonus))
     extra_stats = getattr(template, "extra_stats", {}) or {}
     for key, value in extra_stats.items():
         if value is None or value == 0:
             continue
-        parts.append(f"{_GEAR_STAT_LABELS.get(key, '未知属性')}+{value}")
-    return parts
+        pairs.append((_GEAR_STAT_LABELS.get(key, "未知属性"), value))
+    return pairs
+
+
+def _iter_template_stat_parts(template) -> list[str]:
+    return [format_signed_stat_text(label, value) for label, value in _iter_template_stat_pairs(template)]
 
 
 def _iter_set_bonus_entries(set_bonus) -> list[tuple[int | None, dict]]:
@@ -133,12 +138,12 @@ def _render_set_bonus_lines(lines: list, bonus_map: dict, esc) -> None:
             if value is None or value == 0:
                 continue
             label = _GEAR_STAT_LABELS.get(key, "未知属性")
-            bonus_parts.append(format_html("{}+{}", esc(label), value))
+            bonus_parts.append(format_html("{}", esc(format_signed_stat_text(label, value))))
         effect_description = entry.get("effect_description")
         if isinstance(effect_description, str) and effect_description.strip():
             bonus_parts.append(format_html("{}", esc(effect_description.strip())))
         if bonus_parts:
-            lines.append(f"{pieces}件套属性：" if pieces else "套装属性：")
+            lines.append(f"{pieces}件套：" if pieces else "套装：")
             lines.extend(bonus_parts)
 
 
@@ -179,7 +184,7 @@ def gear_summary(template) -> str:
 
     parts = []
     if hasattr(template, "required_level"):
-        parts.append(f"LV{template.required_level}")
+        parts.append(f"Lv.{template.required_level}")
     desc = getattr(template, "description", "")
     if desc:
         parts.append(str(desc))
@@ -210,15 +215,19 @@ def gear_tooltip(template, set_map=None) -> str:
     esc = conditional_escape
     lines = []
     if hasattr(template, "required_level"):
-        lines.append(format_html("LV{}", template.required_level))
+        lines.append(format_html("Lv.{}", template.required_level))
     desc = getattr(template, "description", "") or ""
     if desc:
         lines.append(format_html("{}", esc(desc)))
 
     attrs = []
-    for part in _iter_template_stat_parts(template):
-        label, _, value = part.partition("+")
-        attrs.append(format_html("{} +{}", esc(label), value))
+    for label, value in _iter_template_stat_pairs(template):
+        if isinstance(value, (int, float)) and not isinstance(value, bool):
+            signed_value = f"+{value}" if value >= 0 else str(value)
+        else:
+            raw_text = str(value)
+            signed_value = raw_text if raw_text.startswith(("-", "+")) else f"+{raw_text}"
+        attrs.append(format_html("{} {}", esc(label), signed_value))
     lines.extend(attrs)
 
     troop_bonus_summary = getattr(template, "troop_stat_bonus_summary", "") or ""

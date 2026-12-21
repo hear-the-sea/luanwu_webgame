@@ -134,7 +134,7 @@ def test_send_raid_battle_messages_sends_extra_capture_notice_to_attacker_when_a
     assert sent[2]["title"] == "门客被俘通知"
     assert "关羽" in str(sent[2]["body"])
     assert "防守方" in str(sent[2]["body"])
-    assert "原装备已归还仓库" in str(sent[2]["body"])
+    assert "该门客未穿戴装备" in str(sent[2]["body"])
     assert "装备尽失" not in str(sent[2]["body"])
     assert sent[2]["battle_report"] is None
     assert sent[3]["manor"] is defender

@@ -536,8 +536,8 @@ def test_arena_ladder_page_and_home_sidebar_render(client, django_user_model, dj
     assert "ladder-opp-card" in html
     assert "击败 +20 分" in html
     assert "当前段位日结奖励" not in html
-    assert "刷新对手（剩余" in html
-    assert "免费刷新对手" not in html
+    assert "免费刷新对手（剩" in html
+    assert "刷新对手（剩余" not in html
     assert "排名越靠前涨幅越高" not in html
     assert "悬停头像查看名称" not in html
     assert "同步拍摄所有已选门客" not in html
@@ -567,7 +567,7 @@ def test_arena_ladder_page_and_home_sidebar_render(client, django_user_model, dj
     home_resp2 = client.get(reverse("home"))
     assert home_resp2.status_code == 200
     home_html2 = home_resp2.content.decode("utf-8")
-    assert "<label>您的官职:</label> <span>平民</span>" in home_html2
+    assert "<label>你的官职：</label> <span>平民</span>" in home_html2
 
     # 赢得积分后主页侧栏晋升纯文字「亭侯」（不带徽章样式）
     participant.score = 20
@@ -579,7 +579,7 @@ def test_arena_ladder_page_and_home_sidebar_render(client, django_user_model, dj
     home_resp3 = client.get(reverse("home"))
     assert home_resp3.status_code == 200
     home_html3 = home_resp3.content.decode("utf-8")
-    assert "<label>您的官职:</label> <span>亭侯</span>" in home_html3
+    assert "<label>你的官职：</label> <span>亭侯</span>" in home_html3
 
 
 @pytest.mark.django_db
@@ -788,7 +788,7 @@ def test_dedicated_rival_compliant_gears_skills_xisuidan_and_power_cap(django_us
     guest = _make_guest(manor, key="rival_g1", level=15, force=90)
 
     # 准备合法低级鞋/饰品/器械 与 越级 80 级橙武器
-    low_weapon = GearTemplate.objects.create(
+    GearTemplate.objects.create(
         key="test_w_lv10",
         name="精铁剑",
         slot=GearSlot.WEAPON,
@@ -889,11 +889,17 @@ def test_dedicated_rival_compliant_gears_skills_xisuidan_and_power_cap(django_us
     )
 
     guest.refresh_from_db()
-    worn_keys = set(GearItem.objects.filter(guest=guest).values_list("template__key", flat=True))
-    # 越级 80 级橙武已被清理替换为合规 10 级武器，且成功穿上鞋子 shoes
+    worn_items = list(GearItem.objects.filter(guest=guest).select_related("template"))
+    worn_keys = {item.template.key for item in worn_items}
+    worn_by_slot = {item.template.slot: item.template for item in worn_items}
+    # 越级 80 级橙武已被清理替换为合规 10 级绿装，且鞋子槽位成功穿上合规 10 级绿装
     assert high_weapon.key not in worn_keys
-    assert low_weapon.key in worn_keys
-    assert "test_shoes_lv10" in worn_keys
+    assert GearSlot.WEAPON in worn_by_slot
+    assert worn_by_slot[GearSlot.WEAPON].rarity == GuestRarity.GREEN
+    assert worn_by_slot[GearSlot.WEAPON].required_level <= guest.level
+    assert GearSlot.SHOES in worn_by_slot
+    assert worn_by_slot[GearSlot.SHOES].rarity == GuestRarity.GREEN
+    assert worn_by_slot[GearSlot.SHOES].required_level <= guest.level
     # 未越级学习 80 级技能，学到的是合规低级技能
     learned_keys = set(GuestSkill.objects.filter(guest=guest).values_list("skill__key", flat=True))
     assert high_skill.key not in learned_keys
@@ -1626,7 +1632,7 @@ def test_challenge_action_token_cross_manor_rejected_and_phase3_conflict_idempot
         return orig_sim(**kwargs)
 
     monkeypatch.setattr(ladder_core, "simulate_ladder_wheel_battle", _sim_insert_other_manor)
-    with pytest.raises(ArenaLadderError, match="操作凭证已用于其他庄园"):
+    with pytest.raises(ArenaLadderError, match="本次请求已失效或重复提交，请刷新页面后重试"):
         challenge_ladder_opponent(m_a, target_manor_id=m_def.id, action_token=shared_token)
     m_a.refresh_from_db()
     assert m_a.action_points == 500
@@ -1696,7 +1702,7 @@ def test_challenge_action_token_cross_manor_rejected_and_phase3_conflict_idempot
 
     # 4. 阶段 3 create 抛出跨庄园 action_token 冲突 -> 回滚阶段 3 并抛出 ArenaLadderError
     lookup_calls["count"] = 0
-    with pytest.raises(ArenaLadderError, match="操作凭证已用于其他庄园"):
+    with pytest.raises(ArenaLadderError, match="本次请求已失效或重复提交，请刷新页面后重试"):
         challenge_ladder_opponent(m_a, target_manor_id=m_def.id, action_token=shared_token)
     m_a.refresh_from_db()
     p_a.refresh_from_db()

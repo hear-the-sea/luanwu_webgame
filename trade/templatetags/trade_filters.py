@@ -8,18 +8,19 @@ register = template.Library()
 
 
 @register.filter
-def format_countdown(seconds):
+def format_countdown(seconds, expired_label="已过期"):
     """
     格式化倒计时显示
 
     Args:
         seconds: 剩余秒数
+        expired_label: 倒计时结束时显示的文案
 
     Returns:
         格式化的时间字符串
     """
     if not seconds or seconds <= 0:
-        return "已过期"
+        return expired_label
 
     days = seconds // 86400
     hours = (seconds % 86400) // 3600

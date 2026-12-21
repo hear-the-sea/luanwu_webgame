@@ -268,6 +268,13 @@
     return template.replace("/0/", `/${slotId}/`);
   }
 
+  function resetModalScroll(modal) {
+    const body = modal?.querySelector?.(".tw-modal-body");
+    if (body) {
+      body.scrollTop = 0;
+    }
+  }
+
   function openBidModal(root, trigger) {
     const modal = root.querySelector("#bidModal");
     const form = root.querySelector("#bidForm");
@@ -319,6 +326,7 @@
     amountInput.value = String(state.minBid);
     amountInput.min = String(state.minBid);
     modal.style.display = "flex";
+    resetModalScroll(modal);
   }
 
   function closeBidModal(root) {
@@ -396,6 +404,7 @@
     purchaseTrigger = trigger;
     updateMarketPurchaseTotal(form);
     modal.style.display = "flex";
+    resetModalScroll(modal);
     (input || modal.querySelector("[data-market-purchase-confirm]")).focus();
     input?.select();
   }
@@ -504,6 +513,7 @@
     updateListingFee(root);
     updateListingTotalPrice(root);
     modal.style.display = "flex";
+    resetModalScroll(modal);
   }
 
   function closeListingModal(root) {

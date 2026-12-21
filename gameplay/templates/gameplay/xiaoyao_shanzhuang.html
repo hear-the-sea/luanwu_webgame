@@ -81,7 +81,7 @@
                                     <td>
                                         <form method="post" action="{% url 'gameplay:return_guest_from_xiaoyao' guest.id %}">
                                             {% csrf_token %}
-                                            <button type="submit" class="tw-btn-primary tw-btn-sm" {% if active_guest_count >= manor.guest_capacity %}disabled title="聚贤庄位置已满"{% endif %}>放回庄园</button>
+                                            <button type="submit" class="tw-btn-primary tw-btn-sm" {% if active_guest_count >= manor.guest_capacity %}disabled title="聚贤庄位置已满"{% endif %}>召回庄园</button>
                                         </form>
                                     </td>
                                 </tr>

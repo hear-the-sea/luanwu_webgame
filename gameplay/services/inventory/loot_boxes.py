@@ -123,8 +123,10 @@ def _roll_and_grant_single_loot_box(
     add_item_to_inventory_fn: Callable[..., Any] = add_item_to_inventory_locked,
     weighted_random_choice_fn: Callable[..., Any] = weighted_random_choice,
     single_rewards: list[str] | None,
+    single_overflow_resources: dict[str, int] | None = None,
     skipped_bonus_items: list[str],
     total_resources: dict[str, int],
+    total_overflow_resources: dict[str, int] | None = None,
     total_items: dict[str, int],
     total_gears: dict[str, int],
     total_skill_books: dict[str, int],
@@ -137,7 +139,7 @@ def _roll_and_grant_single_loot_box(
     # 1. 固定资源掉落（可选）
     resources: dict[str, int] = config["resources"]
     if resources:
-        result, _overflow = grant_item_resources_fn(
+        result, overflow = grant_item_resources_fn(
             manor,
             resources,
             item.template.name,
@@ -146,6 +148,12 @@ def _roll_and_grant_single_loot_box(
         for res_key, amount in result.items():
             if amount > 0:
                 total_resources[res_key] = total_resources.get(res_key, 0) + amount
+        for res_key, amount in (overflow or {}).items():
+            if amount > 0:
+                if total_overflow_resources is not None:
+                    total_overflow_resources[res_key] = total_overflow_resources.get(res_key, 0) + amount
+                if single_overflow_resources is not None:
+                    single_overflow_resources[res_key] = single_overflow_resources.get(res_key, 0) + amount
         if single_rewards is not None:
             parts = format_resource_parts(result)
             if parts:
@@ -223,7 +231,7 @@ def _roll_and_grant_single_loot_box(
     if silver_min is not None and silver_max is not None:
         rolled_silver = rng.randint(silver_min, silver_max)
         if rolled_silver > 0:
-            silver_result, _overflow = grant_item_resources_fn(
+            silver_result, silver_overflow = grant_item_resources_fn(
                 manor,
                 {"silver": rolled_silver},
                 item.template.name,
@@ -231,6 +239,12 @@ def _roll_and_grant_single_loot_box(
             granted_random_silver = silver_result.get("silver", 0)
             if granted_random_silver > 0 and single_rewards is not None:
                 single_rewards.append(f"银两+{granted_random_silver}")
+            for res_key, amount in (silver_overflow or {}).items():
+                if amount > 0:
+                    if total_overflow_resources is not None:
+                        total_overflow_resources[res_key] = total_overflow_resources.get(res_key, 0) + amount
+                    if single_overflow_resources is not None:
+                        single_overflow_resources[res_key] = single_overflow_resources.get(res_key, 0) + amount
 
     # 5. 装备掉落（概率，随机一件）
     gear_chance: float = config["gear_chance"]
@@ -326,8 +340,10 @@ def apply_loot_box_batch(
     """使用一个或多个宝箱类物品，批量开启时聚合展示总奖励。"""
     config = parse_loot_box_config(item)
     single_rewards: list[str] | None = [] if quantity == 1 else None
+    single_overflow_resources: dict[str, int] | None = {} if quantity == 1 else None
     skipped_bonus_items: list[str] = []
     total_resources: dict[str, int] = {}
+    total_overflow_resources: dict[str, int] = {}
     total_items: dict[str, int] = {}
     total_gears: dict[str, int] = {}
     total_skill_books: dict[str, int] = {}
@@ -351,8 +367,10 @@ def apply_loot_box_batch(
             add_item_to_inventory_fn=add_item_to_inventory_fn,
             weighted_random_choice_fn=weighted_random_choice_fn,
             single_rewards=single_rewards,
+            single_overflow_resources=single_overflow_resources,
             skipped_bonus_items=skipped_bonus_items,
             total_resources=total_resources,
+            total_overflow_resources=total_overflow_resources,
             total_items=total_items,
             total_gears=total_gears,
             total_skill_books=total_skill_books,
@@ -371,11 +389,20 @@ def apply_loot_box_batch(
 
     if quantity == 1:
         rewards = single_rewards if single_rewards is not None else []
-        reward_text = "、".join(rewards) if rewards else "空"
+        overflow_parts = format_resource_parts(single_overflow_resources or {})
+        if rewards:
+            reward_text = "、".join(rewards)
+            overflow_suffix = f"；因容量上限未获得：{'、'.join(overflow_parts)}" if overflow_parts else ""
+            message = f"打开宝箱获得：{reward_text}{overflow_suffix}"
+        elif overflow_parts:
+            message = f"打开宝箱未能获得资源（因容量上限未获得：{'、'.join(overflow_parts)}）"
+        else:
+            message = "打开宝箱获得：空"
         return {
             "rewards": rewards,
+            "overflow_resources": single_overflow_resources or {},
             "skipped_bonus_items": skipped_bonus_items,
-            "_message": f"打开宝箱获得：{reward_text}",
+            "_message": message,
         }
 
     aggregated_rewards: list[str] = []
@@ -385,7 +412,7 @@ def apply_loot_box_batch(
             merged_resources["silver"] = merged_resources.get("silver", 0) + total_random_silver
         aggregated_rewards.append("资源：" + "、".join(format_resource_parts(merged_resources)))
     elif total_random_silver > 0:
-        aggregated_rewards.append(f"银两+{total_random_silver}")
+        aggregated_rewards.append(f"资源：银两+{total_random_silver}")
 
     for name, amount in total_items.items():
         aggregated_rewards.append(f"物品【{name}】×{amount}")
@@ -394,10 +421,19 @@ def apply_loot_box_batch(
     for name, amount in total_skill_books.items():
         aggregated_rewards.append(f"技能书【{name}】" if amount == 1 else f"技能书【{name}】×{amount}")
 
-    reward_text = "、".join(aggregated_rewards) if aggregated_rewards else "空"
+    overflow_parts = format_resource_parts(total_overflow_resources)
+    if aggregated_rewards:
+        reward_text = "、".join(aggregated_rewards)
+        overflow_suffix = f"；因容量上限未获得：{'、'.join(overflow_parts)}" if overflow_parts else ""
+        message = f"开启 {quantity} 个宝箱获得：{reward_text}{overflow_suffix}"
+    elif overflow_parts:
+        message = f"开启 {quantity} 个宝箱未能获得资源（因容量上限未获得：{'、'.join(overflow_parts)}）"
+    else:
+        message = f"开启 {quantity} 个宝箱获得：空"
     return {
         "rewards": aggregated_rewards,
+        "overflow_resources": total_overflow_resources,
         "skipped_bonus_items": skipped_bonus_items,
         "opened_count": quantity,
-        "_message": f"开启 {quantity} 个宝箱获得：{reward_text}",
+        "_message": message,
     }

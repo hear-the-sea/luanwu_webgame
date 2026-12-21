@@ -235,7 +235,7 @@ missions:
     description: |
       封神榜归位、蚩尤伏诛之后，中原龙脉与先天八卦遥相呼应，昆仑绝巅云雾散尽，现出一座尘封万古的「封天古坛」。人皇轩辕、先天伏羲、补天女娲、百草神农携道祖李耳与兵圣孙武显化圣影，坐镇坛上，并调动五千八百天兵精锐结成霸道刀圣古阵，检验天下庄园主的终极成色。
 
-      坛中六圣各掌一脉法则：神农招锋护阵、女娲以五色补天化解单次绝杀并可绝境回气、伏羲展开先天八卦反震来袭攻势、李耳凭绝顶身法抢先封禁眩晕、孙武督战令全军护院攻守倍增，轩辕更会在血线告急时引动九州龙脉横扫四方。唯有人马齐备、洗髓精良、神兵器械与帮会科技皆至大成者，方有一战破坛之望。胜者可得「昆仑封天宝箱」，必得洗髓丹与春秋币，并有机会斩获传国玉玺、麒麟、青鸾、太虚帝冠、无极行靴、成品蚩尤甲、绝版神驹神令、漆黑之剑、灵魂容器与《神意破虚》秘笈。
+      坛中六圣各掌一脉法则：神农招锋护阵、女娲以五色补天化解单次绝杀并可绝境回气、伏羲展开先天八卦反震来袭攻势、李耳凭绝顶身法抢先封禁眩晕、孙武督战令全军护院伤害提高12%、受伤降低8%，轩辕更会在血线告急时引动九州龙脉横扫四方。唯有人马齐备、洗髓精良、神兵器械与帮会科技皆至大成者，方有一战破坛之望。胜者可得「昆仑封天宝箱」，必得洗髓丹与春秋币，并有机会斩获传国玉玺、麒麟、青鸾、太虚帝冠、无极行靴、成品蚩尤甲、绝版神驹神令、漆黑之剑、灵魂容器与《神意破虚》秘术。
     battle_type: task1
     guest_only: false
     enemy_guests:
@@ -400,9 +400,9 @@ missions:
     - key: task_huashan_audience_a
       label: 观众甲
     enemy_technology:
-      level: 2
-      guest_level: 20
-      guest_bonus: 0.08
+      level: 3
+      guest_level: 30
+      guest_bonus: 0.12
     drop_table:
       silver: 9000
       mission_chest_v3_huashan_lunjian: 1
@@ -416,7 +416,7 @@ missions:
     name: 瓦岗寨的逆袭
     difficulty: intermediate
     description: |
-      上一次各庄园联手扫荡瓦岗寨时，正值瓦岗五虎外出，翟让和程咬金输得并不服气。为证明瓦岗寨的实力，翟让率领秦叔宝、单雄信、王伯当、罗成、程咬金，携两千四百名山寨喽啰前来寻衅。这一次，战场就在您的庄园，请加强防御设施，让门客和护院做好迎敌准备。
+      上一次各庄园联手扫荡瓦岗寨时，正值瓦岗五虎外出，翟让和程咬金输得并不服气。为证明瓦岗寨的实力，翟让率领秦叔宝、单雄信、王伯当、罗成、程咬金，携两千四百名山寨喽啰前来寻衅。这一次，战场就在你的庄园，请加强防御设施，让门客和护院做好迎敌准备。
     battle_type: task1
     is_defense: true
     display_order: 1000
@@ -462,7 +462,7 @@ missions:
       label: 猛虎
     enemy_technology:
       level: 2
-      guest_level: 15
+      guest_level: 36
       guest_bonus: 0.0
     drop_table:
       silver: 8000
@@ -473,7 +473,7 @@ missions:
   - key: wulongshan
     name: 乌龙山
     difficulty: junior
-    display_order: 5
+    display_order: 6
     description: |
       湘黔边界的乌龙山鲜有人迹，一帮强盗盘踞于此，以山寨为大本营。他们趁乱世四处行凶，烧杀掳掠，无恶不作，种种罪行令人发指。朝野上下为之震动，朝廷号召各方能人尽快剿灭这帮流寇。
     battle_type: task1
@@ -497,7 +497,7 @@ missions:
   - key: wagangzhai
     name: 瓦岗寨
     difficulty: junior
-    display_order: 6
+    display_order: 7
     description: |
       瓦岗寨原来的寨主翟让被程咬金击败后让出寨主之位。程咬金自号“大魔国混世魔王”，带领瓦岗军四处踢馆打劫，引得各地庄园主怨声载道。大家决定联手攻打瓦岗寨，保卫家园。
     battle_type: task1
@@ -528,9 +528,9 @@ missions:
     - key: task_fugui_instructor
       label: 武师教头
     enemy_technology:
-      level: 3
-      guest_level: 40
-      guest_bonus: 0.05
+      level: 4
+      guest_level: 62
+      guest_bonus: 0.2
     drop_table:
       silver: 14000
       mission_chest_v3_fugui_shanzhuang: 1
@@ -540,7 +540,7 @@ missions:
   - key: yingxiong_jiumei
     name: 英雄救美
     difficulty: junior
-    display_order: 4
+    display_order: 5
     description: |
       官道旁的青石镇历来商旅不绝，每逢集市庙会更是摩肩接踵、灯火通明。近来镇口来了个自称行遍南北的游走戏班，白日里搭台鸣锣、唱念做打热闹非凡，引得十里八乡的百姓纷纷驻足围观，私底下却早与盘踞周遭的亡命之徒暗通款曲，借着人声鼎沸之际四处窥伺孤身过境的商客与女眷。
 
@@ -555,11 +555,11 @@ missions:
     - key: task_yingxiong_wuchou
       label: 武丑
     enemy_troops:
-      dao_ke: 100
+      dao_ke: 180
     enemy_technology:
       level: 3
-      guest_level: 20
-      guest_bonus: 0.05
+      guest_level: 24
+      guest_bonus: 0.1
     drop_table:
       silver: 15000
       mission_chest_v3_yingxiong_jiumei: 1
@@ -571,7 +571,7 @@ missions:
     difficulty: intermediate
     display_order: 1000
     description: |
-      孙二娘和张青在十字坡开酒店，常用蒙汗药蒙翻过往行人。他们将行人杀死后，大块好肉当作黄牛肉卖，零碎小肉，做馅包馒头。江湖有传言说："大树十字坡，客人谁敢那里过？肥的切做馒头馅，瘦的却丢去填河。"
+      孙二娘和张青在十字坡开酒店，常用蒙汗药蒙翻过往行人。他们将行人杀死后，大块好肉当作黄牛肉卖，零碎小肉，做馅包馒头。江湖有传言说：“大树十字坡，客人谁敢那里过？肥的切做馒头馅，瘦的却丢去填河。”
     battle_type: task1
     enemy_guests:
     - key: task_shizipo_sun_erniang
@@ -651,7 +651,7 @@ missions:
   - key: jiguanshou_chuxian
     name: 机关兽初现
     difficulty: junior
-    display_order: 8
+    display_order: 9
     description: |
       乔家村以制作灵活轻巧、栩栩如生的「机械猫」闻名于天下。「机械猫」又称「钟离猫」，相传墨家子弟孙钟离路过此地时，恰逢村中鼠患肆虐，便取当地木材，仿照猫形制成机关，帮助村民除鼠。经历代村民不断改良，「机械猫」已生出几分灵性，也成为日常劳作的好帮手。某日，铁匠乔大牛家中被盗，八只刚制成的「机械猫」趁房门未锁逃离村子，在附近肆虐作乱，搅得村民苦不堪言。
     battle_type: task1
@@ -685,7 +685,7 @@ missions:
   - key: biwu_zhaoqin
     name: 比武招亲
     difficulty: junior
-    display_order: 7
+    display_order: 8
     description: |
       苏州首富杜万年之女杜莞尔芳龄二八，登门求亲者络绎不绝。杜老爷既不想得罪朝廷中人，也不愿把女儿嫁给草莽之士，于是想出一招比武招亲。奇就奇在代杜千金出战的并非真人，而是一只机关熊。此熊周身关节灵活，体内机关重重，力大无穷。比武当天，众人接连败阵，最终竟由穷小子管无介拔得头筹。原来小姐早已对他芳心暗许，只因父亲拘泥于门第，才迟迟不能成婚。管无介在众人帮助下得到铸熊大师珍藏的图纸，找准机关熊的要害，一击制胜。杜老爷当着众人的面无法食言，只得将女儿许配给他，一对有情人终成眷属。
     battle_type: task1
@@ -787,7 +787,7 @@ missions:
     difficulty: intermediate
     display_order: 1000
     description: |
-      话说江家堡被仇家围攻，四面受敌，堡内粮草只能维持3天生计，突围的任务迫在眉睫。堡主曾派壮丁驾快马送信求救，可惜都遭遇埋伏。管家之子江犁墨献上自制的木结构机关雏鸟。其鸟可避弓矢，自动飞达目的地。江家堡靠此木鸟最终送出求救信号，得盟友支援解困。后来此鸟被奉为堡内"幸运鸟"，经改造后功能更强大，已成为江家堡著名的机关武器之一。
+      话说江家堡被仇家围攻，四面受敌，堡内粮草只能维持3天生计，突围的任务迫在眉睫。堡主曾派壮丁驾快马送信求救，可惜都遭遇埋伏。管家之子江犁墨献上自制的木结构机关雏鸟。其鸟可避弓矢，自动飞达目的地。江家堡靠此木鸟最终送出求救信号，得盟友支援解困。后来此鸟被奉为堡内“幸运鸟”，经改造后功能更强大，已成为江家堡著名的机关武器之一。
 
       如今黑衣人又率兵来到堡外，江家堡再度告急。请庄园主率众击退来敌，护住堡中百姓与机关技艺。
     battle_type: task1
@@ -871,11 +871,11 @@ missions:
   - key: taozi_fenban
     name: 我的桃子分你一半
     difficulty: junior
-    display_order: 9
+    display_order: 10
     description: |
-      终南山为道教发祥地之一。据传，周康王时，函谷关关令尹喜，在山中结草为楼，每日登草楼观星望气。一日圣人老子经过此关，尹喜忙把老子请到楼观，执弟子礼，请其讲经著书。老子为尹喜讲授《道德经》五千言后飘然而去。传说今日楼观台的说经台就是当年老子讲经之处。道教产生后，尊老子为道祖，尹喜为文始真人，奉《道德经》为根本经典。于是终南山上的楼观成了"天下道林张本之地"。
+      终南山为道教发祥地之一。据传，周康王时，函谷关关令尹喜，在山中结草为楼，每日登草楼观星望气。一日圣人老子经过此关，尹喜忙把老子请到楼观，执弟子礼，请其讲经著书。老子为尹喜讲授《道德经》五千言后飘然而去。传说今日楼观台的说经台就是当年老子讲经之处。道教产生后，尊老子为道祖，尹喜为文始真人，奉《道德经》为根本经典。于是终南山上的楼观成了“天下道林张本之地”。
 
-      日后在山上修行的道士们在山下种了一片桃林，一方面种桃树可以修身养性、锻炼身体，这桃树还是道士们除妖降魔的利器桃木剑的主要材料，而且这道家圣地的桃林结的桃子也不普通，是三年开花三年结果的"仙桃"，吃了它不仅功力倍增，而且练起功来更是事半功倍，因此这山下的桃林对于道士们来说十分的重要。
+      日后在山上修行的道士们在山下种了一片桃林。一方面种桃树可以修身养性、锻炼身体，这桃树还是道士们除妖降魔的利器桃木剑的主要材料；而且这道家圣地的桃林结的桃子也不普通，是三年开花三年结果的“仙桃”，吃了它不仅功力倍增，练起功来更是事半功倍。因此这山下的桃林对于道士们来说十分重要。
 
       众多孤魂野鬼也盯上了这片桃林，企图占据道士们取材制剑的地方。道士几次驱逐妖怪，皆因寡不敌众败下阵来，只得向各大庄园发信求援。请庄园主率门客清除林中鬼魅，护住桃林。作为回报，道士们备下了分桃宝箱，开启后可获得15个经验桃子。
     battle_type: task1
@@ -1182,7 +1182,7 @@ missions:
 
       墨门游侠闻讯星夜驰报：此番围城非同寻常劫掠，公输班亲坐中军高楼操控「九变机括」，专以奇策与法阵越墙压制守军，血线告急时更会连环催动机变；阵前两翼，厚甲「冲车校尉」顶着箭雨强撞城门并招锋引敌，「楚军破阵先锋」持重戈紧随撕裂缺口，后排两队「机括连弩手」借云梯居高俯射，专挑守阵薄弱处疾攻。更棘手的是，城外集结了刀圣、枪王、箭神与铁骑混编的攻城联军，单一兵种难以尽数克制。
 
-      哨塔烽火已燃，攻城云梯正一步步推近护庄壕沟，半个时辰后便将抵近城下。请庄园主即刻修缮城墙与箭塔、点齐庄园闲置门客与库存护院共赴城头，依墨门守御之法顶住公输九变的连环攻势！若能守住庄园、折断云梯，便可缴获「天工围城宝箱」，必得「墨守云履残卷」与行军补给，并有机会斩获踏天靴、墨守云履、龙皇冠、金丝软甲与周天星盘等天工奇珍。
+      哨塔烽火已燃，攻城云梯正一步步推近护庄壕沟，30分钟后便将抵近城下。请庄园主即刻修缮城墙与箭塔、点齐庄园闲置门客与库存护院共赴城头，依墨门守御之法顶住公输九变的连环攻势！若能守住庄园、折断云梯，便可缴获「天工围城宝箱」，必得「墨守云履残卷」与行军补给，并有机会斩获踏天靴、墨守云履、龙皇冠、金丝软甲与周天星盘等天工奇珍。
     battle_type: task1
     enemy_guests:
     - key: task_tiangong_gongshuban
@@ -1559,7 +1559,7 @@ missions:
   - key: yaolu_hujing
     name: 药庐护经
     difficulty: junior
-    description: 终南山麓雾雨绵绵，济世药庐的老药师入城求得一卷古本《易筋经》手抄，背着竹篓踏上归途，不料行至青石窄道时，竟遭黑风岭一伙恶匪截杀。匪众觊觎经卷已久，先由重甲刀客死死堵住山腰退路，匪首则隐于阵后伺机疾袭。若能替老药师杀开血路护送经卷归庐，药庐不仅愿以珍藏抄本相酬，炉中灵丹与悬崖采得的异果亦愿倾囊相赠。
+    description: 终南山麓雾雨绵绵，济世药庐的老药师入城求得一卷古本《易筋经》手抄本，背着竹篓踏上归途，不料行至青石窄道时，竟遭黑风岭一伙恶匪截杀。匪众觊觎经卷已久，先由重甲刀客死死堵住山腰退路，匪首则隐于阵后伺机疾袭。若能替老药师杀开血路护送经卷归庐，药庐不仅愿以珍藏抄本相酬，炉中灵丹与悬崖采得的异果亦愿倾囊相赠。
     battle_type: task1
     guest_only: false
     enemy_guests:
@@ -1598,7 +1598,7 @@ missions:
     drop_table:
       mission_chest_v3_yaolu_hujing: 1
     available_weekdays: []
-    display_order: 10
+    display_order: 11
     base_travel_time: 1200
     daily_limit: 2
     mission_card_daily_limit: 0
@@ -1606,7 +1606,7 @@ missions:
   - key: qiuxi_duan_queqiao
     name: 秋夕断鹊桥
     difficulty: junior
-    display_order: 11
+    display_order: 12
     description: |
       初秋露冷，七夕将近。照旧例，人间四方喜鹊本该于此时群飞入云，替分隔银汉两岸的牛郎与织女衔枝成桥。可今年节期未至，一伙自称奉命巡查天规的星河巡卒却提前南下凡间，在庄园外的望川渡口张起星网、鸣锣驱鸟，将满林蓄势北飞的喜鹊惊散四方，硬生生截断了今年的赴约之路。
 
@@ -1631,6 +1631,167 @@ missions:
     drop_table:
       silver: 15000
       mission_chest_v3_qiuxi_duan_queqiao: 1
+    available_weekdays: []
+    base_travel_time: 1200
+    daily_limit: 3
+    mission_card_daily_limit: 3
+
+  - key: xueye_hongpaoke
+    name: 雪夜红袍客
+    difficulty: junior
+    display_order: 4
+    description: |
+      腊月将尽，北风裹着碎雪掠过群山，入夜后庄园外松林忽传一阵清越铜铃声。巡夜家丁循声探去，竟见一架镶着黄铜齿枢与松枝花环的古怪雪橇停在雪窝里：为首是个身披厚绒红袍、腮帮圆鼓鼓的急脾气老汉，死死扛着一只比自己还高的硕大布袋；身旁站着只顶着通红大鼻子、边跺蹄子边抽噎的驯鹿护卫，深山雪夜里偶有提着暖灯的小侍童在雪橇前后清点礼单。
+
+      细问才知，这红袍客本是远域雪原的「守夜送礼人」，每逢岁末便照着一张写满人间祈愿的旧礼单，驾着发条雪橇翻山越岭派送暖礼。偏偏今夜暴雪遮天、星轨难辨，雪橇失手擦断松梢迫降于此，眼看天亮前就要误了送礼时辰，老汉急得吹胡子瞪眼，驯鹿更是怕耽误差事哭红了眼眶，生怕半路撞上趁乱劫礼的宵小。
+
+      庄园主好意寻来想替他指路避风，奈何这红袍客是个又倔又认死理的直性子，非要先借一场过招掂掂众人的胆识与心性，才肯安心托付前程。大队护院踏雪而行声势浩大，反倒容易惊散雪橇边的礼匣与侍童；还请庄园主只点齐门客轻装赴约（随声望自动匹配五档试炼），待赢下这场雪夜较量、助红袍客一行安心启程，自会收获他奉上的瑞雪铃铛与冬日谢礼。
+    battle_type: task1
+    guest_only: true
+    enemy_guests:
+    - key: task_christmas_santa_boss
+      label: 红袍客
+    - key: task_christmas_rudolph_foe
+      label: 驯鹿护卫
+    enemy_technology:
+      level: 2
+      guest_level: 24
+      guest_bonus: 0.0
+    drop_table:
+      silver: 8000
+      mission_chest_v3_xueye_hongpaoke_t1: 1
+    prestige_scaling:
+      tiers:
+      - key: t1
+        label: 一重·踏雪初访
+        min_prestige: 0
+        max_prestige: 499
+        bell_range: 2~4 个
+        enemy_guests:
+        - key: task_christmas_santa_boss
+          label: 红袍客
+        - key: task_christmas_rudolph_foe
+          label: 驯鹿护卫
+        enemy_troops: {}
+        enemy_technology:
+          level: 2
+          guest_level: 24
+          guest_bonus: 0.0
+        drop_table:
+          silver: 8000
+          mission_chest_v3_xueye_hongpaoke_t1: 1
+      - key: t2
+        label: 二重·铃音惊夜
+        min_prestige: 500
+        max_prestige: 1999
+        bell_range: 3~5 个
+        enemy_guests:
+        - key: task_christmas_santa_boss
+          label: 红袍客
+        - key: task_christmas_rudolph_foe
+          label: 驯鹿护卫
+        - key: task_christmas_attendant
+          label: 雪橇侍童
+          skills:
+          - iron_wall_heart
+        enemy_troops: {}
+        enemy_technology:
+          level: 3
+          guest_level: 45
+          guest_bonus: 0.12
+        drop_table:
+          silver: 12000
+          mission_chest_v3_xueye_hongpaoke_t2: 1
+      - key: t3
+        label: 三重·炉火守岁
+        min_prestige: 2000
+        max_prestige: 7999
+        bell_range: 4~6 个
+        enemy_guests:
+        - key: task_christmas_santa_boss
+          label: 红袍客
+          skills:
+          - santa_overloaded_delivery
+        - key: task_christmas_rudolph_foe
+          label: 驯鹿护卫
+          skills:
+          - iron_wall_heart
+        - key: task_christmas_attendant
+          label: 雪橇侍童
+          skills:
+          - iron_wall_heart
+        enemy_troops: {}
+        enemy_technology:
+          level: 5
+          guest_level: 68
+          guest_bonus: 0.30
+        drop_table:
+          silver: 18000
+          mission_chest_v3_xueye_hongpaoke_t3: 1
+      - key: t4
+        label: 四重·寒宵试礼
+        min_prestige: 8000
+        max_prestige: 29999
+        bell_range: 5~8 个
+        enemy_guests:
+        - key: task_christmas_santa_boss
+          label: 红袍客
+          skills:
+          - santa_overloaded_delivery
+          - steadfast_planning
+        - key: task_christmas_rudolph_foe
+          label: 驯鹿护卫
+          skills:
+          - iron_wall_heart
+        - key: task_christmas_rudolph_foe
+          label: 驯鹿护卫
+          skills:
+          - iron_wall_heart
+        - key: task_christmas_attendant
+          label: 雪橇侍童
+          skills:
+          - iron_wall_heart
+        enemy_troops: {}
+        enemy_technology:
+          level: 7
+          guest_level: 85
+          guest_bonus: 0.55
+        drop_table:
+          silver: 26000
+          mission_chest_v3_xueye_hongpaoke_t4: 1
+      - key: t5
+        label: 五重·极光踏雪
+        min_prestige: 30000
+        max_prestige: null
+        bell_range: 7~10 个
+        enemy_guests:
+        - key: task_christmas_santa_boss
+          label: 红袍客
+          skills:
+          - santa_overloaded_delivery
+          - steadfast_planning
+        - key: task_christmas_rudolph_foe
+          label: 驯鹿护卫
+          skills:
+          - iron_wall_heart
+          - steadfast_planning
+        - key: task_christmas_rudolph_foe
+          label: 驯鹿护卫
+          skills:
+          - iron_wall_heart
+        - key: task_christmas_attendant
+          label: 雪橇侍童
+          skills:
+          - iron_wall_heart
+          - steadfast_planning
+        enemy_troops: {}
+        enemy_technology:
+          level: 9
+          guest_level: 100
+          guest_bonus: 0.85
+        drop_table:
+          silver: 36000
+          mission_chest_v3_xueye_hongpaoke_t5: 1
     available_weekdays: []
     base_travel_time: 1200
     daily_limit: 3
@@ -1764,7 +1925,7 @@ missions:
     description: |
       八仙各执法宝渡海，惊动东海龙宫，惊涛骤起间水族封锁航道。帮会应邀遣人驰援，助众仙冲破海面围堵。
 
-      此战仅可派遣门客（不带护院）。蟹将横甲嘲讽护阵，虾兵先锋趁势突进单点，东海龙王居中以龙吟横扫全局。建议先集火破开蟹将防线，适合中期成型的蓝紫门客阵容稳步挑战。
+      此战仅可派遣门客（不带护院）。蟹将横甲嘲讽护阵，虾兵先锋趁势突进双目标穿刺，东海龙王居中以龙吟横扫全局。建议先集火破开蟹将防线，适合中期成型的蓝紫门客阵容稳步挑战。
     battle_type: task1
     guest_only: true
     enemy_guests:
@@ -1909,7 +2070,7 @@ missions:
     description: |
       自长坂一别，岁月流转，蜀中五虎如今已齐聚军前。庄园主昔日在燕山护民、长坂接应的经历，经赵云举荐传入刘备耳中。一封演武邀书送到庄园，邀众门客入营会武，也请庄园主当面谈一谈乱世之中如何待人、如何用人。
 
-      演武场上，关羽按刀镇住阵脚，张飞持矛蓄势，赵云银枪穿阵，马超策马游走，黄忠在后方搭箭观阵。五人各有所长，彼此照应：重刀可破甲，蛇矛能聚力，银枪横扫三人、专击负伤之敌，快马压迫全阵，强弓专寻伤处。赵云虽是旧识，今日仍将亲自入阵，检验庄园门客的武艺与庄园主的临阵取舍。
+      演武场上，关羽按刀镇住阵脚，张飞持矛蓄势，赵云银枪穿阵，马超策马游走，黄忠在后方搭箭观阵。五人各有所长，彼此照应：重刀可破甲，蛇矛伺机重击，银枪横扫三人、专击负伤之敌，快马横扫三人，强弓专寻伤处。赵云虽是旧识，今日仍将亲自入阵，检验庄园门客的武艺与庄园主的临阵取舍。
 
       仁义之名须见诸行事，举荐之情也须以本领相承。此行需消耗一封「当阳义勇书」，请庄园主率众赴约，在五虎合阵之前展现庄园的担当。
     battle_type: task1
@@ -1947,7 +2108,7 @@ missions:
     description: |
       沉香负斧独赴华山，欲劈绝壁救出三圣母，山门之外却已被天兵天将层层封锁。帮会义不容辞，派你率众牵制守军，为他争得劈山之机。
 
-      此战仅可派遣门客（不带护院）。梅山守将铁壁引敌，哮天犬残血愈战愈勇，二郎神更兼破防与谋略压制。需注意阵容续航与爆发配合，适合后期紫将队伍挑战，赢取丰厚帮会贡献与红宝石。
+      此战仅可派遣门客（不带护院）。梅山守将铁壁引敌，哮天犬残血愈战愈勇，二郎神兼具穿透强攻与稳步增伤。需注意阵容续航与爆发配合，适合后期紫将队伍挑战，赢取丰厚帮会贡献与红宝石。
     battle_type: task1
     guest_only: true
     enemy_guests:
@@ -1985,7 +2146,7 @@ missions:
     description: |
       郭北县连日阴雨，荒废多年的兰若古寺今夜钟声骤鸣。浓雾之中，一顶猩红喜轿无声停在残垣之外，八个纸人齐齐转头，伴着凄厉唢呐高呼：「吉时已到，请新娘上轿！」
 
-      借宿东厢的书生宁采臣推窗惊望，只见寺外古槐破土而出，千年树妖姥姥驱使枝藤与侍女小青封锁去路，鬼门关前更有黑山老妖亲率鬼将迎亲，欲强娶孤魂聂小倩入枉死城。隐居荒寺的关西剑客燕赤霞提酒抚剑、剑匣微鸣，却并未贸然现身，只静观来人能否杀破妖阵、改写这场幽冥冥婚。
+      借宿东厢的书生宁采臣推窗惊望，只见寺外古槐破土而出，千年树妖姥姥驱使枝藤与侍女小青封锁去路，鬼门关前更有黑山老妖亲率鬼将迎亲，欲强娶孤魂聂小倩入枉死城。隐居荒寺的关西剑客燕赤霞提酒抚剑、剑匣微鸣，却并未贸然现身，只静观来人能否杀破妖阵、改写这场幽冥婚劫。
 
       传闻破阵之后，在寺中遗匣里或能寻得与书生宁采臣结缘的机缘，亦藏有道门遗卷《天地无极》。若宁采臣肯随庄园征战、日积月累养足胸中「浩然正气」，兰若寺便会生出异动，携他亲闯迎亲鬼阵并护其安然归来，方有望截断冥婚、迎回聂小倩；而若宁采臣或聂小倩参悟《天地无极》后再破此地妖阵，林间剑鸣骤起之时，兴许便能惊动那位独来独往的关西剑客现身相投。
     battle_type: task1

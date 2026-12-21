@@ -1,6 +1,6 @@
 {% load static trade_filters %}
 
-<!-- 交易行内容 -->
+<!-- 集市内容 -->
 <div class="tw-market-content flex flex-col">
     {% include "trade/partials/_silver_bar.html" %}
     <!-- 子导航 -->
@@ -340,7 +340,7 @@
         {% else %}
         <div class="tw-empty-hint">
             <p>暂无可交易的物品</p>
-            <p class="text-sm">只有标记为可交易的物品才能上架</p>
+            <p class="text-sm">仅限位于庄园仓库中、非绑定且标记为可交易的物品可上架</p>
         </div>
         {% endif %}
     </div>
@@ -365,6 +365,7 @@
                 已售出
             </a>
         </div>
+        <p class="text-xs text-text-muted mb-3">仅保留在售、已售出及有成交或取消记录的挂单；无成交的过期挂单会自动清理，详情请在消息中心查看。</p>
 
         {% if my_listings %}
         <div class="tw-shop-table-wrapper">
@@ -404,7 +405,7 @@
                         <td data-label="总价" class="tw-price">{{ listing.total_price|floatformat:0 }}</td>
                         <td data-label="状态">
                             {% if listing.is_pending_visibility %}
-                            <span class="tw-market-status-pending">审核公示中</span>
+                            <span class="tw-market-status-pending">随机公示中</span>
                             {% else %}
                             <span class="tw-market-status-{{ listing.status }}">
                                 {{ listing.get_status_display }}
@@ -414,7 +415,7 @@
                         <td data-label="上架时间">{{ listing.listed_at|date:"m-d H:i" }}</td>
                         <td data-label="剩余时间">
                             {% if listing.is_pending_visibility %}
-                            <span class="text-text-muted text-sm">即将随机公开</span>
+                            <span class="text-text-muted text-sm">数分钟内随机公开</span>
                             {% elif listing.status == 'active' %}
                             <span class="tw-market-countdown"
                                   data-expires="{{ listing.expires_at.isoformat }}">
@@ -431,11 +432,11 @@
                                   class="market-cancel-form">
                                 {% csrf_token %}
                             {% include "trade/partials/_action_return_state.html" with current_tab="market" %}
-                                <button type="submit" class="tw-btn-secondary tw-btn-sm">取消</button>
+                                <button type="submit" class="tw-btn-secondary tw-btn-sm">撤回</button>
                             </form>
                             {% elif listing.status == 'sold' %}
                             <span class="text-text-muted text-sm">
-                                已匿名成交
+                                已售出
                             </span>
                             {% else %}
                             -
@@ -616,7 +617,7 @@
                         <span>{{ manor.silver|default:0 }} / {{ manor.silver_capacity|default:0 }} 银两</span>
                     </div>
                     {% endif %}
-                    <p class="tw-listing-warning">超期未售出手续费不退还</p>
+                    <p class="tw-listing-warning">上架手续费在手动取消或逾期下架后均不退还；成交时按总价收取 10% 交易税（向上取整，由卖家承担）。若成交银两超出银库上限，溢出部分将直接丢失，请提前预留空间。</p>
                 </div>
             </div>
 

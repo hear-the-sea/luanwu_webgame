@@ -29,7 +29,7 @@ items:
     reward_quantity: 1
 
   - key: recruitment_card
-    shop_description: 用于增加每日招募次数
+    shop_description: 用于为所选招募方式增加1次今日次数（当日有效，非永久上限）
     price: 1
     item_key: recruitment_card
     reward_type: item

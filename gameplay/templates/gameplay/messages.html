@@ -337,7 +337,7 @@
             </form>
             <form method="post" action="{% url 'gameplay:delete_all_messages' %}" id="delete-all-form">
                 {% csrf_token %}
-                <button type="submit" class="btn-danger btn-small">清空全部</button>
+                <button type="submit" class="btn-danger btn-small">清空全部（跳过未领附件）</button>
             </form>
         </div>
     </div>

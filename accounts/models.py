@@ -18,7 +18,7 @@ class User(AbstractUser):
         TEMPORARY = "temporary", "临时封禁"
         PERMANENT = "permanent", "永久封禁"
 
-    email = models.EmailField("email address", unique=True, null=True, blank=True)  # type: ignore[assignment]
+    email = models.EmailField("邮箱", unique=True, null=True, blank=True)  # type: ignore[assignment]
     canonical_email = models.CharField(
         "归一化邮箱",
         max_length=254,
@@ -233,14 +233,14 @@ class UserAccessSignal(models.Model):
         related_name="access_signals",
         verbose_name="用户",
     )
-    ip_address = models.CharField("客户端 IP", max_length=45, default="", blank=True)
-    ip_prefix = models.CharField("IP 网段前缀", max_length=45, default="", blank=True)
+    ip_address = models.CharField("客户端网络地址", max_length=45, default="", blank=True)
+    ip_prefix = models.CharField("网段前缀", max_length=45, default="", blank=True)
     device_token_hash = models.CharField("持久设备标识哈希", max_length=64, default="", blank=True)
     local_token_hash = models.CharField("本地存储标识哈希", max_length=64, default="", blank=True)
     exact_fp_hash = models.CharField("精确浏览器指纹哈希", max_length=64, default="", blank=True)
     stable_fp_hash = models.CharField("跨浏览器稳定指纹哈希", max_length=64, default="", blank=True)
     is_mobile = models.BooleanField("移动端设备", default=False, db_default=False)
-    user_agent_family = models.CharField("客户端 UA 摘要", max_length=128, default="", blank=True)
+    user_agent_family = models.CharField("浏览器标识摘要", max_length=128, default="", blank=True)
     last_event_type = models.CharField("最近事件类型", max_length=24, default="", blank=True)
     hit_count = models.PositiveIntegerField("命中次数", default=1)
     first_seen_at = models.DateTimeField("首次出现时间", default=timezone.now)
@@ -287,8 +287,8 @@ class UserAccessEvent(models.Model):
         verbose_name="用户",
     )
     event_type = models.CharField("事件类型", max_length=24, choices=EventType.choices, db_index=True)
-    ip_address = models.CharField("客户端 IP", max_length=45, default="", blank=True)
-    ip_prefix = models.CharField("IP 网段前缀", max_length=45, default="", blank=True)
+    ip_address = models.CharField("客户端网络地址", max_length=45, default="", blank=True)
+    ip_prefix = models.CharField("网段前缀", max_length=45, default="", blank=True)
     device_token_hash = models.CharField("持久设备标识哈希", max_length=64, default="", blank=True)
     local_token_hash = models.CharField("本地存储标识哈希", max_length=64, default="", blank=True)
     exact_fp_hash = models.CharField("精确浏览器指纹哈希", max_length=64, default="", blank=True)
@@ -353,9 +353,9 @@ class AltDetectionCluster(models.Model):
         related_name="primary_alt_clusters",
         verbose_name="判定大号",
     )
-    member_user_ids = models.JSONField("团伙活跃账号 ID 列表", default=list, blank=True)
-    kept_user_ids = models.JSONField("保留合规账号 ID 列表", default=list, blank=True)
-    banned_alt_user_ids = models.JSONField("本次封禁小号 ID 列表", default=list, blank=True)
+    member_user_ids = models.JSONField("团伙活跃账号编号列表", default=list, blank=True)
+    kept_user_ids = models.JSONField("保留合规账号编号列表", default=list, blank=True)
+    banned_alt_user_ids = models.JSONField("本次封禁小号编号列表", default=list, blank=True)
     evidence_summary = models.JSONField("证据链摘要", default=dict, blank=True)
     detected_at = models.DateTimeField("检出时间", default=timezone.now)
     enforced_at = models.DateTimeField("自动处罚时间", null=True, blank=True)
@@ -466,13 +466,13 @@ class AntiAltSoftRestriction(models.Model):
         User,
         on_delete=models.CASCADE,
         related_name="anti_alt_restrictions_as_a",
-        verbose_name="关联用户A",
+        verbose_name="关联用户甲",
     )
     user_b = models.ForeignKey(
         User,
         on_delete=models.CASCADE,
         related_name="anti_alt_restrictions_as_b",
-        verbose_name="关联用户B",
+        verbose_name="关联用户乙",
     )
     restriction_type = models.CharField(
         "限制类型",
@@ -600,8 +600,8 @@ class AccountBanAppeal(models.Model):
     """Player self-service appeal ticket for active account bans."""
 
     class ReasonCategory(models.TextChoices):
-        FAMILY_WIFI = "FAMILY_WIFI", "家人/室友共享 WiFi"
-        SAME_PHONE_MODEL = "SAME_PHONE_MODEL", "同款手机型号碰撞"
+        FAMILY_WIFI = "FAMILY_WIFI", "家人/室友共享 Wi-Fi"
+        SAME_PHONE_MODEL = "SAME_PHONE_MODEL", "与他人的同款手机设备误判"
         SHARED_PC = "SHARED_PC", "网吧/学校/公司共用电脑"
         LEGACY_MENTOR = "LEGACY_MENTOR", "老玩家带新正常赠礼"
         ACCOUNT_HIJACKED = "ACCOUNT_HIJACKED", "账号疑似被盗"

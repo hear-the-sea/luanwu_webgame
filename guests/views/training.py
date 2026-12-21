@@ -29,6 +29,7 @@ from ..models import Guest
 from ..services.recruitment_guests import allocate_attribute_points
 from ..services.training import finalize_guest_training, use_experience_item_for_guest
 from ..services.vacation import get_xiaoyao_action_context
+from .recruit_responses import format_duration
 
 logger = logging.getLogger(__name__)
 
@@ -129,7 +130,7 @@ def use_experience_item_view(request, pk: int):
             contract_name="experience item view result time_reduced",
             min_value=0,
         )
-        reduced_hours = round(reduced_seconds / 3600, 2)
+        reduced_text = format_duration(reduced_seconds)
         eta = _normalize_experience_item_view_result_datetime(
             result.get("next_eta"),
             contract_name="experience item view result next_eta",
@@ -149,8 +150,13 @@ def use_experience_item_view(request, pk: int):
             contract_name="experience item view result max_hp",
             min_value=1,
         )
-        eta_str = timezone.localtime(eta).strftime("%H:%M:%S") if eta else "已完成升级"
-        msg = f"{item.template.name} 已使用，缩短 {reduced_hours} 小时。预计完成：{eta_str}"
+        if eta:
+            local_eta = timezone.localtime(eta)
+            eta_fmt = "%m-%d %H:%M:%S" if local_eta.date() != timezone.localdate() else "%H:%M:%S"
+            eta_str = local_eta.strftime(eta_fmt)
+            msg = f"{item.template.name} 已使用，缩短 {reduced_text}。预计完成：{eta_str}"
+        else:
+            msg = f"{item.template.name} 已使用，{guest.display_name} 已立即完成升级！"
         if is_ajax:
             return json_success(
                 message=msg,
@@ -204,7 +210,7 @@ def check_training_view(request, pk: int):
         finalize_guest_training(guest)
         guest.refresh_from_db()
     except Guest.DoesNotExist:
-        return json_error("门客不存在或不属于您的庄园", status=404, include_message=True)
+        return json_error("门客不存在或不属于你的庄园", status=404, include_message=True)
     except DATABASE_INFRASTRUCTURE_EXCEPTIONS as exc:
         logger.exception(
             "Unexpected check-training infrastructure error: manor_id=%s user_id=%s guest_id=%s",
@@ -214,7 +220,7 @@ def check_training_view(request, pk: int):
         )
         return json_error(sanitize_error_message(exc), status=500, include_message=True)
     if guest.manor_id != manor.pk:
-        return json_error("门客不存在或不属于您的庄园", status=404, include_message=True)
+        return json_error("门客不存在或不属于你的庄园", status=404, include_message=True)
 
     # 返回最新的门客状态
     return json_success(
@@ -250,7 +256,7 @@ def allocate_points_view(request, pk: int):
         errors: list[str] = []
         for field_errors in form.errors.values():
             errors.extend(str(error) for error in field_errors)
-        error_msg = "; ".join(errors) or "加点参数有误"
+        error_msg = "；".join(errors) or "加点参数有误"
         if is_ajax:
             return json_error(error_msg, status=400, include_message=True)
         messages.error(request, error_msg)
@@ -259,7 +265,7 @@ def allocate_points_view(request, pk: int):
     # 验证门客 ID 一致性
     form_guest = form.cleaned_data["guest"]
     if form_guest.pk != guest.pk:
-        error_msg = "非法的加点请求"
+        error_msg = "加点目标与当前门客不符，请刷新后重试"
         if is_ajax:
             return json_error(error_msg, status=400, include_message=True)
         messages.error(request, error_msg)
@@ -267,6 +273,8 @@ def allocate_points_view(request, pk: int):
 
     attribute = form.cleaned_data["attribute"]
     points = form.cleaned_data["points"]
+    attribute_label = dict(AllocateSkillPointsForm.ATTRIBUTE_CHOICES).get(attribute, "属性")
+    success_message = f"{guest.display_name} {attribute_label} +{points}"
 
     try:
         allocate_attribute_points(guest, attribute, points)
@@ -299,7 +307,7 @@ def allocate_points_view(request, pk: int):
                 request=request,
             )
             return json_success(
-                message=f"{guest.display_name} 属性加点成功",
+                message=success_message,
                 attribute_points=guest.attribute_points,
                 force=guest.force,
                 intellect=guest.intellect,
@@ -331,6 +339,6 @@ def allocate_points_view(request, pk: int):
         return redirect(next_url)
 
     # 成功消息由装饰器的 success_message 参数处理
-    messages.success(request, f"{guest.display_name} 属性加点成功")
+    messages.success(request, success_message)
 
     return redirect(next_url)

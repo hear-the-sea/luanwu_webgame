@@ -13,7 +13,7 @@
 
     {% if active_entry %}
     <div class="p-3 rounded-md border border-border-light bg-bg-hover">
-        <p class="font-semibold">您已报名赛事 #{{ active_entry.tournament_id }}（{{ active_entry.tournament.get_status_display }}）</p>
+        <p class="font-semibold">你已报名赛事 #{{ active_entry.tournament_id }}（{{ active_entry.tournament.get_status_display }}）</p>
         {% if active_entry.tournament.status == 'running' and active_entry.tournament.next_round_at %}
         <p class="text-text-muted mt-1">
             下一轮开始于：
@@ -104,7 +104,7 @@
 
             {% if arena_coop_active_entry %}
             <div class="p-3 rounded-md border border-border-light bg-bg-hover">
-                <p class="font-semibold">您已报名共斗场次 #{{ arena_coop_active_entry.event_id }}（{{ arena_coop_active_entry.event.get_status_display }}）</p>
+                <p class="font-semibold">你已报名共斗场次 #{{ arena_coop_active_entry.event_id }}（{{ arena_coop_active_entry.event.get_status_display }}）</p>
                 <div class="mt-2 flex flex-wrap gap-2">
                     {% for link in arena_coop_active_entry.entry_guests.all %}
                     <span class="px-2 py-1 rounded text-xs border border-border-light bg-bg-secondary">
@@ -121,6 +121,7 @@
                         <input type="hidden" name="next" value="{{ request.get_full_path }}">
                         <button type="submit" class="tw-btn-secondary tw-btn-sm">撤销共斗报名</button>
                     </form>
+                    <p class="text-xs text-text-muted w-full">撤销后不计入今日共斗次数，可重新报名。</p>
                     {% else %}
                     <p class="text-xs text-text-muted">已进入准备中，当前不可撤销报名。</p>
                     {% endif %}
@@ -183,7 +184,7 @@
 
             {% if arena_wheel_active_entry %}
             <div class="p-3 rounded-md border border-border-light bg-bg-hover">
-                <p class="font-semibold">您已报名车轮战 #{{ arena_wheel_active_entry.event_id }}（{{ arena_wheel_active_entry.event.get_status_display }}）</p>
+                <p class="font-semibold">你已报名车轮战 #{{ arena_wheel_active_entry.event_id }}（{{ arena_wheel_active_entry.event.get_status_display }}）</p>
                 {% if arena_wheel_active_entry.team %}
                 <p class="text-sm text-text-muted mt-1">{{ arena_wheel_active_entry.get_team_display }} · 第 {{ arena_wheel_active_entry.team_order }} 位出战 · 久战疲敝 {{ arena_wheel_active_entry.debuff_stacks }} 层</p>
                 {% endif %}
@@ -208,7 +209,7 @@
                         <input type="hidden" name="next" value="{{ request.get_full_path }}">
                         <button type="submit" class="tw-btn-secondary tw-btn-sm">撤销车轮战报名</button>
                     </form>
-                    <p class="text-xs text-text-muted mt-1">撤销后可重新报名，报名费不返还。</p>
+                    <p class="text-xs text-text-muted mt-1">撤销后不计入今日参与次数，可重新报名（报名费不返还）。</p>
                     {% else %}
                     <p class="text-xs text-text-muted">已进入准备期或赛事中，当前不可撤销报名。</p>
                     {% endif %}
@@ -222,7 +223,7 @@
             <form method="post" action="{% url 'gameplay:arena_wheel_register' %}">
                 {% csrf_token %}
                 <input type="hidden" name="next" value="{{ request.get_full_path }}">
-                <p class="text-sm text-text-muted mb-2">请选择恰好 10 名参赛门客（报名费 {{ arena_wheel_registration_silver_cost }} 银两）</p>
+                <p class="text-sm text-text-muted mb-2">请选择恰好 {{ arena_wheel_event.guest_limit_per_entry|default:10 }} 名参赛门客（报名费 {{ arena_wheel_registration_silver_cost }} 银两）</p>
                 <div class="tw-arena-guest-grid mb-3">
                     {% for guest in arena_wheel_available_guests %}
                     <label class="tw-arena-guest-option">

@@ -214,7 +214,7 @@ def get_home_context(manor, *, production_basis: ResourceProductionBasis | None 
     )
     for tech in upgrading_techs:
         tpl = get_technology_template(tech.tech_key) or {}
-        tech.display_name = tpl.get("name", tech.tech_key)
+        tech.display_name = tpl.get("name", "未知科技")
 
     total_guest_salary = sum(get_guest_salary_for_rarity(g.rarity) for g in all_guests)
 

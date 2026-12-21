@@ -158,7 +158,7 @@ def test_new_mythic_devices_yaml_assets_budgets_and_troop_balance_contracts() ->
         "gong": ("arrow_god", 1.0, 1.0, 1.0),
     }
     all_devices = [row for row in items.values() if row.get("effect_type") == "equip_device"]
-    assert len(all_devices) == 28
+    assert len(all_devices) == 29
     eff_totals_by_class: dict[str, float] = {}
     for tc, (troop_key, atk_tech, def_tech, hp_tech) in top_troop_specs.items():
         stat_totals: dict[str, float] = defaultdict(float)
@@ -201,9 +201,7 @@ def test_new_mythic_devices_yaml_assets_budgets_and_troop_balance_contracts() ->
     assert_random_group_contract(
         mission_reward_payload(missions["wulongshan"], items), {"blueprint_jiguanquan": 1}, quantity=1
     )
-    assert_random_group_contract(
-        mission_reward_payload(missions["jingyanggang"], items), {"blueprint_mujiaxi": 1}, quantity=1
-    )
+    assert "blueprint_mujiaxi" not in reward_item_keys(mission_reward_payload(missions["jingyanggang"], items))
     assert_random_group_contract(
         mission_reward_payload(missions["shanhaiguan"], items), {"blueprint_zhinanche": 1}, quantity=1
     )

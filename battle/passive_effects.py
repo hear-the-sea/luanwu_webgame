@@ -198,7 +198,7 @@ def apply_effect(effect: dict[str, Any], context: dict[str, Any]) -> None:
                         "side": target_unit.side,
                         "unit": target_unit.name,
                         "effect": str(effect.get("log_name") or context.get("skill_name") or "狂暴"),
-                        "message": str(effect.get("message") or "进入狂暴"),
+                        "message": str(effect.get("message") or "战意狂涌"),
                         "unit_state": snapshot_unit_state(target_unit),
                     },
                 )
@@ -228,7 +228,7 @@ def apply_effect(effect: dict[str, Any], context: dict[str, Any]) -> None:
                     {
                         "side": getattr(target_unit, "side", ""),
                         "unit": getattr(target_unit, "name", ""),
-                        "effect": str(effect.get("log_name") or effect_type),
+                        "effect": str(effect.get("log_name") or context.get("skill_name") or "回复"),
                         "healed": healed,
                         "source_guest_id": getattr(actor, "guest_id", None),
                         "source_side": getattr(actor, "side", ""),
@@ -287,7 +287,7 @@ def apply_effect(effect: dict[str, Any], context: dict[str, Any]) -> None:
                     {
                         "side": getattr(target_unit, "side", ""),
                         "unit": getattr(target_unit, "name", ""),
-                        "effect": str(effect.get("log_name") or effect_type),
+                        "effect": str(effect.get("log_name") or context.get("skill_name") or "损血"),
                         "lost": lost,
                         "unit_state": snapshot_unit_state(target_unit),
                     },
@@ -366,7 +366,7 @@ def apply_effect(effect: dict[str, Any], context: dict[str, Any]) -> None:
             {
                 "value": value,
                 "troop_value_multiplier": float(effect.get("troop_value_multiplier") or 1.0),
-                "log_name": str(effect.get("log_name") or context.get("skill_key") or "被动技能"),
+                "log_name": str(effect.get("log_name") or context.get("skill_name") or "被动技能"),
             }
         )
         return
@@ -447,7 +447,7 @@ def apply_effect(effect: dict[str, Any], context: dict[str, Any]) -> None:
             {
                 "side": getattr(actor, "side", ""),
                 "unit": getattr(actor, "name", ""),
-                "effect": str(effect.get("log_name") or ""),
+                "effect": str(effect.get("log_name") or context.get("skill_name") or ""),
                 "message": str(effect.get("message") or ""),
                 "unit_state": snapshot_unit_state(actor),
             },

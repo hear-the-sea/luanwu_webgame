@@ -168,7 +168,7 @@ def test_use_medicine_item_for_guest_rejects_missing_item(game_data, django_user
     manor, guest = _bootstrap_injured_guest(game_data, django_user_model, username="medicine_item_missing_item")
     heal_amount = max(1, int(guest.max_hp * 0.2))
 
-    with pytest.raises(GuestItemOwnershipError, match="道具不存在或不属于您的庄园"):
+    with pytest.raises(GuestItemOwnershipError, match="道具不存在或不属于你的庄园"):
         use_medicine_item_for_guest(manor, guest, 999999, heal_amount)
 
 
@@ -181,7 +181,7 @@ def test_use_medicine_item_for_guest_rejects_guest_outside_manor(game_data, djan
     heal_amount = max(1, int(other_guest.max_hp * 0.2))
     item = _create_medicine_item(manor, heal_amount=heal_amount)
 
-    with pytest.raises(GuestOwnershipError, match="门客不存在或不属于您的庄园"):
+    with pytest.raises(GuestOwnershipError, match="门客不存在或不属于你的庄园"):
         use_medicine_item_for_guest(manor, other_guest, item.pk, heal_amount)
 
     item.refresh_from_db()

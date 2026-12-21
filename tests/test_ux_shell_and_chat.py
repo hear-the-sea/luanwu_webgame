@@ -61,12 +61,12 @@ def test_chat_trumpet_count_pin_and_unified_title_without_core_resource_bar(djan
     assert soup.select_one("#chat-widget")["data-trumpet-count"] == "7"
     assert soup.select_one("#chat-trumpet-count").get_text(strip=True) == "7"
     assert soup.find(id="chat-pin") is not None
-    assert soup.find("title").get_text(strip=True) == "春秋乱世庄园主"
+    assert soup.find("title").get_text(strip=True) == "消息"
 
     home_resp = client.get(reverse("home"))
     home_soup = BeautifulSoup(home_resp.content.decode("utf-8"), "html.parser")
     assert home_soup.find(id="core-resource-bar") is None
-    assert home_soup.find("title").get_text(strip=True) == "春秋乱世庄园主"
+    assert home_soup.find("title").get_text(strip=True) == "庄园总览"
 
 
 def test_home_alerts_queues_and_upgrade_speedup_triggers(django_user_model, client):

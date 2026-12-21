@@ -2374,9 +2374,12 @@ table.table tbody tr+tr {
 
 .warehouse-table-wrapper {
   flex: 1;
+  min-height: 300px;
   overflow-y: auto;
   overflow-x: hidden;
-  min-height: 300px;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  -webkit-overflow-scrolling: touch;
   /* 全局滚动条样式已生效 */
 }
 
@@ -2718,7 +2721,13 @@ table.table tbody tr+tr {
   align-items: center;
   justify-content: center;
   z-index: 40;
-  padding: 1.2rem;
+  padding: max(0.75rem, env(safe-area-inset-top, 0px))
+    max(0.75rem, env(safe-area-inset-right, 0px))
+    max(0.75rem, env(safe-area-inset-bottom, 0px))
+    max(0.75rem, env(safe-area-inset-left, 0px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
 }
 
 .modal-backdrop.visible {
@@ -2726,6 +2735,18 @@ table.table tbody tr+tr {
 }
 
 .modal {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  max-height: 88vh;
+  max-height: min(
+    88dvh,
+    calc(
+      100dvh - max(1.5rem, env(safe-area-inset-top, 0px) + env(safe-area-inset-bottom, 0px))
+    )
+  );
+  margin: auto;
+  overflow: hidden;
   background: var(--bg-panel);
   border-radius: 12px;
   max-width: 680px;
@@ -2737,6 +2758,7 @@ table.table tbody tr+tr {
 
 .modal-header {
   display: flex;
+  flex: 0 0 auto;
   justify-content: space-between;
   align-items: center;
   margin-bottom: 1rem;
@@ -2785,8 +2807,14 @@ table.table tbody tr+tr {
 }
 
 .modal-body {
+  flex: 1 1 auto;
+  min-height: 0;
   max-height: 60vh;
+  max-height: 60dvh;
   overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  -webkit-overflow-scrolling: touch;
   padding-right: 0.5rem;
 }
 
@@ -3310,7 +3338,13 @@ a.rarity-text:hover {
   opacity: 0;
   visibility: hidden;
   transition: opacity 0.15s ease, visibility 0.15s ease;
-  padding: 1rem;
+  padding: max(0.75rem, env(safe-area-inset-top, 0px))
+    max(0.75rem, env(safe-area-inset-right, 0px))
+    max(0.75rem, env(safe-area-inset-bottom, 0px))
+    max(0.75rem, env(safe-area-inset-left, 0px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
 }
 
 .game-dialog-overlay.visible {
@@ -3321,6 +3355,17 @@ a.rarity-text:hover {
 /* 对话框主体 */
 .game-dialog {
   position: absolute;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  max-height: 85vh;
+  max-height: min(
+    85dvh,
+    calc(
+      100dvh - max(1.5rem, env(safe-area-inset-top, 0px) + env(safe-area-inset-bottom, 0px))
+    )
+  );
+  overflow: hidden;
   background: var(--bg-panel);
   border: 3px solid var(--border-primary);
   border-radius: 12px;
@@ -3340,6 +3385,7 @@ a.rarity-text:hover {
 /* 对话框标题栏 - 可拖动区域 */
 .game-dialog-header {
   display: flex;
+  flex: 0 0 auto;
   justify-content: space-between;
   align-items: center;
   padding: 0.8rem 1rem;
@@ -3375,6 +3421,12 @@ a.rarity-text:hover {
 
 /* 对话框内容区域 */
 .game-dialog-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  -webkit-overflow-scrolling: touch;
   padding: 1.2rem 1rem;
   text-align: center;
   color: var(--text-primary);
@@ -3407,9 +3459,16 @@ a.rarity-text:hover {
   border-color: var(--accent-gold);
 }
 
+@media (max-width: 899px), (min-width: 900px) and (max-height: 520px) {
+  .game-dialog-input {
+    font-size: 16px;
+  }
+}
+
 /* 对话框底部按钮区域 */
 .game-dialog-footer {
   display: flex;
+  flex: 0 0 auto;
   justify-content: center;
   gap: 0.6rem;
   padding: 0.8rem 1rem 1rem;
@@ -4522,8 +4581,10 @@ body:has([data-jail-root]) {
 }
 
 .task-detail-dialog > .tw-modal-body {
+  flex: 1 1 auto;
   min-height: 0;
   overscroll-behavior: contain;
+  touch-action: pan-y;
   -webkit-overflow-scrolling: touch;
 }
 
@@ -4627,10 +4688,14 @@ img[data-img-state="ready"] {
   inset: 0;
   width: min(440px, calc(100vw - 24px));
   max-width: calc(100vw - 24px);
+  max-height: calc(100vh - 36px);
   max-height: calc(100dvh - 36px);
   margin: auto;
   padding: 0;
   overflow: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  -webkit-overflow-scrolling: touch;
   border: 2px solid var(--border-primary);
   border-radius: 10px;
   background: var(--bg-panel);

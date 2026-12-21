@@ -110,7 +110,7 @@ def test_market_create_listing_view_rejects_missing_item_key_without_service_cal
     assert "tab=market" in resp["Location"]
     assert "view=sell" in resp["Location"]
     msgs = [m.message for m in get_messages(resp.wsgi_request)]
-    assert any("请选择商品" in m for m in msgs)
+    assert any("请选择物品" in m for m in msgs)
     assert called["count"] == 0
 
 
@@ -367,7 +367,7 @@ def test_market_purchase_view_database_error_uses_generic_message(monkeypatch, c
     resp = client.post(reverse("trade:market_purchase", args=["b" * 32]))
     assert resp.status_code == 302
     msgs = [m.message for m in get_messages(resp.wsgi_request)]
-    assert any("操作失败，请稍后重试" in m for m in msgs)
+    assert any("操作失败，请稍后再试" in m for m in msgs)
 
 
 @pytest.mark.django_db

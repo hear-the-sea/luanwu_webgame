@@ -2797,7 +2797,11 @@
   width: min(39rem, calc(100vw - 2rem));
   max-width: calc(100vw - 2rem);
   max-height: min(86vh, 54rem);
+  max-height: min(86dvh, 54rem);
   overflow: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  -webkit-overflow-scrolling: touch;
   padding: 1.5rem;
   border: 1px solid var(--guild-rule-strong);
   border-top: 4px solid var(--tech-cinnabar);
@@ -2997,6 +3001,13 @@
     width: calc(100vw - 1rem);
     max-width: calc(100vw - 1rem);
     max-height: 92vh;
+    max-height: min(
+      92dvh,
+      calc(
+        100dvh - max(0.5rem, env(safe-area-inset-top, 0px))
+        - max(0.5rem, env(safe-area-inset-bottom, 0px))
+      )
+    );
     padding: 1.1rem;
   }
 

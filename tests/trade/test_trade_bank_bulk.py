@@ -132,7 +132,7 @@ def test_bulk_bank_view_handles_database_errors(bank_player, monkeypatch, route,
 
     assert response.status_code == 302
     assert "troop_category=dao" in response.url
-    assert any("操作失败，请稍后重试" in str(message) for message in get_messages(response.wsgi_request))
+    assert any("操作失败，请稍后再试" in str(message) for message in get_messages(response.wsgi_request))
 
 
 def test_bank_page_limits_manual_and_bulk_quantities_to_remaining_capacity(bank_player):

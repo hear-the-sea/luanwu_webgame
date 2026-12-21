@@ -31,7 +31,7 @@
         <div class="tw-raid-troop-list ring-troop-options">
             {% for troop in ring_troop_rows %}
             <div class="tw-raid-troop-row">
-                <div class="tw-troop-info"><div class="tw-troop-details"><span class="tw-troop-name">{{ troop.name }}</span><span class="tw-troop-count">持有 {{ troop.available }}（庄园 {{ troop.manor_count }} / 钱庄 {{ troop.bank_count }}）</span></div></div>
+                <div class="tw-troop-info"><div class="tw-troop-details"><span class="tw-troop-name">{{ troop.name }}</span><span class="tw-troop-count">自由配兵（不消耗实际持有，自有参考 {{ troop.available }}）</span></div></div>
                 <div class="tw-raid-troop-controls" aria-label="{{ troop.name }}数量">
                     <button type="button" class="tw-raid-step-btn" data-ring-adjust="-10" aria-label="减少十名{{ troop.name }}">-10</button>
                     <button type="button" class="tw-raid-step-btn" data-ring-adjust="-1" aria-label="减少一名{{ troop.name }}">−</button>
@@ -41,7 +41,7 @@
                     <button type="button" class="tw-raid-step-btn tw-raid-fill-btn" data-ring-adjust="1000">+1000</button>
                 </div>
             </div>
-            {% empty %}<p class="ring-notice">暂无护院，也可仅派门客。</p>{% endfor %}
+            {% empty %}<p class="ring-notice">当前暂无可选兵种，可仅派门客出战。</p>{% endfor %}
         </div>
     </div>
     <div class="ring-modal-footer">

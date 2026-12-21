@@ -368,6 +368,7 @@ def use_item_view(request: HttpRequest, pk: int) -> HttpResponse:
             "target_manor_id": target_manor_id,
             "guest_template_key": (request.POST.get("guest_template_key") or "").strip() or None,
             "wish_option": (request.POST.get("wish_option") or "").strip() or None,
+            "exchange_option": (request.POST.get("exchange_option") or "").strip() or None,
             "resource_overflow_confirmation": _load_resource_overflow_confirmation(
                 request.POST.get("resource_overflow_confirmation", "")
             ),

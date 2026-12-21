@@ -293,7 +293,7 @@ def start_grain_production(
         raise ProductionStartError(f"{spec.action_verb}数量至少为1")
     if quantity > max_quantity:
         raise ProductionStartError(
-            f"{spec.player_tech_label}等级限制，单次最多{spec.action_verb}{max_quantity}{spec.quantity_unit}"
+            f"受当前{spec.player_tech_label}与帮会科技加成限制，单次最多{spec.action_verb}{max_quantity}{spec.quantity_unit}"
         )
 
     total_grain_cost = apply_guild_production_cost_discount(config["grain_cost"] * quantity, guild_tech_level)
@@ -323,7 +323,7 @@ def start_grain_production(
                 "grain",
                 total_grain_cost,
                 int(locked_manor.grain),
-                message=f"粮食不足，需要{total_grain_cost}点粮食",
+                message=f"粮食不足，需要 {total_grain_cost:,}（当前拥有 {int(locked_manor.grain):,}）",
             ) from exc
 
         unit_duration = calculate_duration_fn(config["base_duration"], locked_manor, guild_tech_level=guild_tech_level)
@@ -437,8 +437,8 @@ def finalize_basic_production(
             create_message(
                 manor=completed_production.manor,
                 kind=Message.Kind.SYSTEM,
-                title=f"{item_name}{quantity_text}{action_verb}完成",
-                body=f"您的{item_name}{quantity_text}已{action_verb}完成，请到仓库查收。",
+                title=f"{item_name}{quantity_text} {action_verb}完成",
+                body=f"你的{item_name}{quantity_text}已{action_verb}完成，请到仓库查收。",
             )
         except PRODUCTION_MESSAGE_BEST_EFFORT_EXCEPTIONS as exc:
             logger.warning(

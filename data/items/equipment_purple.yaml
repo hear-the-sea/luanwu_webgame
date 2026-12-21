@@ -752,7 +752,7 @@ items:
 
   - key: equip_duomingfeidao
     name: 夺命飞刀
-    description: 江湖传说中的夺命暗器，据说出自"飞刀门"的独门铸造。
+    description: 江湖传说中的夺命暗器，据说出自“飞刀门”的独门铸造。
     effect_type: equip_weapon
     category: equipment
     subcategory: equip_weapon
@@ -770,7 +770,7 @@ items:
 
   - key: equip_ziweiruanjian
     name: 紫薇软剑
-    description: 剑身长约三尺紫光闪烁，极其柔软发出一片如烟如雾的紫气。断金如泥，锐不可当，剑柄上用金丝盘着两个篆文乃是“紫薇”两字。
+    description: 剑身长约三尺，紫光闪烁，极其柔软，隐隐发出一片如烟如雾的紫气；断金如泥，锐不可当，剑柄上用金丝盘着“紫薇”二字篆文。
     effect_type: equip_weapon
     category: equipment
     subcategory: equip_weapon
@@ -970,7 +970,7 @@ items:
 
   - key: equip_zhuyuye
     name: 茱萸叶
-    description: 重阳采下的青翠茱萸香囊，清苦芬芳久散不去，挂在腰间既避瘟邪，又佑江湖一路平安。
+    description: 重阳采下的青翠茱萸叶，清苦芬芳久散不去，挂在腰间既避瘟邪，又佑江湖一路平安。
     effect_type: equip_ornament
     category: equipment
     subcategory: equip_ornament
@@ -1404,7 +1404,7 @@ items:
 
   - key: equip_yazi
     name: 睚眦
-    description: 仿龙子睚眦所铸的青铜战兽，豹首豺身、怒目眦裂，古人常将其刻于刀环吞口，最助刀阵悍战破敌。
+    description: 仿龙子睚眦所铸的青铜战兽，豹首豺身、目眦尽裂，古人常将其刻于刀环吞口，最助刀阵悍战破敌。
     effect_type: equip_device
     category: equipment
     subcategory: equip_device
@@ -1576,3 +1576,35 @@ items:
       intellect: 18
       agility: 6
       troop_capacity: 7
+
+  - key: equip_ruixue_sleigh
+    name: 瑞雪驯鹿橇
+    description: 桦木滑板嵌黄铜齿枢、两侧悬着瑞雪铜铃的奇巧雪橇，内藏发条与护板，可助三军稳阵御敌（全兵种防御+1%）。
+    effect_type: equip_device
+    category: equipment
+    subcategory: equip_device
+    rarity: purple
+    tradeable: true
+    price: 16000
+    storage_space: 150
+    image: equip_ruixue_sleigh.png
+    effect_payload:
+      hp: 280
+      defense: 6
+      intellect: 22
+      agility: 16
+      luck: 14
+      troop_stat_bonus:
+        dao:
+          defense_pct: 0.01
+        qiang:
+          defense_pct: 0.01
+        jian:
+          defense_pct: 0.01
+        quan:
+          defense_pct: 0.01
+        gong:
+          defense_pct: 0.01
+        scout:
+          defense_pct: 0.01
+      required_level: 45

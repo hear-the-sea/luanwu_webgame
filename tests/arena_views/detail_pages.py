@@ -94,7 +94,7 @@ def test_arena_events_view_running_coop_has_public_detail_action(arena_client):
 
     assert response.status_code == 200
     body = response.content.decode("utf-8")
-    assert "查看共斗详情" in body
+    assert "查看围攻光明顶详情" in body
     assert f"围攻光明顶 #{event.id}" in body
     assert "首领：张无忌" in body
     assert client.get(reverse("gameplay:arena_coop_detail", args=[event.id])).status_code == 200

@@ -83,7 +83,7 @@ def test_allocate_points_refreshes_non_equipment_skill_requirements_and_unlocks_
     InventoryItem.objects.create(manor=manor, template=book, quantity=1)
     client.force_login(user)
     before = client.get(reverse("guests:detail", args=[guest.pk])).content.decode()
-    assert "非装备武力需 ≥ 65（当前 64）" in before
+    assert "武力（不含装备与套装加成）需 ≥ 65（当前 64）" in before
     assert "条件不足" in before
 
     response = client.post(
@@ -95,7 +95,7 @@ def test_allocate_points_refreshes_non_equipment_skill_requirements_and_unlocks_
     assert response.status_code == 200
     modal = response.json()["skill_book_modal_html"]
     assert "武力需 ≥ 100（当前 101）" in modal
-    assert "非装备武力需 ≥ 65（当前 65）" in modal
+    assert "武力（不含装备与套装加成）需 ≥ 65（当前 65）" in modal
     assert "条件不足" not in modal
     assert "disabled" not in modal
     assert "当前不足：" not in modal

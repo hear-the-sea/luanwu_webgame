@@ -194,7 +194,7 @@ def test_chisel_cleave_has_fixed_probability_after_serialization(luck):
 
 def test_chisel_cleave_weakens_target_for_one_action():
     target = unit(side="defender")
-    assert apply_skill_statuses([_zaochi_skill("chisel_cleave")], target, FixedRng(0.74)) == ["士气低落"]
+    assert apply_skill_statuses([_zaochi_skill("chisel_cleave")], target, FixedRng(0.74)) == ["虚弱"]
     assert get_damage_penalty(target) == pytest.approx(0.3)
     consume_active_status_effects(target, capture_active_status_effects(target))
     assert get_damage_penalty(target) == 0.0
@@ -594,7 +594,7 @@ def test_zaochi_mission_builds_real_troops_and_triggers_enrage_and_weaken(
         for hit in (event, *(event.get("additional_targets") or []))
         for status in (hit.get("status_inflicted") or [])
     ]
-    assert "士气低落" in inflicted_statuses
+    assert "虚弱" in inflicted_statuses
 
 
 @pytest.mark.django_db

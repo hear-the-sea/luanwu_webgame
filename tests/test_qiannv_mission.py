@@ -406,7 +406,7 @@ def test_ning_detail_shows_magpie_style_progress_bar_without_jump_button(party):
     assert "120 / 200" in partial_html
     assert 'class="qixi-magpie-bar"' in partial_html
     assert "width: 60%;" in partial_html
-    assert "兰若寺中发生某种变化，请前往倩女幽魂任务查看" not in partial_html
+    assert "兰若寺似乎生出异变，请前往「倩女幽魂」任务中查看。" not in partial_html
 
     progress.energy = 200
     progress.save(update_fields=["energy"])
@@ -415,7 +415,7 @@ def test_ning_detail_shows_magpie_style_progress_bar_without_jump_button(party):
     assert "兰若状态" not in full_html
     assert "200 / 200" in full_html
     assert "width: 100%;" in full_html
-    assert "兰若寺中发生某种变化，请前往倩女幽魂任务查看" in full_html
+    assert "兰若寺似乎生出异变，请前往「倩女幽魂」任务中查看。" in full_html
 
     progress.xiaoqian_obtained = True
     progress.save(update_fields=["xiaoqian_obtained"])
@@ -426,7 +426,7 @@ def test_ning_detail_shows_magpie_style_progress_bar_without_jump_button(party):
     progress.xiaoqian_pending = True
     progress.save(update_fields=["xiaoqian_pending"])
     pending_html = client.get(reverse("guests:detail", args=[ning.pk])).content.decode()
-    assert "抢亲成功 · 聂小倩待前往邮件领取" in pending_html
+    assert "抢亲成功 · 聂小倩待前往消息中心领取" in pending_html
     assert "待前往倩女幽魂任务迎接" not in pending_html
 
 

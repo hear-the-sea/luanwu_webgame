@@ -33,7 +33,7 @@ CAVALRY_UNLOCK_TECH = "wolf_bloodthirsty_cavalry"
 CAVALRY_NAME = "嗜血铁骑"
 CAVALRY_DESCRIPTION = (
     "披甲执锐的帮会精骑，行动迅捷，可在先攻回合出击。研习铁骑冲阵后，有机会同时攻击两名敌人。"
-    "成员可在帮会资产消耗贡献兑换，兑换后加入庄园护院并占用护院名额。"
+    "成员可在帮会仓库消耗贡献度兑换，兑换后加入庄园护院并占用护院名额。"
 )
 logger = logging.getLogger(__name__)
 
@@ -63,7 +63,7 @@ def _validate_guild(guild: Guild) -> None:
     if not guild.is_active:
         raise GuildWarehouseError("帮会已解散")
     if not _is_cavalry_unlocked(guild):
-        raise GuildWarehouseError("请先研究训练嗜血铁骑科技")
+        raise GuildWarehouseError("请先研究科技「训练嗜血铁骑」")
 
 
 def get_guild_cavalry_recruitment_state(guild: Guild, member: GuildMember | None = None) -> dict[str, Any]:
@@ -183,7 +183,7 @@ def recruit_guild_cavalry(guild: Guild, operator: Any, quantity: int) -> dict[st
         if not TroopTemplate.objects.filter(key=CAVALRY_ITEM_KEY).exists():
             raise GuildWarehouseError("嗜血铁骑暂时无法训练，请稍后再试")
         if guild_locked.silver < silver_cost:
-            raise GuildWarehouseError(f"帮会银两不足，需要{silver_cost}")
+            raise GuildWarehouseError(f"帮会银两不足，需要 {silver_cost:,} 银两")
 
         spend_guild_warehouse_items_locked(guild_locked, {"grain": grain_cost})
         updated = Guild.objects.filter(pk=guild_locked.pk, silver__gte=silver_cost).update(

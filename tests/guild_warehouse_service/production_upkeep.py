@@ -88,7 +88,7 @@ def test_daily_production_prioritizes_rarity_then_exchange_cost_and_stops_on_sho
     assert resource_log.grain_change == -270
     assert resource_log.created_at == now
     assert resource_log.note.startswith(f"资源不足[{timezone.localdate(now).isoformat()}]")
-    assert "停止于orange_low_item" in resource_log.note
+    assert "缺口物品：某项产出物品" in resource_log.note
 
 
 @pytest.mark.django_db

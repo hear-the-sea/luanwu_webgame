@@ -156,8 +156,9 @@
           const useBound = await window.gameDialog.confirm(
             `兑换${form.dataset.productName} ×${amount}，需春秋币 ${cost} 枚。` +
               `当前绑定 ${form.dataset.boundCoins} 枚，非绑定 ${form.dataset.unboundCoins} 枚。` +
-              "允许使用绑定币时优先扣除绑定币，使用绑定币兑换的该份奖励将绑定；" +
-              "仅使用非绑定币时，余额不足会停止兑换。关闭此窗口可取消兑换。",
+              "选择「允许使用绑定币」时优先扣除绑定币，兑换所得道具将变为绑定；" +
+              "选择「仅使用非绑定币」也会立即提交兑换（余额不足则停止）。" +
+              "若要放弃本次兑换，请点击右上角 × 或按 Esc 关闭窗口（按 Enter 默认允许使用绑定币）。",
             {
               title: "选择春秋币使用方式",
               okText: "允许使用绑定币",

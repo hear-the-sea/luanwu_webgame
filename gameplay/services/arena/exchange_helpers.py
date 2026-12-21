@@ -77,7 +77,7 @@ def resolve_rotating_blueprint_grants(
     blueprint_key = select_weekly_blueprint_key(pool)
     catalog_entry = load_blueprint_catalog().get(blueprint_key)
     if catalog_entry is None or catalog_entry.rarity != pool.rarity:
-        raise ArenaExchangeError("图纸兑换配置无效")
+        raise ArenaExchangeError("该图纸兑换暂不可用，请稍后重试")
     return {blueprint_key: quantity}
 
 
@@ -97,7 +97,7 @@ def resolve_random_blueprint_grants(
         if entry.rarity == pool.rarity and entry.key not in ARENA_EXCLUSIVE_BLUEPRINT_KEYS
     )
     if not blueprint_keys:
-        raise ArenaExchangeError("图纸兑换配置无效")
+        raise ArenaExchangeError("该图纸兑换暂不可用，请稍后重试")
     options = tuple(ArenaRandomItemOption(item_key=key, weight=1, amount=1) for key in blueprint_keys)
     return _arena_helpers.resolve_random_reward_items(options, quantity, rng=rng)
 
@@ -130,17 +130,21 @@ def build_exchange_summary(
 ) -> str:
     summary_parts: list[str] = []
     if credited_resources:
-        summary_parts.append("资源已发放")
+        summary_parts.append("资源已入库")
     if granted_items:
         if item_names is not None:
             item_summary = "、".join(
                 f"{item_names.get(item_key, item_key)}×{amount}" for item_key, amount in sorted(granted_items.items())
             )
-            summary_parts.append(f"获得物品：{item_summary}")
+            summary_parts.append(f"物品已入库：{item_summary}")
         else:
-            summary_parts.append("道具已入库")
+            summary_parts.append("物品已入库")
     if overflow_resources:
-        summary_parts.append("部分资源因容量上限溢出")
+        resource_labels = {"silver": "银两", "grain": "粮食"}
+        overflow_detail = "、".join(
+            f"{resource_labels.get(key, key)}×{amount}" for key, amount in sorted(overflow_resources.items())
+        )
+        summary_parts.append(f"部分资源因容量上限溢出未入库（{overflow_detail}），请扩容银库或粮仓")
     return "，".join(summary_parts) if summary_parts else "奖励已处理"
 
 

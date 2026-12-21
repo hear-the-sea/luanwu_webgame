@@ -19,7 +19,7 @@ BATTLE_TYPES: Dict[str, dict] = {
     },
     "task1": {
         "name": "任务战斗",
-        "description": "任务华山论剑",
+        "description": "江湖任务触发的对决",
         "loot_pool": {},
     },
     "arena": {
@@ -47,7 +47,7 @@ BATTLE_TYPES: Dict[str, dict] = {
     },
     "guild_boss": {
         "name": "帮会周常讨伐",
-        "description": "帮会三阶段共享血池首领讨伐战",
+        "description": "全帮合力迎战三阶段首领的讨伐战",
         "loot_pool": {},
         "max_rounds": 24,
     },

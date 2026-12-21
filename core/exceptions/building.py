@@ -29,7 +29,7 @@ class BuildingMaxLevelError(BuildingError):
 
     def __init__(self, building_name: str, max_level: int, message: str | None = None):
         if message is None:
-            message = f"{building_name}已达到最大等级（等级{max_level}）"
+            message = f"{building_name}已达到最大等级（{max_level}级）"
         super().__init__(message, building_name=building_name, max_level=max_level)
 
 
@@ -106,7 +106,7 @@ class TechnologyUpgradeInProgressError(TechnologyError):
 
     def __init__(self, tech_key: str, tech_name: str, message: str | None = None):
         if message is None:
-            message = f"{tech_name} 正在升级中"
+            message = f"{tech_name}正在升级中"
         super().__init__(message, tech_key=tech_key, tech_name=tech_name)
 
 
@@ -128,5 +128,5 @@ class TechnologyMaxLevelError(TechnologyError):
 
     def __init__(self, tech_key: str, tech_name: str, max_level: int, message: str | None = None):
         if message is None:
-            message = f"{tech_name} 已达到最高等级"
+            message = f"{tech_name}已达到最高等级"
         super().__init__(message, tech_key=tech_key, tech_name=tech_name, max_level=max_level)

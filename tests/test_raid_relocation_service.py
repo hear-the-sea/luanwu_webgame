@@ -155,7 +155,7 @@ def test_generate_unique_coordinate_raises_relocation_error_when_exhausted(monke
     sequence = iter([111, 222] * 120)
     monkeypatch.setattr("gameplay.services.raid.relocation.random.randint", lambda *_a, **_k: next(sequence))
 
-    with pytest.raises(RelocationError, match="无法生成唯一坐标"):
+    with pytest.raises(RelocationError, match="目标地区当前过于拥挤，暂无空余位置"):
         _generate_unique_coordinate(region, exclude_manor_id=None)
 
 

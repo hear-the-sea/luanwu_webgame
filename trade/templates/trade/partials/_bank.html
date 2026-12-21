@@ -12,7 +12,7 @@
             </div>
             <div class="tw-info-row">
                 <span class="tw-info-label">单根总价：</span>
-                <span class="tw-info-value">{{ bank_info.total_cost_per_bar|floatformat:0 }} 银两 <small class="text-text-secondary">(含{{ bank_info.gold_bar_fee_rate|floatformat:0 }}%手续费)</small></span>
+                <span class="tw-info-value">{{ bank_info.total_cost_per_bar|floatformat:0 }} 银两 <small class="text-text-secondary">（含 {{ bank_info.gold_bar_fee_rate|floatformat:0 }}% 手续费）</small></span>
             </div>
             <div class="tw-info-row">
                 <span class="tw-info-label">今日已兑换：</span>
@@ -20,7 +20,7 @@
             </div>
             <div class="tw-info-row">
                 <span class="tw-info-label">当前银两：</span>
-                <span class="tw-info-value">{{ bank_info.manor_silver|floatformat:0 }} 两</span>
+                <span class="tw-info-value">{{ bank_info.manor_silver|floatformat:0 }} 银两</span>
             </div>
         </div>
 
@@ -47,7 +47,7 @@
             {% csrf_token %}
             <input type="hidden" name="troop_category" value="{{ troop_bank_current_category|default:'all' }}">
             <div class="tw-form-field">
-                <label for="quantity">兑换数量：</label>
+                <label for="quantity">兑换数量（单次最多 99 根）：</label>
                 <input type="number"
                     name="quantity"
                     id="quantity"
@@ -57,6 +57,11 @@
                     class="tw-input"
                     required>
             </div>
+            {% if bank_info.low_tier_limit.is_restricted %}
+            <p class="text-xs text-text-secondary mt-2">
+                当前声望达到 {{ bank_info.low_tier_limit.min_prestige }} 且注册满 {{ bank_info.low_tier_limit.min_account_age_days }} 天后，每日兑换数量不再受限（今日剩余 {{ bank_info.low_tier_limit.remaining_limit }} / {{ bank_info.low_tier_limit.daily_limit }} 根）。
+            </p>
+            {% endif %}
             {% if bank_info.exchange_available %}
             <button type="submit" class="tw-btn-primary w-full mt-4">兑换金条</button>
             {% else %}
@@ -68,9 +73,9 @@
             <h4>汇率说明</h4>
             <ul>
                 <li><strong>基准价：</strong>{{ bank_info.gold_bar_base_price|floatformat:0 }} 银两/根</li>
-                <li><strong>价格区间：</strong>{{ bank_info.gold_bar_min_price|floatformat:0 }} ~ {{ bank_info.gold_bar_max_price|floatformat:0 }} 银两</li>
-                <li><strong>总量系数：</strong>全服活跃玩家金条越多，价格越高</li>
-                <li><strong>累进系数：</strong>当日兑换越多，单价越贵（每根+5%）</li>
+                <li><strong>基础汇率区间：</strong>{{ bank_info.gold_bar_min_price|floatformat:0 }} ~ {{ bank_info.gold_bar_max_price|floatformat:0 }} 银两/根（不含 {{ bank_info.gold_bar_fee_rate|floatformat:0 }}% 手续费）</li>
+                <li><strong>总量系数：</strong>全服流通金条（近 14 日活跃庄园库存、集市在售托管及活跃帮会仓库合计）越多，价格越高</li>
+                <li><strong>累进系数：</strong>当日兑换越多，单价越贵（每根 +5%，最高 1.60 倍封顶）</li>
             </ul>
         </div>
     </div>
@@ -141,7 +146,7 @@
                 </form>
             </div>
         </section>
-        <p class="troop-bank-note">空间不足时按列表顺序转移，其余护院留在原处。保管费随庄园产银按存放时长持续扣除；银两或粮食归零且持续入不敷出时，每 6 小时将按低阶优先逐批裁减未付清护院的 25% 并发送邮件提醒。</p>
+        <p class="troop-bank-note">空间不足时按列表顺序转移，其余护院留在原处。保管费随庄园产银按存放时长持续扣除；银两或粮食归零且持续入不敷出时，每 6 小时（游戏内时间）将按低阶优先逐批裁减未付清护院的 25%（向上取整，每次至少 1 名）并发送消息提醒。</p>
         {% if not troop_bank_remaining %}
         <p class="troop-bank-alert" role="status">钱庄已满，可先取出护院再存入。</p>
         {% endif %}
@@ -208,7 +213,7 @@
         <div class="troop-bank-empty">
             <span aria-hidden="true">库</span>
             <strong>暂无可存取护院</strong>
-            <p>先在练功场招募护院，再来钱庄安排存放。</p>
+            <p>先在练功场（护院招募页）招募护院，再来钱庄安排存放。</p>
         </div>
         {% endif %}
     </section>

@@ -150,7 +150,7 @@ def test_malformed_serving_status_is_not_reported_as_available():
 
     status = _status_payload_from_state(malformed_state)
 
-    assert status["summary"] == "仕官（状态异常）"
+    assert status["summary"] == "仕官（归属状态异常）"
     assert status["is_available"] is False
 
 
@@ -159,7 +159,7 @@ def test_normal_guest_creation_and_oath_bond_reject_lubu(manor_factory):
     manor, _user = manor_factory(username=_key("world_unique_guard"))
     template = _lubu_template()
 
-    with pytest.raises(WorldUniqueGuestError, match="专属召唤卷轴"):
+    with pytest.raises(WorldUniqueGuestError, match="专属召唤道具（卷轴或信物卡）"):
         create_guest_from_template(manor=manor, template=template)
 
     guest = _claim(manor)

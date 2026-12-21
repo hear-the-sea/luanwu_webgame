@@ -174,8 +174,12 @@
 }
 
 .chat-messages {
-  flex: 1;
+  flex: 1 1 auto;
+  min-height: 0;
   overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  -webkit-overflow-scrolling: touch;
   padding: 10px 10px 14px;
   background: var(--bg-panel);
 }
@@ -349,6 +353,11 @@
   .chat-panel {
     width: calc(100vw - 20px);
     height: min(62vh, 520px);
+    height: min(62dvh, 520px);
     bottom: 56px;
+  }
+
+  .chat-input {
+    font-size: 16px;
   }
 }

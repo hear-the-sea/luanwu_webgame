@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import math
 import random
 from datetime import date, datetime, timedelta
 from functools import partial
@@ -467,13 +468,18 @@ def _deliver_hermit_outcome_locked(
             gift = outcome.get("gift") or {}
             occ.protected_bonus = merge_yield_dicts(occ.protected_bonus, gift)
             if trigger_mode == "periodic":
+                gift_reason = (
+                    "你当前处于个人隐士结缘冷却期内"
+                    if outcome.get("reason") == "personal_cooldown"
+                    else "你已集齐全部隐士"
+                )
                 create_message(
                     manor=manor,
                     kind=Message.Kind.REWARD,
                     title=f"山野奇遇：获赠高士赠礼（{node.tier}级「{node.name}」）",
                     body=(
                         f"你在 {node.tier}级野外资源点「{node.name}」驻守期间偶遇世外高人，"
-                        f"因已集齐隐士或处于个人结缘冷却期内，获赠高士赠礼：{_format_yield_text(gift)}（不可被抢夺，将随部队归队入账）。"
+                        f"因{gift_reason}，获赠高士赠礼：{_format_yield_text(gift)}（不可被抢夺，将随部队归队入账）。"
                     ),
                 )
 
@@ -790,13 +796,8 @@ def deploy_to_resource_node(
 
                 if node.status not in ACTIVE_NODE_STATUSES or int(node.pool_units_remaining) <= 0:
                     raise GameError("该资源点已枯竭消失，无法出征")
-                travel_seconds = compute_resource_node_travel_seconds(attacker_locked, resolved_config.rules)
-                arrive_at = current_time + timedelta(seconds=travel_seconds)
-                if node.status == MapResourceNode.Status.OPEN:
-                    if node.expires_at <= current_time:
-                        raise GameError("该资源点已过期，无法出征")
-                    if node.expires_at <= arrive_at:
-                        raise GameError("该资源点即将过期，无法在消失前抵达")
+                if node.status == MapResourceNode.Status.OPEN and node.expires_at <= current_time:
+                    raise GameError("该资源点已过期，无法出征")
 
                 current_holder = None
                 if node.status == MapResourceNode.Status.OCCUPIED and node.current_occupation_id is not None:
@@ -808,7 +809,7 @@ def deploy_to_resource_node(
                     and current_holder.max_hold_until is not None
                     and current_holder.max_hold_until <= current_time
                 ):
-                    raise GameError("该资源点即将采空消失，无法出征")
+                    raise GameError("该资源点正在结算驻守，暂无法出征")
                 holder_locked = locked_manors.get(int(current_holder.manor_id)) if current_holder else None
 
                 if (
@@ -847,7 +848,9 @@ def deploy_to_resource_node(
                         .exists()
                     )
                     if other_active_exists:
-                        raise GameError("单次只能占领或前往 1 个资源点，请等待当前占领结束或召回后再出征")
+                        raise GameError(
+                            f"单次只能占领或前往 {resolved_config.rules.max_concurrent_active} 个资源点，请等待当前占领结束或召回后再出征"
+                        )
 
                     same_node_active_occs = list(
                         ResourceNodeOccupation.objects.select_for_update(of=self_lock_targets())
@@ -890,7 +893,9 @@ def deploy_to_resource_node(
                     if node.pk in active_node_ids:
                         raise GameError("先遣部队尚在行军途中，需成功占领资源点后方可增援")
                     if len(active_node_ids) >= resolved_config.rules.max_concurrent_active:
-                        raise GameError("单次只能占领或前往 1 个资源点，请等待当前占领结束或召回后再出征")
+                        raise GameError(
+                            f"单次只能占领或前往 {resolved_config.rules.max_concurrent_active} 个资源点，请等待当前占领结束或召回后再出征"
+                        )
 
                     if current_holder is not None and holder_locked is not None:
                         if holder_locked.pk == attacker_locked.pk:
@@ -934,10 +939,19 @@ def deploy_to_resource_node(
                             f"门客「{guest.display_name}」当前处于{guest.get_status_display()}状态，无法出征"
                         )
 
+                travel_seconds = compute_resource_node_travel_seconds(
+                    attacker_locked,
+                    resolved_config.rules,
+                    guests=guests,
+                )
+                arrive_at = current_time + timedelta(seconds=travel_seconds)
+                if node.status == MapResourceNode.Status.OPEN and node.expires_at <= arrive_at:
+                    raise GameError("该资源点即将过期，无法在消失前抵达")
+
                 total_troops = sum(norm_troops.values())
                 max_troop_capacity = sum(int(compute_guest_troop_capacity(guest)) for guest in guests)
                 if total_troops > max_troop_capacity:
-                    raise GameError(f"携带护院数量({total_troops})超出所选门客总带兵上限({max_troop_capacity})")
+                    raise GameError(f"携带护院数量（{total_troops}）超出所选门客总带兵上限（{max_troop_capacity}）")
 
                 action_verb = "增援" if is_reinforcement else "出征"
                 try:
@@ -994,14 +1008,15 @@ def deploy_to_resource_node(
                 occupation.guests.set(guests)
 
                 if holder_locked is not None and not is_reinforcement:
+                    robbery_pct = int(round(resolved_config.rules.robbery_ratio * 100))
                     create_message(
                         manor=holder_locked,
                         kind=Message.Kind.SYSTEM,
                         title=f"资源点警报：「{node.name}」正遭敌军进犯",
                         body=(
                             f"{attacker_locked.display_name} 已派兵向你占领的 {node.tier}级「{node.name}」进发，"
-                            f"预计于 {timezone.localtime(arrive_at).strftime('%H:%M:%S')} 抵达交战！"
-                            f"（交战双方门客与护院均满状态零折损；若战败将被抢夺 70% 当前未归队收益）"
+                            f"预计于 {timezone.localtime(arrive_at).strftime('%m-%d %H:%M:%S')} 抵达交战！\n"
+                            f"（交战双方门客与护院均满状态零折损；若战败且对方未达今日掠夺上限，将被抢夺 {robbery_pct}% 当前未归队收益）"
                         ),
                     )
 
@@ -1104,11 +1119,12 @@ def recall_resource_node_occupation(
 
         has_incoming = _has_enemy_marching_to_node(node, locked_manor, now=current_time)
         if not has_incoming and occ.recall_locked_until and occ.recall_locked_until > current_time:
-            remain_min = max(1, int((occ.recall_locked_until - current_time).total_seconds() // 60) + 1)
+            remain_min = max(1, math.ceil((occ.recall_locked_until - current_time).total_seconds() / 60))
             raise GameError(f"夺点立足保护期内暂不可主动召回（剩余约 {remain_min} 分钟）")
         if has_incoming and not confirm_flee:
+            robbery_pct = int(round(resolved_config.rules.robbery_ratio * 100))
             raise GameError(
-                "当前有敌军正在赶来抢夺，无法按普通召回撤离；如需弃点撤军请确认（将遗落 70% 当前未归队收益）"
+                f"当前有敌军正在赶来抢夺，无法按普通召回撤离；如需弃点撤军请确认（将遗落 {robbery_pct}% 当前未归队收益）"
             )
 
         live_deplete_at = _estimate_live_deplete_time(
@@ -1481,6 +1497,7 @@ def _process_resource_node_arrival_once(
                 and defender_occ.manor_id == attacker_occ.manor_id
             )
             merged_snapshots: list[dict[str, Any]] = []
+            merge_fail_reason = "原驻守状态已结束或资源点已易主/枯竭"
             if can_merge and defender_occ is not None:
                 merged_snapshots = [dict(s) for s in (defender_occ.guest_snapshots or [])]
                 existing_guest_ids = {
@@ -1497,6 +1514,7 @@ def _process_resource_node_arrival_once(
                         existing_guest_ids.add(int(snap_gid))
                 if len(merged_snapshots) > int(attacker_manor.max_squad_size):
                     can_merge = False
+                    merge_fail_reason = f"合并后门客人数超出悠嘻宝塔上限（{attacker_manor.max_squad_size}名）"
 
             if not can_merge or defender_occ is None:
                 # 若当前由其他玩家占领中，先将前序结算结果落盘，避免丢失其进度
@@ -1556,9 +1574,9 @@ def _process_resource_node_arrival_once(
                 create_message(
                     manor=attacker_manor,
                     kind=Message.Kind.SYSTEM,
-                    title=f"增援返程：{node.tier}级「{node.name}」已易主或结束驻守",
+                    title=f"增援返程：{node.tier}级「{node.name}」",
                     body=(
-                        f"你的增援部队抵达 {node.tier}级「{node.name}」时，原驻守状态已结束或资源点已易主/枯竭，"
+                        f"你的增援部队抵达 {node.tier}级「{node.name}」时，因{merge_fail_reason}未能合流，"
                         f"增援部队未发生战斗，正全员零折损安全返程。"
                     ),
                 )
@@ -1652,16 +1670,22 @@ def _process_resource_node_arrival_once(
                 partial(_schedule_task, "complete_resource_node_occupation_task", defender_occ.pk, new_countdown),
                 robust=True,
             )
+            capped_by_hold = current_time + timedelta(seconds=deplete_seconds) >= hard_cap_at
+            reinf_eta_note = (
+                f"预计最长驻守 {_format_duration_cn(new_countdown)} 后携全额收益自动归队（届时未采空部分将释放回无主状态）。"
+                if capped_by_hold
+                else f"预计 {_format_duration_cn(new_countdown)} 后采空并自动归队。"
+            )
             create_message(
                 manor=attacker_manor,
                 kind=Message.Kind.SYSTEM,
                 title=f"增援合流成功：{node.tier}级「{node.name}」",
                 body=(
-                    f"你的增援部队（{added_guest_count}名门客 / {added_troop_count}护院）已顺利并入 "
+                    f"你的增援部队（{added_guest_count}名门客 / {added_troop_count}名护院）已顺利并入 "
                     f"{node.tier}级「{node.name}」主驻军！\n"
-                    f"合流后总驻守：{len(merged_snapshots)}名门客 / {sum(merged_troops.values())}护院，"
+                    f"合流后总驻守：{len(merged_snapshots)}名门客 / {sum(merged_troops.values())}名护院，"
                     f"最新采集效率：{new_multiplier_bp / 100:.1f}%，"
-                    f"预计 {_format_duration_cn(new_countdown)} 后采空自动回归。"
+                    f"{reinf_eta_note}"
                 ),
             )
             return True
@@ -1672,6 +1696,10 @@ def _process_resource_node_arrival_once(
             or int(node.pool_units_remaining) <= 0
             or (node.status == MapResourceNode.Status.OPEN and node.expires_at <= current_time)
         ):
+            is_expired_node = node.status == MapResourceNode.Status.EXPIRED or (
+                node.status == MapResourceNode.Status.OPEN and node.expires_at <= current_time
+            )
+            gone_reason = "已过期消失" if is_expired_node else "已采空消失"
             if node.status == MapResourceNode.Status.OPEN and node.expires_at <= current_time:
                 node.status = MapResourceNode.Status.EXPIRED
                 node.dropped_loot = empty_yield_dict()
@@ -1694,7 +1722,7 @@ def _process_resource_node_arrival_once(
                 manor=attacker_manor,
                 kind=Message.Kind.SYSTEM,
                 title=f"出征返程：「{node.name}」已消失",
-                body=f"你的部队抵达 {node.tier}级「{node.name}」时该资源点已采空消失，部队正全员安全返程。",
+                body=f"你的部队抵达 {node.tier}级「{node.name}」时该资源点{gone_reason}，部队正全员安全返程。",
             )
             return True
 
@@ -1784,10 +1812,23 @@ def _process_resource_node_arrival_once(
                     if yield_has_assets(attacker_occ.protected_bonus)
                     else ""
                 )
+                robbery_pct = int(round(resolved_config.rules.robbery_ratio * 100))
+                robbery_limit = int(resolved_config.rules.daily_robbery_limit)
+                max_hold_real = max(
+                    1,
+                    int(math.ceil(int(resolved_config.rules.max_hold_seconds) / max(1.0, time_scale_mult))),
+                )
+                npc_eta_note = (
+                    f"预计最长驻守 {_format_duration_cn(deplete_seconds)} 后携 100% 收益自动归队（届时未采空部分将释放回无主状态）。"
+                    if deplete_seconds >= max_hold_real
+                    else f"预计 {_format_duration_cn(deplete_seconds)} 后采空并携 100% 收益自动归队。"
+                )
                 if yield_has_assets(attacker_occ.loot_yield):
                     dropped_note = f"\n缴获前任弃点遗留物资：{_format_yield_text(attacker_occ.loot_yield)}"
                 elif dropped_skipped_by_cap:
-                    dropped_note = "\n（今日 70% 掠夺收益次数已达上限，未能拾取前任弃点遗留物资）"
+                    dropped_note = (
+                        f"\n（今日掠夺/拾取弃点物资次数已达上限 {robbery_limit} 次，未能拾取前任弃点遗留物资）"
+                    )
                 else:
                     dropped_note = ""
                 create_message(
@@ -1795,9 +1836,9 @@ def _process_resource_node_arrival_once(
                     kind=Message.Kind.BATTLE,
                     title=f"占领成功：{node.tier}级「{node.name}」",
                     body=(
-                        f"你的部队击败了 {node.tier}级「{node.name}」驻军并开始采集剩余矿池（剩余 {node.remaining_ratio * 100:.1f}%）！"
+                        f"你的部队击败了 {node.tier}级「{node.name}」驻军并开始采集该矿池（当前剩余 {node.remaining_ratio * 100:.1f}%）！"
                         f"当前采集效率：{attacker_occ.effective_multiplier_bp / 100:.1f}%，"
-                        f"预计 {_format_duration_cn(deplete_seconds)} 后采空并携 100% 收益自动回归。{bonus_note}{dropped_note}"
+                        f"{npc_eta_note}{bonus_note}{dropped_note}"
                     ),
                     battle_report=report,
                 )
@@ -1884,7 +1925,7 @@ def _process_resource_node_arrival_once(
             elif is_newbie_blocked:
                 mail_title = f"免战返程：「{node.name}」已由他人占领"
                 mail_body = (
-                    f"你的部队抵达 {node.tier}级「{node.name}」时该资源点已被其他领主抢先占领，"
+                    f"你的部队抵达 {node.tier}级「{node.name}」时该资源点已被其他庄主抢先占领，"
                     f"因当前处于新手保护期无法发起抢夺，部队已自动安全返程。"
                 )
             else:
@@ -2047,7 +2088,20 @@ def _process_resource_node_arrival_once(
                     )
 
             loot_text = _format_yield_text(attacker_occ.loot_yield)
-            cap_note = "（今日 70% 掠夺收益次数已达上限，本次仅夺取据点）" if robbery_capped else ""
+            robbery_pct = int(round(resolved_config.rules.robbery_ratio * 100))
+            robbery_limit = int(resolved_config.rules.daily_robbery_limit)
+            max_hold_real = max(
+                1,
+                int(math.ceil(int(resolved_config.rules.max_hold_seconds) / max(1.0, time_scale_mult))),
+            )
+            pvp_eta_note = (
+                f"预计最长驻守 {_format_duration_cn(deplete_seconds)} 后携全额收益自动归队（届时未采空部分将释放回无主状态）。"
+                if deplete_seconds >= max_hold_real
+                else f"预计 {_format_duration_cn(deplete_seconds)} 后采空并自动归队。"
+            )
+            cap_note = (
+                f"（今日掠夺/拾取弃点物资次数已达上限 {robbery_limit} 次，本次仅夺取据点）" if robbery_capped else ""
+            )
             create_message(
                 manor=attacker_manor,
                 kind=Message.Kind.BATTLE,
@@ -2056,19 +2110,25 @@ def _process_resource_node_arrival_once(
                     f"你的部队击败了 {defender_manor.display_name if defender_manor else '敌方'}，"
                     f"成功夺取 {node.tier}级「{node.name}」（矿池剩余 {node.remaining_ratio * 100:.1f}%）！\n"
                     f"暂存战利品（随部队归队入账）：{loot_text}{cap_note}\n"
-                    f"当前采集效率：{attacker_occ.effective_multiplier_bp / 100:.1f}%，预计 {_format_duration_cn(deplete_seconds)} 后采空自动回归。"
+                    f"当前采集效率：{attacker_occ.effective_multiplier_bp / 100:.1f}%，{pvp_eta_note}"
                 ),
                 battle_report=report,
             )
             if defender_manor is not None:
                 kept_total = merge_yield_dicts(defender_kept, defender_occ.protected_bonus)
+                if yield_has_assets(loot_stolen):
+                    stolen_line = f"被抢夺收益（{robbery_pct}%）：{_format_yield_text(loot_stolen)}"
+                elif robbery_capped:
+                    stolen_line = "被抢夺收益：无（对方今日掠夺次数已满，收益全额保留）"
+                else:
+                    stolen_line = "被抢夺收益：无"
                 create_message(
                     manor=defender_manor,
                     kind=Message.Kind.BATTLE,
                     title=f"资源点失守：{node.tier}级「{node.name}」",
                     body=(
                         f"你在 {node.tier}级「{node.name}」的驻守部队被 {attacker_manor.display_name} 击败，门客与护院均零折损返程中。\n"
-                        f"被抢夺收益（70%）：{_format_yield_text(loot_stolen)}\n"
+                        f"{stolen_line}\n"
                         f"保底带回收益：{_format_yield_text(kept_total)}"
                     ),
                     battle_report=report,
@@ -2443,26 +2503,35 @@ def finalize_resource_node_return(
         yield_text = _format_yield_text({"resources": granted_resources, "items": granted_items})
         overflow_payload = normalize_yield_dict({"resources": overflow_resources, "items": overflow_items})
         squad_noun = "增援部队" if occ.is_reinforcement else "部队"
+        rules_cfg = get_resource_node_config().rules
+        early_loss_pct = int(round(max(0.0, 1.0 - float(rules_cfg.early_recall_keep_ratio)) * 100))
+        robbery_pct = int(round(float(rules_cfg.robbery_ratio) * 100))
         lines = [
-            f"你的{squad_noun}已从 {node.tier}级「{node.name}」安全归队（结束原因：{reason_label}），全员门客与护院完好无损。",
+            f"你的{squad_noun}已从 {node.tier}级「{node.name}」安全归队（{reason_label}），全员门客与护院完好无损。",
         ]
         if yield_has_assets({"resources": granted_resources, "items": granted_items}):
             lines.append(f"本次已自动入库收益：{yield_text}")
         if yield_has_assets(occ.lost_to_robbery):
             if occ.end_reason == ResourceNodeOccupation.EndReason.MANUAL_RECALL:
-                lines.append(f"本次提前召回损耗（20%）：{_format_yield_text(occ.lost_to_robbery)}")
+                lines.append(f"本次提前召回损耗（{early_loss_pct}%）：{_format_yield_text(occ.lost_to_robbery)}")
             else:
-                lines.append(f"本次被抢夺/遗落收益（70%）：{_format_yield_text(occ.lost_to_robbery)}")
+                lines.append(f"本次被抢夺/遗落收益（{robbery_pct}%）：{_format_yield_text(occ.lost_to_robbery)}")
         if yield_has_assets(overflow_payload):
-            lines.append(f"仓库空间不足，以下溢出物资已附于本邮件附件中：{_format_yield_text(overflow_payload)}")
+            lines.append(f"仓库空间不足，以下溢出物资已附于本消息附件中：{_format_yield_text(overflow_payload)}")
         hermit_outcome = occ.hermit_outcome or {}
         if hermit_outcome.get("triggered"):
             if hermit_outcome.get("kind") == "hermit":
                 lines.append(
-                    f"山野奇遇：你结缘了隐士「{hermit_outcome.get('guest_name', '隐士')}」，请前往邮箱查收专属隐士领取邮件！"
+                    f"山野奇遇：你结缘了隐士「{hermit_outcome.get('guest_name', '隐士')}」，请前往消息中心查收专属隐士领取消息！"
                 )
             elif hermit_outcome.get("kind") == "fallback_gift":
-                lines.append("山野奇遇：已将高士赠礼一并随本次收益带回庄园！")
+                gift_reason = (
+                    "你当前处于个人隐士结缘冷却期内"
+                    if hermit_outcome.get("reason") == "personal_cooldown"
+                    else "你已集齐全部隐士"
+                )
+                gift_text = _format_yield_text(hermit_outcome.get("gift"))
+                lines.append(f"山野奇遇：因{gift_reason}，高士赠礼（{gift_text}）已随本次收益带回庄园！")
 
         mail_attachments: dict[str, Any] = {}
         if overflow_payload["resources"]:

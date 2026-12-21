@@ -60,7 +60,7 @@
                                 <th class="tw-mission-difficulty-col text-center">任务难度</th>
                                 <th class="tw-mission-meta-col text-center">类型</th>
                                 <th class="tw-mission-meta-col text-center">本周剩余</th>
-                                <th class="tw-mission-action-col text-center">详情</th>
+                                <th class="tw-mission-action-col text-center">操作</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -156,18 +156,33 @@
                 {% endif %}
                 {% endif %}
                 {% if selected_mission.is_defense %}
-                    <span class="tw-chip">自动使用空闲门客</span>
+                    <span class="tw-chip">自动上阵空闲门客与护院</span>
                     <span class="tw-chip">不占出征上限</span>
                 {% else %}
                     <span class="tw-chip">队伍上限 {{ max_squad }}</span>
                 {% endif %}
                 <span class="tw-chip">消耗 {{ mission_action_point_cost }} 行动力</span>
+                {% if selected_scaling_preview %}
+                <span class="tw-chip">当前档位 {{ selected_scaling_preview.current_label }}{% if selected_scaling_preview.current_bell_range %} · 铃铛 {{ selected_scaling_preview.current_bell_range }}{% endif %}</span>
+                {% endif %}
             </div>
+            {% if selected_scaling_preview %}
+            <section class="tw-task-detail-section mb-4">
+                <h5 class="text-text-primary text-base font-bold mb-2">声望分级（当前声望 {{ selected_scaling_preview.prestige }}）</h5>
+                <div class="flex flex-wrap gap-2">
+                    {% for tier in selected_scaling_preview.tiers %}
+                    <span class="tw-chip {% if tier.is_current %}font-bold{% endif %}">
+                        {{ tier.label }}（{{ tier.range_label }} · 铃铛 {{ tier.bell_range }}）{% if tier.is_current %} · 当前{% endif %}
+                    </span>
+                    {% endfor %}
+                </div>
+            </section>
+            {% endif %}
             <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
                 <div class="task-info tw-task-detail-stack">
                     <section class="tw-task-detail-section">
                         <h5 class="text-text-primary text-lg font-bold mb-3">任务简介</h5>
-                        <p class="tw-muted mb-0">{% if qiannv or selected_is_guild_mission %}{{ selected_mission.description|linebreaksbr }}{% else %}{{ selected_mission.description }}{% endif %}</p>
+                        <p class="tw-muted mb-0">{{ selected_mission.description|linebreaksbr }}</p>
                     </section>
                     {% if selected_is_guild_mission %}
                     <section class="tw-task-detail-section">
@@ -178,7 +193,7 @@
                     <section class="tw-task-detail-section">
                         <h5 class="text-text-primary text-lg font-bold mb-2">敌人情报</h5>
                         <div class="tw-enemy-grid">
-                            {% for entry in selected_mission.enemy_guests %}
+                            {% for entry in selected_enemy_guests|default:selected_mission.enemy_guests %}
                                 {% with key=entry|guest_key %}
                                 {% with template=guest_templates|get_item:key %}
                                 {% with label=entry|guest_label:guest_labels %}
@@ -217,7 +232,7 @@
                         </div>
                     </section>
                     {% if world_unique_guest_status %}
-                    {% include "gameplay/includes/mission_unique_guest_status.html" with status=world_unique_guest_status guest_name="吕布" available_message="当前可使用吕布召唤卷轴招募" only %}
+                    {% include "gameplay/includes/mission_unique_guest_status.html" with status=world_unique_guest_status guest_name="吕布" available_message="当前可使用吕布招募卷轴招募" only %}
                     {% endif %}
                     {% for status in chiyou_unique_guest_statuses %}
                     {% include "gameplay/includes/mission_unique_guest_status.html" with status=status guest_name=status.guest_name available_message="当前在野，可消耗100张蚩尤卡选择招募" only %}
@@ -288,7 +303,7 @@
                                         {% for guest in available_guests %}
                                             <label class="tw-raid-guest-option">
                                                 <input type="checkbox" name="guest_ids" value="{{ guest.id }}"
-                                                       data-task-guest data-agility="{{ guest.agility }}" data-troop-capacity="{{ guest.troop_capacity }}" data-current-hp="{{ guest.current_hp }}" data-max-hp="{{ guest.max_hp }}" data-healthy="{% if guest.current_hp >= guest.max_hp %}1{% else %}0{% endif %}"{% if qiannv and guest.template.key == 'orig_ning_caichen' %} data-ning{% endif %}>
+                                                       data-task-guest data-agility="{{ guest.agility }}" data-troop-capacity="{{ guest.troop_capacity }}" data-current-hp="{{ guest.current_hp }}" data-max-hp="{{ guest.max_hp }}" data-healthy="{% if guest.current_hp >= guest.max_hp %}1{% else %}0{% endif %}"{% if guest.has_rudolph_sleigh_express %} data-rudolph-express="1"{% endif %}{% if qiannv and guest.template.key == 'orig_ning_caichen' %} data-ning{% endif %}>
                                                 <span class="tw-raid-guest-card">
                                                     <span class="tw-guest-avatar">
                                                         {% with guest_avatar=guest.avatar_url %}
@@ -397,7 +412,7 @@
                                     <button type="submit" class="tw-btn-secondary" disabled>本帮本周总次数已满</button>
                                 {% elif not selected_is_guild_mission and selected_attempts >= selected_daily_limit %}
                                     <button type="submit" class="tw-btn-secondary" disabled>
-                                        {% if selected_mission.is_defense %}无法接受{% else %}无法出征{% endif %}
+                                        今日次数已用完
                                     </button>
                                 {% elif not can_afford_entry_cost %}
                                     <button type="submit" class="tw-btn-secondary" disabled>
@@ -409,7 +424,7 @@
                                     </button>
                                 {% elif not available_guests and not selected_mission.is_defense %}
                                     <button type="submit" class="tw-btn-secondary" disabled>
-                                        无法出征
+                                        暂无空闲门客
                                     </button>
                                 {% else %}
                                     <button type="submit" class="tw-btn-primary" {% if not selected_mission.is_defense %}data-task-submit{% endif %}>

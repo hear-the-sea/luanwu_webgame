@@ -254,7 +254,7 @@ def compute_set_combat_effects(
             passives.append(
                 {
                     "key": f"set_bonus:{set_key}:{pieces or index + 1}",
-                    "name": set_description or set_key,
+                    "name": set_description or "套装效果",
                     "kind": "passive",
                     "passive_config": {
                         "triggers": [

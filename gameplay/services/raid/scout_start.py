@@ -19,7 +19,9 @@ def format_scout_cooldown_message(remaining_seconds: int | None) -> str:
     remaining = max(0, int(remaining_seconds or 0))
     minutes = remaining // 60
     seconds = remaining % 60
-    return f"侦察冷却中，剩余 {minutes}分{seconds}秒"
+    if minutes > 0:
+        return f"侦察冷却中，剩余 {minutes}分钟{seconds}秒"
+    return f"侦察冷却中，剩余 {seconds}秒"
 
 
 def _normalize_scout_block_reason(reason: str) -> str:
@@ -29,6 +31,8 @@ def _normalize_scout_block_reason(reason: str) -> str:
         reason.replace("新手保护期内无法发起攻击", "新手保护期内无法发起侦察")
         .replace("免战牌保护期内无法发起攻击", "免战牌保护期内无法发起侦察")
         .replace("不能攻击自己的庄园", "不能侦察自己的庄园")
+        .replace("该目标仅限群雄逐鹿交手，不可在大地图踢馆", "该目标仅限群雄逐鹿交手，不可在大地图侦察")
+        .replace("该庄园当前无法交战", "该庄园当前无法侦察")
         .replace("无法攻击", "无法侦察")
     )
 

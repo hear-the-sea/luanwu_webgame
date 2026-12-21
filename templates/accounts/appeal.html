@@ -6,9 +6,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="format-detection" content="telephone=no, email=no, address=no">
+    <meta name="robots" content="noindex, nofollow">
     <title>账号封禁申诉 - 春秋乱世庄园主</title>
     <link rel="icon" type="image/png" sizes="64x64" href="{% static 'images/favicon-64.png' %}">
     <link rel="icon" href="{% static 'images/favicon.ico' %}" sizes="any">
+    <link rel="apple-touch-icon" sizes="180x180" href="{% static 'images/apple-touch-icon.png' %}">
     <link rel="stylesheet" href="{% static 'css/style.css' %}">
     <link rel="stylesheet" href="{% static 'css/tailwind.css' %}">
     <link rel="stylesheet" href="{% static 'css/ux-shell-enhancements.css' %}">
@@ -41,9 +43,6 @@
                             <p class="m-0"><strong>封禁原因：</strong>{{ ban_reason }}</p>
                             <p class="m-0"><strong>解封时间：</strong>{% if banned_until %}{{ banned_until|date:"Y-m-d H:i" }}{% else %}永久（申诉通过可解除）{% endif %}</p>
                             {% endif %}
-                            {% if rule_version %}
-                            <p class="m-0"><strong>规则版本：</strong>{{ rule_version }}</p>
-                            {% endif %}
                         </div>
 
                         {% if pending_appeal %}
@@ -60,6 +59,7 @@
                                 <div class="tw-form-field">
                                     <label for="id_reason_category">申诉原因分类</label>
                                     <select id="id_reason_category" name="reason_category" class="input" required>
+                                        <option value=""{% if not selected_category %} selected{% endif %}>请选择申诉原因…</option>
                                         {% for value, label in reason_choices %}
                                         <option value="{{ value }}"{% if value == selected_category %} selected{% endif %}>{{ label }}</option>
                                         {% endfor %}

@@ -556,7 +556,7 @@ def test_migration_0119_unforgettable_and_rarity_upgrade_sync(django_user_model)
     token_1_tpl.refresh_from_db()
     token_2_tpl.refresh_from_db()
     assert "保留专属技能" in token_1_tpl.description
-    assert "专属技能同步进阶为紫色品质" in token_2_tpl.description
+    assert "专属技能同步进阶为紫色稀有度" in token_2_tpl.description
 
     # 专属技能不可遗忘
     pf_blue_guest_skill = existing_pf_green.guest_skills.get(skill__key="pan_feng_kaishan_liejia")

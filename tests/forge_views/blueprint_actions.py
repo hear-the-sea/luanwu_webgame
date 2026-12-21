@@ -41,7 +41,7 @@ class TestSynthesizeBlueprintEquipmentView:
             data={"blueprint_key": "bp_dummy", "quantity": "1", "category": "helmet", "mode": "synthesize"},
         )
         assert_forge_redirect(response, mode="synthesize", category="helmet")
-        assert any("操作失败，请稍后重试" in message for message in response_messages(response))
+        assert any("操作失败，请稍后再试" in message for message in response_messages(response))
 
     def test_synthesize_blueprint_equipment_rejects_invalid_quantity(self, manor_with_user, monkeypatch):
         _manor, client = manor_with_user

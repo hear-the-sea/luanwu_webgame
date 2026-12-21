@@ -65,7 +65,7 @@ def format_bulk_recruit_success_message(succeeded_guests: list[Any], *, preview_
         return ""
 
     preview_names = [guest.display_name for guest in succeeded_guests[:preview_limit]]
-    preview = ", ".join(preview_names)
+    preview = "、".join(preview_names)
     if total > preview_limit:
         remaining = total - preview_limit
         return f"成功招募 {total} 名门客：{preview} 等 {remaining} 名"
@@ -186,15 +186,15 @@ def _format_failed_candidate_message(failed_candidates: list[Any]) -> str:
 
     parts: list[str] = []
     if unique_busy_count > 0:
-        parts.append(f"{unique_busy_count} 名唯一名将正被其他庄园争夺，请稍后重试")
+        parts.append(f"{unique_busy_count} 名唯一门客正被其他庄园争夺，请稍后重试")
     if unique_unavailable_count > 0:
-        parts.append(f"{unique_unavailable_count} 名唯一名将已投奔他处")
+        parts.append(f"{unique_unavailable_count} 名唯一门客已投奔他处")
     if already_owned_count > 0:
         parts.append(f"{already_owned_count} 名候选已有同名门客")
     if not_recruitable_count > 0:
         parts.append(f"{not_recruitable_count} 名候选仅可通过专属途径获得")
     if expired_count > 0:
-        parts.append(f"{expired_count} 名候选已超过保留期限自动离开")
+        parts.append(f"{expired_count} 名候选已超过24小时保留期限，自动离开")
     if stale_count > 0:
         parts.append(f"{stale_count} 名候选已失效或已被处理")
     if capacity_failed_count > 0:
@@ -224,16 +224,18 @@ def candidate_action_success_response(
     if outcome.action == "retain":
         if outcome.affected_count:
             expected_retainers = outcome.affected_count * RETAINERS_PER_CANDIDATE
-            gained_retainers = outcome.retainers_gained if outcome.retainers_gained > 0 else expected_retainers
+            gained_retainers = outcome.retainers_gained
             if gained_retainers < expected_retainers:
                 overflow_count = expected_retainers - gained_retainers
-                success_message = f"共获得 {gained_retainers} 名家丁，家丁房已补满（溢出 {overflow_count} 名已作废）。"
+                success_message = (
+                    f"共招募 {gained_retainers} 名家丁，家丁房已满（其余 {overflow_count} 名未能安置，已自行散去）。"
+                )
             else:
-                success_message = f"共获得 {gained_retainers} 名家丁。"
+                success_message = f"共招募 {gained_retainers} 名家丁。"
             if is_ajax:
                 message = success_message
                 if outcome.error_message:
-                    message = f"{message} {outcome.error_message}"
+                    message = f"{message.rstrip('。；')}；{outcome.error_message}"
                 return recruitment_hall_response(
                     request,
                     manor,

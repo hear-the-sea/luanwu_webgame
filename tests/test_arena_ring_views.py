@@ -58,7 +58,7 @@ def test_ring_public_pages_hide_uninspected_lineup(ring_view_world):
     assert "青龙擂" in body and "白虎擂" in body
     assert "查看阵容" in body
     assert "查看阵容 · 20万" not in body
-    assert "纯玩家对战测试" in body
+    assert "切磋试阵专用 · 不发放奖励、不损兵伤将" in body
     assert "演武台" in body and "龙虎擂台" not in body
     assert 'class="ring-loadout-overlay ring-loadout-overlay--qinglong tw-modal-overlay"' in body
     assert 'role="dialog" aria-modal="false"' in body
@@ -275,8 +275,8 @@ def test_ring_loadout_combines_manor_and_bank_troops(ring_view_world):
     TroopBankStorage.objects.create(manor=owner, troop_template=bank_only, count=15)
     response = client.get(reverse("gameplay:arena_rings"))
     body = response.content.decode()
-    assert "持有 30（庄园 10 / 钱庄 20）" in body
-    assert "持有 15（庄园 0 / 钱庄 15）" in body
+    assert "自由配兵（不消耗实际持有，自有参考 30）" in body
+    assert "自由配兵（不消耗实际持有，自有参考 15）" in body
     rows = {row["key"]: row for row in response.context["ring_troop_rows"]}
     assert rows[shared.key]["available"] == 30
     assert rows[bank_only.key]["available"] == 15

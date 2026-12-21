@@ -187,7 +187,8 @@ def test_signup_blocks_third_account_on_same_signed_device_cookie(client):
     )
     assert resp.status_code == 200
     assert User.objects.filter(username="dev-u3").exists() is False
-    assert "最多 2 个账号" in resp.content.decode("utf-8")
+    assert "最多 2 个" in resp.content.decode("utf-8")
+    assert "已达上限" in resp.content.decode("utf-8")
 
 
 # ============ 2. 遥测采集与前端上报接口 ============

@@ -109,16 +109,16 @@ def process_auction_delivery(
             message = create_message_func(
                 manor=delivery.manor,
                 kind="reward",
-                title="【拍卖行】恭喜您成功拍得物品",
+                title="【拍卖行】恭喜你成功拍得物品",
                 body=(
-                    f"恭喜！您成功拍得 {delivery.item_template.name} ×{delivery.quantity}！\n\n"
+                    f"恭喜！你成功拍得 {delivery.item_template.name} ×{delivery.quantity}！\n\n"
                     f"拍卖详情：\n"
                     f"- 物品：{delivery.item_template.name}\n"
                     f"- 数量：{delivery.quantity}\n"
                     f"- 结算价：{delivery.settlement_price} 金条（统一结算价）\n"
                     f"- 中标人数：{delivery.total_winners}\n"
                     f"- 拍卖轮次：第{delivery.slot.round.round_number}轮\n\n"
-                    f"物品已通过附件发放，请查收。"
+                    f"物品已随本消息附件寄出，请点击“领取”存入庄园仓库。"
                 ),
                 attachments={
                     "items": {delivery.item_template.key: delivery.quantity},
@@ -143,7 +143,7 @@ def process_auction_delivery(
         notification_user_id = delivery.manor.user_id
         notification_payload = {
             "kind": "auction_won",
-            "title": "【拍卖行】恭喜您成功拍得物品",
+            "title": "【拍卖行】恭喜你成功拍得物品",
             "item_name": delivery.item_template.name,
             "item_key": delivery.item_template.key,
             "quantity": delivery.quantity,

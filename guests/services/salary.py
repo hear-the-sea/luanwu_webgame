@@ -148,7 +148,7 @@ def quote_all_salaries(
         else list(Guest.objects.filter(manor=manor).select_related("template").order_by("id"))
     )
     if any(int(guest.manor_id) != int(manor.id) for guest in resolved_guests):
-        raise GuestOwnershipError(message="门客不存在或不属于该庄园")
+        raise GuestOwnershipError(message="门客不存在或不属于你的庄园")
     return _quote_salary_batch(
         resolved_guests,
         for_date=salary_date,
@@ -267,7 +267,7 @@ def pay_all_salaries_locked(
     if _guests is not None:
         expected_guests = list(_guests)
         if any(int(guest.manor_id) != int(manor.id) for guest in expected_guests):
-            raise GuestOwnershipError(message="门客不存在或不属于该庄园")
+            raise GuestOwnershipError(message="门客不存在或不属于你的庄园")
         expected_guest_ids = tuple(int(guest.id) for guest in expected_guests)
         if expected_guest_ids != locked_guest_ids:
             raise ValueError("expected salary roster does not match locked roster")

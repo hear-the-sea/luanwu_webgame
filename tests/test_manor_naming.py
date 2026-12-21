@@ -226,5 +226,5 @@ def test_rename_manor_rejects_missing_rename_card_with_explicit_error(django_use
     user = django_user_model.objects.create_user(username="manor_rename_missing_card", password="pass12345")
     manor = ensure_manor(user)
 
-    with pytest.raises(ManorRenameItemError, match="庄园命名卡道具未配置"):
+    with pytest.raises(ManorRenameItemError, match="更名功能暂不可用，请联系管理员"):
         rename_manor(manor, "Harbor02", consume_item=True)

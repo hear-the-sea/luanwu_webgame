@@ -16,25 +16,25 @@ if TYPE_CHECKING:
 STATUS_DEFINITIONS: Dict[str, Dict[str, Any]] = {
     "armor_broken": {
         "label": "破甲",
-        "message": "护甲受损",
+        "message": "护甲受损，防御降低25%",
         "skip_action": False,
         "defense_multiplier": 0.75,
     },
     "bound": {"label": "束缚", "message": "被束缚，无法行动", "skip_action": True},
     "stunned": {
         "label": "眩晕",
-        "message": "眩晕中",
+        "message": "陷入眩晕，无法行动",
         "skip_action": True,
     },
     "weakened": {
-        "label": "士气低落",
-        "message": "士气低落",
+        "label": "虚弱",
+        "message": "虚弱，伤害降低30%",
         "skip_action": False,
         "damage_reduction": 0.3,  # 伤害降低30%
     },
     "slowed": {
         "label": "迟缓",
-        "message": "身法迟滞，敏捷↓30%",
+        "message": "身法迟滞，敏捷降低30%",
         "skip_action": False,
         "agility_multiplier": 0.70,
     },
@@ -113,13 +113,13 @@ def apply_status_effect(target: "Combatant", status: str, duration: int, defer: 
 def get_status_label(status: str) -> str:
     """获取状态的显示名称"""
     definition = STATUS_DEFINITIONS.get(status, {})
-    return definition.get("label", status)
+    return definition.get("label", "异常状态")
 
 
 def get_status_message(status: str) -> str:
     """获取状态生效时的提示文本"""
     definition = STATUS_DEFINITIONS.get(status, {})
-    return definition.get("message", "状态效果发动中")
+    return definition.get("message", "受异常状态影响")
 
 
 def get_damage_penalty(actor: "Combatant") -> float:

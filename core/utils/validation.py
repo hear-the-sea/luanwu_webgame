@@ -144,13 +144,13 @@ def require_positive_int(value: Any, *, contract_name: str) -> int:
     """
     context = {"contract_name": contract_name, "invalid_value": value}
     if value is None or isinstance(value, bool):
-        raise GameError("数据异常，请稍后重试", **context)
+        raise GameError("数据异常，请稍后再试", **context)
     try:
         parsed = int(value)
     except (TypeError, ValueError) as exc:
-        raise GameError("数据异常，请稍后重试", **context) from exc
+        raise GameError("数据异常，请稍后再试", **context) from exc
     if parsed <= 0:
-        raise GameError("数据异常，请稍后重试", **context)
+        raise GameError("数据异常，请稍后再试", **context)
     return parsed
 
 
@@ -254,7 +254,7 @@ def sanitize_error_message(error: Exception) -> str:
     """
     if isinstance(error, GameError):
         return error.message
-    return "操作失败，请稍后重试"
+    return "操作失败，请稍后再试"
 
 
 def safe_redirect_url(request: HttpRequest, url: Optional[str], default: str) -> str:

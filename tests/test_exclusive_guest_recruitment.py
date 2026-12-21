@@ -77,7 +77,7 @@ def test_old_candidate_cannot_finalize_a_disabled_guest(exclusive_world, key):
     manor, pool, templates, _ = exclusive_world
     template = next(t for t in templates if t.key == key)
     pending = candidate(manor, pool, template)
-    with pytest.raises(RecruitmentCandidateStateError, match="无法普通招募"):
+    with pytest.raises(RecruitmentCandidateStateError, match="无法通过普通招募获取"):
         finalize_candidate(pending)
     assert not Guest.objects.filter(manor=manor).exists()
     assert RecruitmentCandidate.objects.filter(pk=pending.pk).exists()

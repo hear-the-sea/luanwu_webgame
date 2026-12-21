@@ -129,7 +129,7 @@ class TestPostOperations:
         assert response.status_code == 302
         assert response.url == reverse("gameplay:dashboard")
         messages = [str(m) for m in get_messages(response.wsgi_request)]
-        assert any("操作失败，请稍后重试" in m for m in messages)
+        assert any("操作失败，请稍后再试" in m for m in messages)
 
     def test_upgrade_building_programming_error_bubbles_up(self, manor_with_user, monkeypatch):
         manor, client = manor_with_user
@@ -201,7 +201,7 @@ class TestPostOperations:
         expected_events = resource_event_count + int(expected_silver > 1234 or expected_grain > 5678)
         assert (manor.silver, manor.grain, manor.action_points) == (expected_silver, expected_grain, 4)
         assert manor.resource_events.count() == expected_events
-        assert any("已退还 80%" in str(message) for message in get_messages(response.wsgi_request))
+        assert any("已按 80%（向下取整）退还" in str(message) for message in get_messages(response.wsgi_request))
 
     def test_cancel_technology_upgrade_clears_timer_without_refunding_silver(self, manor_with_user):
         manor, client = manor_with_user
@@ -231,7 +231,7 @@ class TestPostOperations:
         expected_silver = min(manor.silver_capacity, 2468 + refund_silver)
         assert manor.silver == expected_silver
         assert manor.resource_events.count() == resource_event_count + int(expected_silver > 2468)
-        assert any("已退还 80%" in str(message) for message in get_messages(response.wsgi_request))
+        assert any("已按 80%（向下取整）退还" in str(message) for message in get_messages(response.wsgi_request))
 
     def test_cancel_building_upgrade_cannot_change_another_manor(self, manor_with_user, user_factory):
         _manor, client = manor_with_user

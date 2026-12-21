@@ -11,12 +11,12 @@
 <section class="dashboard battle-report-page">
     <div class="tw-section-header battle-report-title">
         <div>
-            <h1>= {{ report_title }} =</h1>
+            <h1>{{ report_title }}</h1>
             {% for team in arena_wheel_teams %}
                 <p><strong>{{ team.label }}</strong>：{{ team.members }}（本轮出战：{{ team.active_player }}）</p>
             {% endfor %}
             {% if report_matchup_display %}
-                <div class="battle-report-matchup" aria-label="{% if report.battle_type == 'raid' %}踢馆{% else %}竞技场{% endif %}对战双方">
+                <div class="battle-report-matchup" aria-label="{% if report.battle_type == 'raid' %}踢馆{% elif report.battle_type == 'arena_ladder' %}群雄逐鹿{% elif report.battle_type == 'arena' %}竞技场{% else %}演武{% endif %}对战双方">
                     <div class="battle-report-side-name attacker" data-side="{{ left_side }}">
                         <span>{{ report_matchup_display.left_label }}</span>
                         <strong>{{ report_matchup_display.left_name }}</strong>
@@ -143,10 +143,10 @@
                                             <li class="round-city-defense"><span>{{ defense.display_name }}</span></li>
                                         {% endfor %}
                                         {% for troop in round.left_lineup.troops %}
-                                            <li><span>{{ troop.name }}</span>:<strong>{{ troop.count }}</strong></li>
+                                            <li><span>{{ troop.name }}</span>：<strong>{{ troop.count }}</strong></li>
                                         {% endfor %}
                                         {% if not round.left_lineup.city_defenses and not round.left_lineup.troops %}
-                                            <li class="round-roster-empty">被歼灭</li>
+                                            <li class="round-roster-empty">无剩余护院</li>
                                         {% endif %}
                                     </ul>
                                 {% else %}
@@ -161,10 +161,10 @@
                                             <li class="round-city-defense"><span>{{ defense.display_name }}</span></li>
                                         {% endfor %}
                                         {% for troop in round.right_lineup.troops %}
-                                            <li><span>{{ troop.name }}</span>:<strong>{{ troop.count }}</strong></li>
+                                            <li><span>{{ troop.name }}</span>：<strong>{{ troop.count }}</strong></li>
                                         {% endfor %}
                                         {% if not round.right_lineup.city_defenses and not round.right_lineup.troops %}
-                                            <li class="round-roster-empty">被歼灭</li>
+                                            <li class="round-roster-empty">无剩余护院</li>
                                         {% endif %}
                                     </ul>
                                 {% else %}
@@ -226,7 +226,7 @@
 
                 <div class="battle-settlement-drop-row">
                     <span class="battle-table-label">
-                        {% if loss_items and not player_won and not is_spectator %}战斗损失{% else %}战斗掉落{% endif %}
+                        {% if loss_items and not player_won and not is_spectator %}战斗损失{% elif not drop_items and not loss_items and not player_won and not is_spectator and report.winner and report.winner != 'draw' and report.battle_type != 'wild_resource' %}损失与掉落{% else %}战斗掉落{% endif %}
                     </span>
                     <div class="battle-settlement-value">
                         {% if drop_items %}
@@ -242,11 +242,19 @@
                         {% elif report.battle_type == 'wild_resource' %}
                             <span>野外资源点争夺：双方门客与护院满状态开战且战后零折损，不产出经验果与装备回收；占领收益随驻守时长结算。</span>
                         {% elif report.winner == 'draw' or not report.winner %}
-                            <span>本次交手不分胜负，无额外掉落记录。</span>
+                            <span>本场平局，无额外掉落记录。</span>
                         {% elif player_won %}
-                            <span>胜利但补给匮乏，本次未获得额外战利品。</span>
+                            {% if report.battle_type == 'arena' or report.battle_type == 'arena_coop' or report.battle_type == 'arena_trial' or report.battle_type == 'arena_ladder' or report.battle_type == 'guild_boss' or report.battle_type == 'guild_raid' %}
+                                <span>本场战果已计入对应玩法，奖励请以消息或活动结算为准。</span>
+                            {% else %}
+                                <span>本场未缴获额外战利品。</span>
+                            {% endif %}
                         {% else %}
-                            <span>战斗失败，损失详见上方“战斗损失”明细。</span>
+                            {% if report.battle_type == 'arena_trial' or report.battle_type == 'arena_ladder' %}
+                                <span>本场为零折损演武，无额外损失。</span>
+                            {% else %}
+                                <span>本场无额外资源或物品损失，阵亡护院详见上方「{{ left_loss_title }}」。</span>
+                            {% endif %}
                         {% endif %}
                     </div>
                 </div>
@@ -260,9 +268,9 @@
         {% elif player_won %}
             <p class="battle-result victory">战斗胜利！</p>
         {% elif report.winner == 'draw' or not report.winner %}
-            <p class="battle-result">本次交手不分胜负，继续磨砺实力。</p>
+            <p class="battle-result">本场平局，继续磨砺实力。</p>
         {% else %}
-            <p class="battle-result defeat">胜败乃兵家常事，大侠请重新来过。</p>
+            <p class="battle-result defeat">胜败乃兵家常事，整顿兵马后再战便是。</p>
         {% endif %}
         <p>结算时间：{{ report.completed_at|date:"Y-m-d H:i:s" }}</p>
         {% url 'gameplay:messages' as default_return_url %}

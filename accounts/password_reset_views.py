@@ -55,7 +55,20 @@ PASSWORD_RESET_MONTHLY_QUOTA_MESSAGE = "本月验证邮件额度已用尽，暂�
 PASSWORD_RESET_DAILY_QUOTA_MESSAGE = "今日验证邮件额度已用尽，暂时无法发送密码修改邮件，请明日再试。"
 PASSWORD_RESET_PROVIDER_UNAVAILABLE_MESSAGE = "验证邮件服务暂时不可用，请稍后再试。"
 PASSWORD_RESET_ERROR_MESSAGE = "系统繁忙，请稍后再试。"
-PASSWORD_RESET_INELIGIBLE_MESSAGE = "当前账号尚未绑定已验证邮箱，暂无法通过邮箱修改密码。"
+PASSWORD_RESET_INELIGIBLE_MESSAGE = "当前账号暂无法通过邮箱修改密码，请确认账号正常且已绑定已验证邮箱。"
+
+
+def _resolve_password_reset_ineligible_message(user: User | None) -> str:
+    if user is None or not user.pk:
+        return PASSWORD_RESET_INELIGIBLE_MESSAGE
+    if not user.email or not user.email_verified:
+        return "当前账号尚未绑定已验证邮箱，暂无法通过邮箱修改密码。"
+    if not user.is_staff and not user.is_superuser:
+        if hasattr(user, "is_currently_banned") and user.is_currently_banned():
+            return "当前账号处于封禁状态，暂无法通过邮箱修改密码。"
+    if not user.is_active:
+        return "当前账号未激活或已停用，暂无法通过邮箱修改密码。"
+    return "当前账号状态暂不支持通过邮箱修改密码，请联系管理员。"
 
 
 def _password_reset_cooldown_seconds() -> int:
@@ -189,12 +202,16 @@ class PasswordResetRequestView(View):
     ) -> HttpResponse:
         is_authenticated = bool(request.user.is_authenticated)
         current_user = cast(User, request.user) if is_authenticated else None
+        can_reset_current = is_user_eligible_for_password_reset(current_user) if current_user is not None else False
         context: dict[str, object] = {
             "is_authenticated_flow": is_authenticated,
             "cooldown_seconds": _password_reset_cooldown_seconds(),
             "reset_ttl_label": format_password_reset_ttl_label(),
-            "can_reset_current_account": (
-                is_user_eligible_for_password_reset(current_user) if current_user is not None else False
+            "can_reset_current_account": can_reset_current,
+            "ineligible_message": (
+                ""
+                if (not is_authenticated or can_reset_current)
+                else _resolve_password_reset_ineligible_message(current_user)
             ),
             "current_account_email": (current_user.email if current_user is not None else None),
             "form": form if form is not None else PasswordResetRequestForm(),
@@ -229,7 +246,8 @@ class PasswordResetRequestView(View):
             return self._render(
                 request,
                 can_reset_current_account=False,
-                request_error=PASSWORD_RESET_INELIGIBLE_MESSAGE,
+                ineligible_message=_resolve_password_reset_ineligible_message(current_user),
+                request_error=_resolve_password_reset_ineligible_message(current_user),
                 status=400,
             )
         assert current_user is not None
@@ -248,7 +266,7 @@ class PasswordResetRequestView(View):
         if not cooldown_claimed:
             return self._render(
                 request,
-                request_error=f"密码修改验证邮件刚刚发送过，请等待 {_password_reset_cooldown_seconds()} 秒后再试。",
+                request_error="密码修改验证邮件刚刚发送过，请稍后再试。",
             )
 
         try:

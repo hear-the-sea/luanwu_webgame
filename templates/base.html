@@ -7,7 +7,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="format-detection" content="telephone=no, email=no, address=no">
     <meta name="csrf-token" content="{{ csrf_token }}">
-    <title>春秋乱世庄园主</title>
+    <title>{% block title %}春秋乱世庄园主{% endblock %}</title>
     <link rel="icon" type="image/png" sizes="64x64" href="{% static 'images/favicon-64.png' %}">
     <link rel="icon" href="{% static 'images/favicon.ico' %}" sizes="any">
     <link rel="apple-touch-icon" sizes="180x180" href="{% static 'images/apple-touch-icon.png' %}">
@@ -38,7 +38,7 @@
             <a href="{% url 'gameplay:warehouse' %}" data-partial-nav="1"
                 class="nav-tab {% if request.resolver_match.view_name == 'gameplay:warehouse' %}active{% endif %}">物品</a>
             <a href="{% url 'gameplay:technology' %}" data-partial-nav="1"
-                class="nav-tab {% if request.resolver_match.view_name == 'gameplay:technology' %}active{% endif %}">技术</a>
+                class="nav-tab {% if request.resolver_match.view_name == 'gameplay:technology' %}active{% endif %}">科技</a>
             <a href="{% url 'trade:trade' %}" data-partial-nav="1" class="nav-tab {% if 'trade' in request.path %}active{% endif %}">交易</a>
             <a href="{% url 'guilds:hall' %}" data-partial-nav="1" data-no-prefetch="1" data-partial-redirect-prefix="{% url 'guilds:hall' %}" class="nav-tab {% if 'guilds' in request.path %}active{% endif %}">帮会</a>
             <a href="{% url 'gameplay:map' %}" data-partial-nav="1" class="nav-tab {% if 'map' in request.path %}active{% endif %}">地图</a>
@@ -59,15 +59,15 @@
 
         {% if user.is_authenticated %}
         <div class="info-bar" id="info-bar">
-            <span class="info-bar-time">服务器时间: {% now "Y-m-d H:i:s" %}</span>
+            <span class="info-bar-time">服务器时间：{% now "Y-m-d H:i:s" %}</span>
             <span class="info-bar-meta">
-                <span class="info-bar-item">当前在线: <span id="online-user-count">{{ online_user_count }}</span> 人</span>
-                <span class="info-bar-item">用户总数: <span id="total-user-count">{{ total_user_count }}</span></span>
+                <span class="info-bar-item">当前在线：<span id="online-user-count">{{ online_user_count }}</span> 人</span>
+                <span class="info-bar-item">用户总数：<span id="total-user-count">{{ total_user_count }}</span> 人</span>
                 <span class="info-bar-item info-bar-status">
                     {% if header_protection_status.is_protected %}
-                    您的状态: 受保护{% if header_protection_status.type_display or header_protection_status.remaining_display %}（{% if header_protection_status.type_display %}{{ header_protection_status.type_display }}{% endif %}{% if header_protection_status.type_display and header_protection_status.remaining_display %}，{% endif %}{% if header_protection_status.remaining_display %}剩余{{ header_protection_status.remaining_display }}{% endif %}）{% endif %}
+                    你的状态：受保护{% if header_protection_status.type_display or header_protection_status.remaining_display %}（{% if header_protection_status.type_display %}{{ header_protection_status.type_display }}{% endif %}{% if header_protection_status.type_display and header_protection_status.remaining_display %}，{% endif %}{% if header_protection_status.remaining_display %}剩余{{ header_protection_status.remaining_display }}{% endif %}）{% endif %}
                     {% else %}
-                    您的状态: 未受保护
+                    你的状态：未受保护
                     {% endif %}
                 </span>
             </span>
@@ -83,9 +83,9 @@
                     <div class="panel-header">庄园状态</div>
                     <div class="panel-content">
                         <ul class="user-info-list">
-                            <li><label>庄园名称:</label> <span>{{ user.manor.display_name }}</span></li>
+                            <li><label>庄园名称：</label> <span>{{ user.manor.display_name }}</span></li>
                             <li>
-                                <label>所属地区:</label>
+                                <label>所属地区：</label>
                                 <span class="user-info-value-region">
                                     {{ user.manor.region_display }}
                                     {% if user.manor.coordinate_x > 0 and user.manor.coordinate_y > 0 %}
@@ -93,14 +93,14 @@
                                     {% endif %}
                                 </span>
                             </li>
-                            <li><label>您的官职:</label> <span>{{ sidebar_official_title|default:"平民" }}</span></li>
-                            <li><label>您的声望:</label> <span>{{ sidebar_prestige|default:0 }}</span></li>
-                            <li><label>庄园排名:</label> <span>{% if sidebar_rank %}{{ sidebar_rank }}{% else %}未上榜{% endif %}</span></li>
-                            <li><label>行动力:</label> <span>{{ sidebar_action_points_label }}</span></li>
-                            <li><label>粮食储量:</label> <span data-sidebar-grain>{{ sidebar_grain_quantity|default:0 }}/{{ user.manor.grain_capacity }}</span></li>
-                            <li><label>白银储量:</label> <span data-sidebar-silver>{{ user.manor.silver }}/{{ user.manor.silver_capacity }}</span></li>
-                            <li><label>家丁人数:</label> <span>{{ user.manor.retainer_count }}/{{ user.manor.retainer_capacity }} 人</span></li>
-                            <li><label>当前贡献:</label> <span>{{ sidebar_current_contribution_label }}</span></li>
+                            <li><label>你的官职：</label> <span>{{ sidebar_official_title|default:"平民" }}</span></li>
+                            <li><label>你的声望：</label> <span>{{ sidebar_prestige|default:0 }}</span></li>
+                            <li><label>庄园排名：</label> <span>{% if sidebar_rank %}{{ sidebar_rank }}{% else %}未上榜{% endif %}</span></li>
+                            <li><label>行动力：</label> <span>{{ sidebar_action_points_label }}</span></li>
+                            <li><label>粮食储量：</label> <span data-sidebar-grain>{{ sidebar_grain_quantity|default:0 }}/{{ user.manor.grain_capacity }}</span></li>
+                            <li><label>银两储量：</label> <span data-sidebar-silver>{{ user.manor.silver }}/{{ user.manor.silver_capacity }}</span></li>
+                            <li><label>家丁人数：</label> <span>{{ user.manor.retainer_count }}/{{ user.manor.retainer_capacity }} 人</span></li>
+                            <li><label>当前贡献：</label> <span>{{ sidebar_current_contribution_label }}</span></li>
                         </ul>
                     </div>
                 </div>
@@ -177,7 +177,7 @@
                 <a href="{% url 'trade:trade' %}?tab=shop&amp;view=buy&amp;q=小喇叭" class="chat-trumpet-shop-link">前往商铺</a>
             </div>
             <footer class="chat-compose">
-                <textarea id="chat-input" class="chat-input" rows="2" maxlength="200" placeholder="输入消息…（回车发送，按住上档键并回车换行）"></textarea>
+                <textarea id="chat-input" class="chat-input" rows="2" maxlength="200" placeholder="输入消息…（Enter 发送，Shift + Enter 换行）"></textarea>
                 <button type="button" id="chat-send" class="chat-send">发送</button>
             </footer>
         </section>

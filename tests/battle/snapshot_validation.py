@@ -126,7 +126,7 @@ def test_build_guest_snapshot_proxies_preserves_legacy_aggregate_device_bonus():
     assert summary.devices == [
         {
             "template_key": "",
-            "name": "器械加成（旧快照）",
+            "name": "原有器械加成",
             "equipped_count": None,
             "effective_count": None,
             "capped": False,

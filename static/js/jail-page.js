@@ -82,8 +82,23 @@
   };
   restoreScrollPosition();
 
-  const browserErrorMessage = (error, fallback = "操作失败，请稍后重试") =>
-    window.PlayerFacingCopy?.browserErrorMessage(error, fallback) || fallback;
+  const browserErrorMessage = (error, fallback = "操作失败，请稍后重试") => {
+    if (window.PlayerFacingCopy && typeof window.PlayerFacingCopy.browserErrorMessage === "function") {
+      return window.PlayerFacingCopy.browserErrorMessage(error, fallback);
+    }
+    const text = error && typeof error.message === "string" ? error.message : error;
+    if (typeof text === "string") {
+      const trimmed = text.trim();
+      if (
+        trimmed &&
+        /[\u3400-\u9fff]/u.test(trimmed) &&
+        !/(?:^|[\s(])(?:TypeError|ReferenceError|SyntaxError|RangeError|URIError|EvalError|ValueError|KeyError|AttributeError|RuntimeError|NameError|ZeroDivisionError|IntegrityError|OperationalError|ValidationError|Traceback)\s*:/i.test(trimmed)
+      ) {
+        return trimmed;
+      }
+    }
+    return fallback;
+  };
 
   const csrfToken = () => {
     const meta = document.querySelector('meta[name="csrf-token"]');
@@ -109,7 +124,7 @@
     return Promise.resolve();
   };
 
-  const confirmAction = (message, title, okText = "确认执行", extraOptions = null) => {
+  const confirmAction = (message, title, okText = "确认", extraOptions = null) => {
     const options = extraOptions ? { title, okText, ...extraOptions } : { title, okText };
     if (window.gameConfirm) {
       return window.gameConfirm(message, options);
@@ -192,7 +207,9 @@
 
           const badge = document.createElement("span");
           badge.className = `jail-dialogue-badge jail-dialogue-badge--${item.outcome || "neutral"}`;
-          badge.textContent = `${item.method_label || item.method || ""} · ${item.outcome_label || item.outcome || ""}`;
+          const methodLabel = String(item.method_label || "").trim();
+          const outcomeLabel = String(item.outcome_label || "").trim();
+          badge.textContent = [methodLabel, outcomeLabel].filter(Boolean).join(" · ") || "招降记录";
 
           const delta = document.createElement("span");
           delta.className = "jail-dialogue-delta";
@@ -605,8 +622,8 @@
       nameKey: "releasePrisonerName",
       title: "确认释放",
       okText: "确认释放",
-      extraOptions: null,
-      buildMessage: (prisonerName) => `确定释放“${prisonerName}”吗？释放后门客将归还原属庄园，无法撤回。`,
+      extraOptions: { danger: true, cancelText: "暂不释放" },
+      buildMessage: (prisonerName) => `确认释放「${prisonerName}」吗？释放后该门客将归还原属庄园，无法撤回。`,
     });
 
   const confirmExecute = (form) =>
@@ -615,8 +632,8 @@
       nameKey: "executePrisonerName",
       title: "确认处决",
       okText: "确认处决",
-      extraOptions: { danger: true },
-      buildMessage: (prisonerName) => `确定处决“${prisonerName}”吗？处决后门客将直接销毁且不会返回原庄园，无法撤回。`,
+      extraOptions: { danger: true, cancelText: "暂不处决" },
+      buildMessage: (prisonerName) => `确认处决「${prisonerName}」吗？处决后该门客将永久除名且不会返回原庄园，无法撤回。`,
     });
 
   const postJson = async (url, payload) => {
@@ -729,8 +746,10 @@
       } else if (action === "recruit") {
         payload = { mode: button.dataset.mode || "standard" };
         const accepted = await confirmAction(
-          "无论成败都会消耗所示金条，并占用该囚徒今日的归附尝试。",
-          "确认归附"
+          "无论成败都会消耗所示金条，并占用该俘虏今日的归附尝试。",
+          "确认归附",
+          "确认归附",
+          { cancelText: "暂不归附" }
         );
         if (!accepted) {
           return;

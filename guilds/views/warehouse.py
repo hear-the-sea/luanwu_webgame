@@ -115,7 +115,7 @@ def recruit_cavalry(request):
     execute_guild_action(
         request,
         action=lambda: recruit_guild_cavalry(member.guild, request.user, quantity),
-        success_message=lambda result: f"已开始训练{result['quantity']}名嗜血铁骑，整批完成后将计入帮会资产。",
+        success_message=lambda result: f"已开始训练 {result['quantity']} 名嗜血铁骑，整批完成后将计入帮会仓库。",
         error_message_formatter=sanitize_error_message,
     )
     return redirect(f"{reverse('guilds:technology')}?node=wolf_bloodthirsty_cavalry")

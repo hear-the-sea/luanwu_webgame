@@ -278,7 +278,7 @@ def test_decompose_equipment_rejects_recruitment_gear(django_user_model, monkeyp
 
     monkeypatch.setattr(forge_service, "get_recruitment_equipment_keys", lambda: {"equip_recruit_blocked"})
 
-    with pytest.raises(ForgeOperationError, match="招募护院"):
+    with pytest.raises(ForgeOperationError, match="募兵所需的装备不可分解"):
         forge_service.decompose_equipment(manor, "equip_recruit_blocked", quantity=1)
 
     assert get_item_quantity(manor, "equip_recruit_blocked") == 1

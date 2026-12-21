@@ -58,11 +58,11 @@
             <div class="stat-rows">
                 <div class="stat-row"><span>姓名</span><strong class="rarity-text {{ guest.rarity|rarity_class }}">{{ guest.display_name }}</strong></div>
                 <div class="stat-row"><span>性别</span><strong>{{ guest.get_gender_display }}</strong></div>
-                <div class="stat-row"><span>等级</span><strong>等级 {{ guest.level }}</strong></div>
-                <div class="stat-row"><span>生命值</span><strong>{{ guest.current_hp }}/{{ guest.max_hp }}</strong></div>
+                <div class="stat-row"><span>等级</span><strong>{{ guest.level }}级</strong></div>
+                <div class="stat-row"><span>生命</span><strong>{{ guest.current_hp }}/{{ guest.max_hp }}</strong></div>
                 <div class="stat-row"><span>忠诚度</span><strong>{{ guest.loyalty }}</strong></div>
                 {% if custom_guest and guest.loyalty < 60 %}
-                <p class="tw-muted">忠诚低于 60：战斗中智力、武力、敏捷和防御降低 30%（防御降低同步减少最大血量），专属门客不会叛逃。使用阵容快照的战斗按出征或报名时的忠诚判定。</p>
+                <p class="tw-muted">忠诚低于 60：战斗中智力、武力、敏捷和防御降低 30%（防御降低同步减少最大生命），专属门客不会叛逃。已出征或已报名的战事，按出发或报名当时的忠诚度判定。</p>
                 {% endif %}
                 <div class="stat-row"><span>品性</span><strong>{{ guest.morality }}</strong></div>
             </div>
@@ -99,7 +99,7 @@
                                 <div class="qixi-magpie-panel" data-qiannv-progress="{{ qiannv_panel.energy }}" data-qiannv-target="{{ qiannv_panel.target }}">
                                     <div class="qixi-magpie-header">
                                         {% if qiannv.xiaoqian_pending %}
-                                            <span class="qixi-magpie-done-badge">抢亲成功 · 聂小倩待前往邮件领取</span>
+                                            <span class="qixi-magpie-done-badge">抢亲成功 · 聂小倩待前往消息中心领取</span>
                                         {% elif qiannv.xiaoqian_obtained %}
                                             <span class="qixi-magpie-done-badge">抢亲成功 · 聂小倩已获救</span>
                                         {% elif qiannv.rescue_run_id %}
@@ -107,7 +107,7 @@
                                         {% else %}
                                             <span class="qixi-magpie-title">浩然正气：<strong>{{ qiannv_panel.energy }} / {{ qiannv_panel.target }}</strong></span>
                                             {% if qiannv_panel.is_full %}
-                                                <span class="qixi-magpie-done-badge">兰若寺中发生某种变化，请前往倩女幽魂任务查看</span>
+                                                <span class="qixi-magpie-done-badge">兰若寺似乎生出异变，请前往「倩女幽魂」任务中查看。</span>
                                             {% endif %}
                                         {% endif %}
                                     </div>

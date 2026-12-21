@@ -6,7 +6,7 @@ cycle:
   themes:
   - key: iron_bastion
     name: 玄铁演武
-    summary: 我方文门客智力+18%、运势+25%，武门客气血+15%、防御+12%。
+    summary: 我方文门客智力+18%、运势+25%，武门客生命+15%、防御+12%。
     defender_attr_scales:
       defense: 1.2
       agility: 0.9
@@ -31,7 +31,7 @@ cycle:
         defense: 0.9
   - key: arcane_storm
     name: 天机演武
-    summary: 我方武门客武力+20%、运势+20%，文门客智力+15%、气血+12%。
+    summary: 我方武门客武力+20%、运势+20%，文门客智力+15%、生命+12%。
     defender_attr_scales:
       intellect: 1.25
       luck: 1.2
@@ -159,7 +159,7 @@ floors:
 
 # ---------- 第 3 层 ----------
 - floor: 3
-  title: 初窥演武·连弩伏兵
+  title: 初窥演武·鹤鹿伏兵
   required_teams: 1
   is_boss_floor: false
   waves:
@@ -630,7 +630,7 @@ floors:
 
 # ---------- 第 13 层 ----------
 - floor: 13
-  title: 群雄试剑·龙宫御阵
+  title: 群雄试剑·龙宫神将阵
   required_teams: 1
   is_boss_floor: false
   waves:
@@ -780,7 +780,7 @@ floors:
       green_to_blue_pill: 1
       xidianka: 1
   feature_tag: 首领·突袭
-  mechanic_summary: 白门死战突袭之阵，我方全员气血+10%。
+  mechanic_summary: 白门死战突袭之阵，我方全员生命+10%。
   counter_tip: 稳住血线后依靠群体战法逐步瓦解高顺张辽联防。
   attacker_bonuses:
     all:
@@ -1162,7 +1162,7 @@ floors:
       recruitment_card: 3
       work_chest_large: 1
   feature_tag: 首领·圣火
-  mechanic_summary: 光明双使与教主联手镇守，我方全员气血+10%。
+  mechanic_summary: 光明双使与教主联手镇守，我方全员生命+10%。
   counter_tip: 注意第 1 阵杨逍韦一笑先手爆发，中军阵集中火力击杀教主。
   attacker_bonuses:
     all:
@@ -1243,13 +1243,13 @@ floors:
       book_flower_rain: 1
   feature_tag: 拳甲军阵
   mechanic_summary: 黑风总镇重甲死守，前锋阵配 35 名拳王护阵。
-  counter_tip: 前锋阵高输出快速突破拳王护盾，再与总镇周旋。
+  counter_tip: 前锋阵高输出快速突破拳王前阵，再与总镇周旋。
   defender_attr_scales:
     defense: 1.12
 
 # ---------- 第 22 层 ----------
 - floor: 22
-  title: 双阵连关·九阴论剑
+  title: 双阵连关·真君华山阵
   required_teams: 2
   is_boss_floor: false
   waves:
@@ -1482,7 +1482,7 @@ floors:
   required_teams: 2
   is_boss_floor: true
   waves:
-  - name: 精骑卫阵
+  - name: 五虎先锋阵
     enemy_level: 88
     stat_scale: 0.575
     guests:
@@ -1559,7 +1559,7 @@ floors:
       yijinjing: 1
   feature_tag: 首领·精骑
   mechanic_summary: 常胜中军携 30 名嗜血铁骑与赵云镇守，战局节奏极快。
-  counter_tip: 中军阵需兼具坦度与群伤，先扫清铁骑再集火赵云不屈。
+  counter_tip: 中军阵需兼具坦度与群伤，先扫清铁骑再集火赵云残血回气。
   defender_attr_scales:
     agility: 1.15
 
@@ -1844,7 +1844,7 @@ floors:
     arena_coins: 105
     silver: 165000
   feature_tag: 三军军阵
-  mechanic_summary: 虎牢三关守军分别配有刀圣、箭神与嗜血铁骑助阵，我方全员武力与智力+10%。
+  mechanic_summary: 虎牢三关守军分别配有35名刀圣、35名箭神与35名嗜血铁骑助阵，我方全员武力与智力+10%。
   counter_tip: 三阵皆带精锐护院（零我方兵损），务必携带群攻技能清兵。
   attacker_bonuses:
     all:
@@ -2060,8 +2060,8 @@ floors:
       xisuidan: 1
       passive_skill_book_box: 1
       arena_trial_relic_chest: 1
-  feature_tag: 终焉·三阵决战
-  mechanic_summary: 终极三阵战神试炼，吕布本阵率 48 名嗜血铁骑镇守，我方全员武力、智力与气血+8%。
+  feature_tag: 三阵·战神决战
+  mechanic_summary: 高难三阵战神试炼，吕布本阵率 48 名嗜血铁骑镇守，我方全员武力、智力与生命+8%。
   counter_tip: 最强核心迎战第 1 阵总镇，第 3 阵留高爆发群伤直取无双吕布！
   attacker_bonuses:
     all:
@@ -2177,7 +2177,7 @@ floors:
     bound_items:
       dark_sword_force: 1
   feature_tag: 田忌赛马·破法重武
-  mechanic_summary: 三阵强弱倒置且文武分阵（1阵轻骑探路、2阵高法抗重武、3阵高物防铁壁）；三阵统一增益：我方武门客武力+12%、气血+10%，文门客智力+12%、运势+12%。
+  mechanic_summary: 三阵强弱倒置且文武分阵（1阵轻骑探路、2阵高法抗重武并配58名枪王、3阵高物防铁壁）；三阵统一增益：我方武门客武力+12%、生命+10%，文门客智力+12%、运势+12%。
   counter_tip: 切忌把最强主力浪费在1阵！替补破1阵，最强纯武主力硬刚2阵高法抗重武，次强文门客队收官破3阵铁壁。
   attacker_bonuses:
     military:
@@ -2410,8 +2410,8 @@ floors:
     bound_items:
       dark_sword_defense: 1
   feature_tag: 限4人·抗爆铁壁
-  mechanic_summary: 每阵限派 4 名门客，守军携精锐铁骑与箭神先制猛攻；我方全员防御+15%、气血+15%。
-  counter_tip: 脆皮纯输出与常规低防配置无法抢过先手，首轮极易减员溃败！务必上阵高防御、高气血与带铁壁/稳守被动的硬核门客硬扛先手核爆再反打。
+  mechanic_summary: 每阵限派4名门客，守军携90/80名嗜血铁骑与90名箭神先制猛攻；我方全员防御+15%、生命+15%。
+  counter_tip: 脆皮纯输出与常规低防配置无法抢过先手，首轮极易减员溃败！务必上阵高防御、高生命与带铁壁/稳守被动的硬核门客硬扛先手核爆再反打。
   attacker_bonuses:
     all:
       defense: 1.15
@@ -2538,7 +2538,7 @@ floors:
       dark_sword_agility: 1
   feature_tag: 先手夺锋≤9回合
   mechanic_summary: 极速先手对决，三阵累计限时 9 回合；我方全员敏捷+15%、武力与智力+10%。
-  counter_tip: 三阵必须 9 回合内速决！敌方满编双先锋极易抢占先手直接秒人，低敏慢肉与常规配点非死即超时，三阵均需上阵高敏捷先手主力抢回先锋位一举秒杀。
+  counter_tip: 三阵必须9回合内速决！敌方满编双先手主力极易抢占先手直接秒人，低敏慢肉与常规配点非死即超时，三阵均需上阵高敏捷先手主力抢回先手机会一举秒杀。
   attacker_bonuses:
     all:
       agility: 1.15
@@ -2677,7 +2677,7 @@ floors:
       dark_sword_agility: 1
       arena_trial_relic_chest: 1
   feature_tag: 四象终试≤12回合
-  mechanic_summary: 终极三阵四象大考（累计限时 12 回合）：1阵武敏破军、2阵玄铁法壁、3阵漆黑剑尊携箭神压阵；三阵统一增益：我方全员武力、智力、防御与气血+8%。
+  mechanic_summary: 终极三阵四象大考（累计限时12回合）：1阵武敏破军配56名嗜血铁骑、2阵玄铁法壁、3阵漆黑剑尊携62名箭神压阵；三阵统一增益：我方全员武力、智力、防御与生命+8%。
   counter_tip: 三阵严禁混编乱序：1阵派次主高敏纯武速杀，2阵派高智文门客破铁壁，3阵留最强高防高爆王牌直面漆黑剑尊！
   attacker_bonuses:
     all:

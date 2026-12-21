@@ -150,7 +150,7 @@ def test_simulate_report_rejects_foreign_attacker_guests(game_data, django_user_
     recruit_frontline(foreign_manor, draws=1)
     foreign_guest = foreign_manor.guests.first()
 
-    with pytest.raises(BattlePreparationError, match="攻击方门客必须属于当前庄园"):
+    with pytest.raises(BattlePreparationError, match="所选门客并非本庄园门客"):
         simulate_report(attacker_manor, attacker_guests=[foreign_guest], troop_loadout={})
 
 
@@ -188,7 +188,7 @@ def test_simulate_report_rejects_defender_lineup_over_limit(game_data, django_us
     recruit_frontline(manor, draws=2)
     guests = list(manor.guests.all())
 
-    with pytest.raises(BattlePreparationError, match="最多只能派出 1 名门客出征"):
+    with pytest.raises(BattlePreparationError, match="防守阵容最多只能上阵 1 名门客"):
         simulate_report(
             manor,
             attacker_guests=[guests[0]],

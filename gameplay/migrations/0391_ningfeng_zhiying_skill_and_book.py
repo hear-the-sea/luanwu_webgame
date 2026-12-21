@@ -102,6 +102,8 @@ def revert_ningfeng_zhiying_skill_and_book(apps: Any, schema_editor: Any) -> Non
     database = schema_editor.connection.alias
     Skill = apps.get_model("guests", "Skill")
     GuestSkill = apps.get_model("guests", "GuestSkill")
+    GuestTemplate = apps.get_model("guests", "GuestTemplate")
+    SkillBook = apps.get_model("guests", "SkillBook")
     ItemTemplate = apps.get_model("gameplay", "ItemTemplate")
     InventoryItem = apps.get_model("gameplay", "InventoryItem")
 
@@ -109,7 +111,13 @@ def revert_ningfeng_zhiying_skill_and_book(apps: Any, schema_editor: Any) -> Non
         if not InventoryItem.objects.using(database).filter(template__key=BOOK_KEY).exists():
             ItemTemplate.objects.using(database).filter(key=BOOK_KEY).delete()
         if not GuestSkill.objects.using(database).filter(skill__key=SKILL_KEY).exists():
-            Skill.objects.using(database).filter(key=SKILL_KEY).delete()
+            skill_qs = Skill.objects.using(database).filter(key=SKILL_KEY)
+            skill_ids = list(skill_qs.values_list("pk", flat=True))
+            if skill_ids and not SkillBook.objects.using(database).filter(skill_id__in=skill_ids).exists():
+                initial_skills_through = GuestTemplate._meta.get_field("initial_skills").remote_field.through
+                initial_skills_through.objects.using(database).filter(skill_id__in=skill_ids).delete()
+                # Avoid Django 5.2 cross-state Collector class mismatch during multi-app backwards migrations.
+                skill_qs._raw_delete(database)
         transaction.on_commit(lambda: cache.delete("battle:guest_templates"), using=database, robust=True)
 
 

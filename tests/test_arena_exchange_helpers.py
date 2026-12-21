@@ -63,7 +63,7 @@ def test_build_exchange_payload_and_summary_cover_all_sections():
         "items": {"item_a": 2},
         "replay": {"base_seed": 123, "rng_version": 1},
     }
-    assert summary == "资源已发放，道具已入库，部分资源因容量上限溢出"
+    assert summary == "资源已入库，物品已入库，部分资源因容量上限溢出未入库（银两×50），请扩容银库或粮仓"
 
 
 def test_build_exchange_summary_returns_default_when_empty():
@@ -78,7 +78,7 @@ def test_build_exchange_summary_lists_granted_item_names_and_quantities():
             granted_items={"item_b": 1, "item_a": 2},
             item_names={"item_a": "春秋币", "item_b": "多情环"},
         )
-        == "获得物品：春秋币×2、多情环×1"
+        == "物品已入库：春秋币×2、多情环×1"
     )
 
 

@@ -375,7 +375,7 @@ def test_hero_pool_page_defaults_to_slot_one_with_switch_tabs(guild_member_clien
     soup = _parse_hero_pool_html(response)
     slot_summary = _get_ghp_region(soup, "slot-summary")
     slot_tabs = slot_summary.select("[data-ghp-slot-target]")
-    assert [tab.get_text(strip=True) for tab in slot_tabs] == ["槽位1", "槽位2"]
+    assert [tab.get_text(strip=True) for tab in slot_tabs] == ["槽位 1", "槽位 2"]
     assert slot_tabs[0].get("aria-pressed") == "true"
     assert slot_tabs[1].get("aria-pressed") == "false"
 

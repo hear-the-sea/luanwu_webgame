@@ -93,6 +93,25 @@
       return httpApi ? httpApi.getCSRFToken(currentDocument) : "";
     }
 
+    function safeBrowserErrorMessage(raw, fallback) {
+      const api = (scope && scope.PlayerFacingCopy) || (typeof globalThis !== "undefined" ? globalThis.PlayerFacingCopy : null);
+      if (api && typeof api.browserErrorMessage === "function") {
+        return api.browserErrorMessage(raw, fallback);
+      }
+      const text = raw && typeof raw.message === "string" ? raw.message : raw;
+      if (typeof text === "string") {
+        const trimmed = text.trim();
+        if (
+          trimmed &&
+          /[\u3400-\u9fff]/u.test(trimmed) &&
+          !/(?:^|[\s(])(?:TypeError|ReferenceError|SyntaxError|RangeError|URIError|EvalError|ValueError|KeyError|AttributeError|RuntimeError|NameError|ZeroDivisionError|IntegrityError|OperationalError|ValidationError|Traceback)\s*:/i.test(trimmed)
+        ) {
+          return trimmed;
+        }
+      }
+      return fallback;
+    }
+
     function showAlert(message, options) {
       if (typeof scope.gameAlert === "function") {
         return scope.gameAlert(message, options);
@@ -142,7 +161,7 @@
     function updateSummary() {
       const state = readState();
       selectedCount.textContent = String(state.selectedGuests);
-      summaryGuests.textContent = `${state.selectedGuests} 人`;
+      summaryGuests.textContent = `${state.selectedGuests} 名`;
       summaryTroops.textContent = String(state.totalTroops);
       troopCapacity.textContent = String(state.troopCapacity);
 
@@ -343,7 +362,8 @@
           return;
         }
 
-        await showError(`出征失败: ${data.error || "未知错误"}`, { title: "出征失败" });
+        const reason = safeBrowserErrorMessage(data?.error, "请稍后重试");
+        await showError(`出征失败：${reason}`, { title: "出征失败" });
       } catch (error) {
         if (scope.console && typeof scope.console.error === "function") {
           scope.console.error("Raid request failed:", error);

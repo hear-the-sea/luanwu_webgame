@@ -50,10 +50,10 @@ def test_market_page_requires_2000_prestige(client, django_user_model, prestige,
     assert resp.status_code == 200
     content = resp.content.decode("utf-8")
     if unlocked:
-        assert "集市未解锁" not in content
+        assert "集市交易未解锁（仍可撤回在售挂单）" not in content
         assert "浏览购买" in content
     else:
-        assert "集市未解锁" in content
+        assert "集市交易未解锁（仍可撤回在售挂单）" in content
         assert f"声望达到 {MARKET_MIN_PRESTIGE}（当前声望为 {prestige}）" in content
         assert "消费声望" not in content
         assert "浏览购买" not in content
@@ -311,7 +311,7 @@ def test_shop_sell_renders_bound_row_with_label_binding_mode_and_tenth_price_hin
 
     assert 'data-binding-mode="bound"' in html
     assert "玄铁剑（绑定）" in html
-    assert "回收价：15 银两（绑定物品 1/10 回收）" in html
+    assert "回收价：15 银两（绑定物品按原价 1/10 回收，向下取整，不足 1 银两不可出售）" in html
     assert '<input type="hidden" name="binding_mode" value="bound">' in html
     assert 'data-item-name="玄铁剑（绑定）"' in html
 

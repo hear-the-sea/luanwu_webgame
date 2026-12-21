@@ -292,7 +292,7 @@ def test_troop_recruitment_template_shows_hm_duration_and_max_button():
     }
     html = render_to_string("gameplay/troop_recruitment.html", context)
     assert "1小时1分钟" in html
-    assert "0小时30分钟" in html
+    assert "30分钟" in html
     assert 'data-duration-format="hm"' in html
     assert 'data-quantity-max-target="quantity-dao_bing"' in html
     assert 'data-max-quantity="25"' in html

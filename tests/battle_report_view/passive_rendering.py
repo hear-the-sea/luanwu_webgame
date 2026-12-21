@@ -417,7 +417,7 @@ def test_report_view_renders_attack_embedded_passive_events(client, django_user_
     assert "乾坤留痕" in body
     assert "卸力反震" in body
     normalized_text = _normalized_report_text(body)
-    assert "普通攻击：对张无忌造成伤害1000，伤害人数0" in normalized_text
+    assert "普通攻击：对张无忌造成伤害1000" in normalized_text
     assert "被动技能：先手蓄劲" in normalized_text
     assert "被动技能：乾坤留痕" in normalized_text
     assert body.count('data-unit-state-side="attacker"') == 1
@@ -513,8 +513,8 @@ def test_report_view_renders_additional_target_embedded_passive_events(client, d
     assert "乾坤留痕" in body
     assert "卸力反震" in body
     normalized_text = _normalized_report_text(body)
-    assert "爆发技能：乾坤圣火印，对杨逍造成伤害1000，伤害人数0" in normalized_text
-    assert "波及张无忌，造成伤害800，伤害人数0" in normalized_text
+    assert "爆发技能：乾坤圣火印，对杨逍造成伤害1000" in normalized_text
+    assert "波及张无忌，造成伤害800" in normalized_text
     actor_summary_start = body.index('class="event-unit-summary"')
     actor_summary_end = body.index("</div>", actor_summary_start)
     assert "乾坤圣火印" not in body[actor_summary_start:actor_summary_end]
@@ -528,7 +528,8 @@ def test_report_view_renders_additional_target_embedded_passive_events(client, d
     assert "45%" in str(state)
     settlement_text = _normalized_report_text(str(settlement))
     assert "张无忌爆发乾坤留痕" in settlement_text
-    assert "造成伤害25，伤害人数0" in settlement_text
+    assert "造成伤害25" in settlement_text
+    assert "伤害人数" not in settlement_text
     assert 'data-unit-state-side="defender"' not in body
     assert "data-passive-toggle-all" in body
     assert "js/battle-report-passives.js" in body

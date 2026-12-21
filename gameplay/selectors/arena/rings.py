@@ -120,7 +120,7 @@ def lineup_display(lineup: dict[str, Any]) -> dict[str, Any]:
     return {
         "guests": guests,
         "troops": [
-            {"name": definitions.get(key, {}).get("label", key), "count": count}
+            {"name": definitions.get(key, {}).get("label", "未知护院"), "count": count}
             for key, count in sorted(
                 ring_battle_troops(lineup).items(), key=lambda item: troop_display_sort_key(item[0])
             )

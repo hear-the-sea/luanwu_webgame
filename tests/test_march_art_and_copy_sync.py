@@ -87,6 +87,26 @@ def test_migration_0345_syncs_and_reverts_building_descriptions():
     yaml_data = yaml.safe_load(Path("data/building_templates.yaml").read_text(encoding="utf-8"))
     by_key = {row["key"]: row["description"] for row in yaml_data["buildings"]}
 
+    # 现行 YAML 在迁移 0345 后进一步润色了少量建筑描述，此处显式锁定现行文案。
+    post_0345_description_overrides = {
+        "bathhouse": (
+            "刀光剑影之后，且来此处洗去一身风尘。热汤沐浴，伤疲尽消。"
+            "升级提升银两产量与门客生命自然恢复速度（每级+10%，满级20级+200%）。"
+        ),
+        "treasury": (
+            "江湖奇珍，武林秘宝，尽藏于此。机关重重，纵是飞贼也难窥其中奥秘。"
+            "用于存放非绑定珍品以防踢馆掠夺（不含粮食与春秋币），1级500点空间，每级+500，满级20级10000点空间。"
+        ),
+        "forge": (
+            "工欲善其事，必先利其器。名师出高徒，此处可配合锻造技锻造兵甲、图纸合成高阶装备、"
+            "重铸装备前缀及分解绿色及以上稀有度装备。升级每级减少5%常规锻造耗时（满级10级减少50%），满级解锁2条并行锻造队列。"
+        ),
+        "jail": (
+            "牢门一闭，江湖恩怨自有去处。踢馆进攻或防守胜利时均有概率俘获敌方门客，"
+            "关押期间可招降收编、释放或处决（最多关押30天）。升级提升关押上限（1~5人）并提高每名俘虏每日招降互动次数（满级5级每日3次）。"
+        ),
+    }
+
     for key, (_old_desc, new_desc) in migration.BUILDING_DESCRIPTION_UPDATES.items():
         if key == migration_0371.TRAINING_GROUND_KEY:
             assert migration_0371.OLD_DESCRIPTION == new_desc
@@ -95,7 +115,7 @@ def test_migration_0345_syncs_and_reverts_building_descriptions():
             assert by_key[key] == migration_0386._load_xiaoyao_building_description()
             assert "逍遥卡" in by_key[key]
         else:
-            assert by_key[key] == new_desc
+            assert by_key[key] == post_0345_description_overrides.get(key, new_desc)
 
     bt, _ = BuildingType.objects.update_or_create(
         key="oath_grove",

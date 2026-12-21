@@ -83,11 +83,11 @@ def test_battle_report_context_shows_brief_city_defense_names_under_troops(clien
     response = client.get(reverse("battle:report_detail", args=[report.pk]))
 
     assert response.status_code == 200
-    assert response.context["defender_city_defenses"][0]["display_name"] == "崭新的高级城墙"
-    assert response.context["defender_city_defenses"][1]["display_name"] == "破烂的中级箭塔"
+    assert response.context["defender_city_defenses"][0]["display_name"] == "完好的高级城墙"
+    assert response.context["defender_city_defenses"][1]["display_name"] == "残破的中级箭塔"
     assert "城防建筑" not in response.content.decode()
-    assert "崭新的高级城墙" in response.content.decode()
-    assert "破烂的中级箭塔" in response.content.decode()
+    assert "完好的高级城墙" in response.content.decode()
+    assert "残破的中级箭塔" in response.content.decode()
     assert '<span class="troop-placeholder">城</span>' not in response.content.decode()
     assert '<span class="troop-placeholder">箭</span>' not in response.content.decode()
     assert "血量" not in response.content.decode()
@@ -106,9 +106,9 @@ def test_city_defense_report_names_use_three_qualitative_conditions():
     )
 
     assert [row["display_name"] for row in rows] == [
-        "崭新的高级城墙",
+        "完好的高级城墙",
         "受损的中级城墙",
-        "破烂的中级箭塔",
+        "残破的中级箭塔",
     ]
 
 

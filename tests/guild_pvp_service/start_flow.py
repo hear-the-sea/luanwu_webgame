@@ -211,7 +211,7 @@ def test_start_guild_raid_rejects_one_troop_over_capacity_without_deducting_stor
 
     from guilds.services.guild_raids import start_guild_raid
 
-    with pytest.raises(GuildValidationError, match="总带兵上限为200，实际兵力为201"):
+    with pytest.raises(GuildValidationError, match="总带兵上限为200，已配置护院201名"):
         start_guild_raid(
             guild=attacker_guild,
             defender_guild=defender_guild,

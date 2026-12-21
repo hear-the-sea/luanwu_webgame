@@ -106,7 +106,7 @@ def create_guild(user, name, description="", emblem="default"):
 
         membership = lock_existing_guild_member_by_user(user.id)
         if membership and membership.is_active:
-            raise GuildMembershipError("您已加入帮会，无法创建新帮会")
+            raise GuildMembershipError("你已加入帮会，无法创建新帮会")
 
         from guilds.services.membership_history import (
             ensure_guild_rejoin_cooldown_elapsed,
@@ -168,7 +168,7 @@ def create_guild(user, name, description="", emblem="default"):
                     position="leader",
                 )
             except IntegrityError:
-                raise GuildMembershipError("您已加入帮会，无法创建新帮会")
+                raise GuildMembershipError("你已加入帮会，无法创建新帮会")
             member_joined_at = created_member.joined_at
         record_guild_join_history_locked(user.id, guild.pk, joined_at=member_joined_at or now)
 
@@ -192,7 +192,7 @@ def create_guild(user, name, description="", emblem="default"):
                     creator_user_id,
                     title="帮会贡献已自动继承",
                     body=(
-                        f"您已创建新帮会【{guild_name_snapshot}】，"
+                        f"你已创建新帮会【{guild_name_snapshot}】，"
                         f"已自动继承此前保留的帮会贡献 {inherited_snapshot} 点。"
                     ),
                     action="create-inherit-contribution",
@@ -291,7 +291,9 @@ def update_guild_info(guild, operator, description="", auto_accept=False):
     Raises:
         GuildMembershipError | GuildPermissionError: 验证失败
     """
-    normalized_description = (description or "").strip()[:200]
+    normalized_description = (description or "").strip()
+    if len(normalized_description) > GUILD_DESCRIPTION_MAX_LENGTH:
+        raise GuildValidationError(f"帮会简介最多{GUILD_DESCRIPTION_MAX_LENGTH}个字符")
 
     with transaction.atomic():
         guild_locked = Guild.objects.select_for_update().get(pk=guild.pk, is_active=True)
@@ -299,7 +301,7 @@ def update_guild_info(guild, operator, description="", auto_accept=False):
             GuildMember.objects.select_for_update().filter(guild=guild_locked, user=operator, is_active=True).first()
         )
         if not membership:
-            raise GuildMembershipError("您不是该帮会成员")
+            raise GuildMembershipError("你不是该帮会成员")
         if not membership.is_leader:
             raise GuildPermissionError("只有帮主可以修改帮会信息")
 
@@ -444,7 +446,7 @@ def disband_guild(guild, operator):
         if manor:
             retained = retained_by_user_id.get(int(user_id), 0)
             retain_note = (
-                f"\n您的剩余当前贡献已按 50% 保留 {retained} 点，下次加入或创建帮会时将自动继承。"
+                f"\n你的剩余当前贡献度已按 50%（向下取整）保留 {retained} 点，下次加入或创建帮会时将自动继承。"
                 if retained > 0
                 else ""
             )
@@ -453,7 +455,7 @@ def disband_guild(guild, operator):
                     "manor": manor,
                     "kind": "system",
                     "title": "帮会解散通知",
-                    "body": f"您所在的帮会【{guild_name}】已被帮主解散。{retain_note}",
+                    "body": f"你所在的帮会【{guild_name}】已被帮主解散。{retain_note}",
                 }
             )
 

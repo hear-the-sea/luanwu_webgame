@@ -889,7 +889,7 @@ def test_battle_report_templates_render_support_active_events_and_ceyin_followup
     ceyin_block = rendered[rendered.index("施印军师") : rendered.index("奇正军师")]
     assert ceyin_block.index("策印合击") < ceyin_block.index("普通攻击：")
     assert (
-        '对<strong class="event-target-name">敌方武核</strong>施展<span class="event-active-skill">策印合击</span>：施加策印（集火 2 回合，上限 4 层）'
+        '对<strong class="event-target-name">敌方武核</strong>施展<span class="event-active-skill">策印合击</span>：施加策印（受击权重×10，持续 2 回合，上限 4 层）'
         in ceyin_block
     )
 
@@ -921,7 +921,7 @@ def test_battle_report_templates_render_support_active_events_and_ceyin_followup
         Context({"round": sim.rounds[0], "side": "attacker", "side_name": "attacker"})
     )
     assert (
-        '对<strong class="event-target-name">敌方武核</strong>施展<span class="event-active-skill">策印合击</span>：施加策印（集火 2 回合，上限 4 层）'
+        '对<strong class="event-target-name">敌方武核</strong>施展<span class="event-active-skill">策印合击</span>：施加策印（受击权重×10，持续 2 回合，上限 4 层）'
         in debugger_rendered
     )
     assert (

@@ -290,11 +290,11 @@ def _can_manor_deploy_to_node(
         if occ.max_hold_until and occ.max_hold_until <= now:
             return False, "该资源点即将采空消失"
         if bool(active_node_ids - {int(node.pk)}):
-            return False, "单次仅可占领或前往 1 个资源点"
+            return False, f"单次仅可占领或前往 {config.rules.max_concurrent_active} 个资源点"
         used_guests = len(occ.guest_snapshots or []) + max(0, int(in_flight_reinf_guests))
         remaining_slots = max(0, int(viewer_manor.max_squad_size) - used_guests)
         if remaining_slots <= 0:
-            return False, f"已达悠嘻宝塔上限（{viewer_manor.max_squad_size}人）"
+            return False, f"驻守及在途增援门客已达悠嘻宝塔上限（{viewer_manor.max_squad_size}名）"
         if expedition_usage is not None and expedition_usage.is_full:
             return False, format_personal_expedition_limit_message(expedition_usage.limit)
         return True, ""
@@ -302,7 +302,7 @@ def _can_manor_deploy_to_node(
     if int(node.pk) in active_node_ids:
         return False, "先遣部队尚在行军途中，占领后方可增援"
     if len(active_node_ids) >= config.rules.max_concurrent_active:
-        return False, "单次仅可占领或前往 1 个资源点"
+        return False, f"单次仅可占领或前往 {config.rules.max_concurrent_active} 个资源点"
 
     is_newbie_protected = bool(viewer_manor.newbie_protection_until and viewer_manor.newbie_protection_until > now)
     if node.status == MapResourceNode.Status.OPEN:

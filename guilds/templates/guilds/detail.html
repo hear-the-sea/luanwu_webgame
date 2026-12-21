@@ -102,10 +102,10 @@
                 </div>
             </dl>
             <p class="tw-muted mt-2 m-0">
-                科技产出会消耗帮会银两和粮食（当前每天消耗银两 {{ tech_production_daily_upkeep.silver|floatformat:0 }}，粮食 {{ tech_production_daily_upkeep.grain|floatformat:0 }}）。道具按稀有度从高到低产出；稀有度相同时，兑换贡献度高的优先，条件相同则随机。银两或粮食不足以生产下一件时，本轮后续道具将不再产出。
+                科技产出会消耗帮会银两和粮食（当前每天消耗银两 {{ tech_production_daily_upkeep.silver|floatformat:0 }}，粮食 {{ tech_production_daily_upkeep.grain|floatformat:0 }}）。道具按稀有度从高到低产出；稀有度相同时，兑换贡献度高的优先，条件相同则随机。按科技整项结算维护消耗：若银两或粮食不足以结算某项科技，该科技本轮将跳过并保留冷却，其余资源充足的科技仍会继续产出。
             </p>
             <div class="tw-guild-card-divider">
-                <button type="button" class="tw-btn-primary w-full" data-guild-modal-open="guild-donation-modal">捐赠资源</button>
+                <button type="button" class="tw-btn-primary w-full" data-guild-modal-open="guild-donation-modal">捐献资源</button>
             </div>
         </section>
         {% endif %}
@@ -117,7 +117,7 @@
             <div class="tw-guild-quick-links">
                 <a href="{% url 'guilds:members' %}" class="tw-btn-secondary">成员列表</a>
                 <a href="{% url 'guilds:technology' %}" class="tw-btn-secondary">科技研究</a>
-                <a href="{% url 'guilds:warehouse' %}" class="tw-btn-secondary">帮会资产</a>
+                <a href="{% url 'guilds:warehouse' %}" class="tw-btn-secondary">帮会仓库</a>
                 <a href="{% url 'guilds:hero_pool' %}" class="tw-btn-secondary">帮会门客池</a>
                 <a href="{% url 'guilds:missions' %}" class="tw-btn-secondary">帮会任务</a>
                 <a href="{% url 'guilds:pvp' %}" class="tw-btn-secondary">帮会对战</a>
@@ -125,7 +125,7 @@
                 <a href="{% url 'guilds:announcements' %}" class="tw-btn-secondary">帮会公告</a>
                 {% if member.can_manage %}
                     <a href="{% url 'guilds:applications' %}" class="tw-btn-secondary">成员申请</a>
-                    <a href="{% url 'guilds:exchange_requests' %}" class="tw-btn-secondary">领用审批{% if pending_exchange_request_count %} ({{ pending_exchange_request_count }}){% endif %}</a>
+                    <a href="{% url 'guilds:exchange_requests' %}" class="tw-btn-secondary">领用审批{% if pending_exchange_request_count %}（{{ pending_exchange_request_count }}）{% endif %}</a>
                 {% endif %}
             </div>
         </section>
@@ -175,7 +175,7 @@
     <section class="tw-card tw-guild-section-spacing">
         <h2>其他操作</h2>
         <div class="tw-guild-member-actions">
-            <a href="{% url 'guilds:donation_logs' %}" class="tw-btn-secondary">捐赠记录</a>
+            <a href="{% url 'guilds:donation_logs' %}" class="tw-btn-secondary">捐献记录</a>
             <a href="{% url 'guilds:exchange_logs' %}" class="tw-btn-secondary">兑换记录</a>
             <a href="{% url 'guilds:resource_logs' %}" class="tw-btn-secondary">资源流水</a>
 
@@ -205,7 +205,7 @@
         <div class="tw-modal-body">
             <div class="tw-guild-warning" style="margin-top: 0;">
                 <p class="font-bold m-0">警告：此操作不可撤销</p>
-                <p class="mt-2 m-0">解散帮会后，所有成员将被移除，帮会资源将被清空，帮会数据将被永久删除。</p>
+                <p class="mt-2 m-0">解散帮会后，帮会资源将被清空且不可恢复；普通成员剩余当前贡献度的 50%（向下取整）将保留供下次加入或创建帮会时继承，主动解散的帮主与创始人视同主动退帮（贡献度清零并触发 24 小时冷却）。非创始人帮主需任职满 24 小时方可解散；存在进行中的帮会对战时无法解散。</p>
             </div>
             <form method="post" action="{% url 'guilds:disband' %}">
                 {% csrf_token %}
@@ -227,12 +227,12 @@
 <div class="tw-modal-overlay" id="guild-donation-modal" style="display: none;" role="dialog" aria-modal="false" aria-hidden="true" aria-labelledby="guild-donation-title" data-guild-modal-backdrop-close>
     <div class="tw-modal-content">
         <div class="tw-modal-header">
-            <h3 id="guild-donation-title">资源捐赠</h3>
+            <h3 id="guild-donation-title">资源捐献</h3>
             <button type="button" class="tw-modal-close" data-guild-modal-close aria-label="关闭资源捐赠窗口">&times;</button>
         </div>
         <div class="tw-modal-body">
             <div class="tw-form-field">
-                <label for="guild-donation-kind">捐赠类型</label>
+                <label for="guild-donation-kind">捐献类型</label>
                 <select id="guild-donation-kind" class="tw-input">
                     <option value="silver">银两</option>
                     <option value="grain">粮食</option>
@@ -279,7 +279,8 @@
                     </div>
                 </section>
                 {% endfor %}
-                <button type="submit" class="tw-btn-primary w-full mt-2">确认捐赠</button>
+                <button type="submit" class="tw-btn-primary w-full mt-2">确认捐献</button>
+                <p class="tw-muted text-xs mt-2 m-0">注：粮食、金条、红宝石仅限非绑定库存捐献，且拍卖行冻结的金条不可捐献。</p>
             </form>
 
             <form method="post" action="{% url 'guilds:donate_troops' %}" id="guild-troop-donation-form" style="display: none;">
@@ -324,7 +325,7 @@
                     <input type="number" id="troop_quantity" name="quantity" min="1" class="tw-input" disabled>
                     <small class="tw-muted" id="troop-contribution-preview"></small>
                 </div>
-                <button type="submit" id="troop-donation-submit" class="tw-btn-secondary w-full mt-2" {% if not can_donate_troops %}disabled{% endif %}>确认捐赠护院</button>
+                <button type="submit" id="troop-donation-submit" class="tw-btn-secondary w-full mt-2" {% if not can_donate_troops %}disabled{% endif %}>确认捐献护院</button>
             </form>
         </div>
     </div>

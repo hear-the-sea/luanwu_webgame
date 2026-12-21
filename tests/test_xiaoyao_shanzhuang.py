@@ -98,11 +98,11 @@ def test_xiaoyao_frees_active_slot_but_keeps_salary_and_blocks_battle(manor_fact
     assert remaining_guest_capacity(manor) == 1
     assert vacation_guest.pk not in [guest.pk for guest in available_guests(manor)]
     assert vacation_guest.pk not in [guest.pk for guest in select_player_defender_lineup(manor)]
-    with pytest.raises(RaidStartError, match="当前不可出征"):
+    with pytest.raises(RaidStartError, match="当前处于归闲中状态，无法出征"):
         _load_and_validate_attacker_guests(manor, [vacation_guest.pk])
     assert vacation_guest.pk in [guest.pk for guest in get_unpaid_guests(manor)]
 
-    with pytest.raises(GameError, match="位置已满"):
+    with pytest.raises(GameError, match="席位已满"):
         move_guest_to_xiaoyao(manor, guests[1].pk)
 
     replacement = _guest(manor, "xiaoyao_replacement")
@@ -183,7 +183,7 @@ def test_xiaoyao_page_and_roster_link(manor_factory, client):
     assert response.status_code == 302
     assert page.status_code == 200
     assert guest.display_name in page.content.decode()
-    assert "放回庄园" in page.content.decode()
+    assert "召回庄园" in page.content.decode()
     assert "防守战败时仍有较低概率被俘" in page.content.decode()
 
     response = client.post(reverse("gameplay:return_guest_from_xiaoyao", args=[guest.pk]))

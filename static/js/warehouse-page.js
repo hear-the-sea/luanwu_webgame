@@ -9,7 +9,7 @@
     },
     disguise: {
       title: "选择要易容的门客",
-      hint: "使用后可将所选门客的显示形象替换为吕布，并使其生命+800、武力+20、敏捷+20。效果不会重复叠加。",
+      hint: "使用后可将所选门客的显示形象替换为吕布，并使其生命+800、武力+20、敏捷+20。效果不会重复叠加，且已更换特殊形象的门客不可使用。",
       confirmText: "确认易容",
       listId: "guest-list-disguise",
     },
@@ -28,7 +28,7 @@
     },
     xisuidan: {
       title: "选择要洗髓的门客",
-      hint: "洗髓丹能提升门客的资质，但成长方向可能发生某些未知改变哦~仅满级门客能够使用",
+      hint: "洗髓丹可重塑100级门客的成长点数，总成长保底不低于当前水准（未达上限有机会提升，已达上限仅重新分配四维方向）；普通门客最多可使用 10 次。",
       confirmText: "确认洗髓",
       listId: "guest-list-xisuidan",
     },
@@ -40,7 +40,7 @@
     },
     rarity_upgrade: {
       title: "选择要升阶的门客",
-      hint: "升阶后门客将重置为1级，自动卸下装备，非专属技能将被清空（专属技能保留或同步进阶），并重置洗髓丹等计数；具体目标品质由当前道具决定。",
+      hint: "升阶后门客将重置为1级，自动卸下装备，非专属技能将被清空（专属技能保留或同步进阶），并重置洗髓丹等计数；具体目标稀有度由当前道具决定。",
       confirmText: "确认升阶",
       listId: "guest-list-rarity-upgrade",
     },
@@ -61,6 +61,24 @@
     selectedGuestId: null,
     selectedImageKey: null,
     lastTriggerElement: null,
+  };
+
+  const safeBrowserErrorMessage = (raw, fallback) => {
+    if (window.PlayerFacingCopy && typeof window.PlayerFacingCopy.browserErrorMessage === "function") {
+      return window.PlayerFacingCopy.browserErrorMessage(raw, fallback);
+    }
+    const text = raw && typeof raw.message === "string" ? raw.message : raw;
+    if (typeof text === "string") {
+      const trimmed = text.trim();
+      if (
+        trimmed &&
+        /[\u3400-\u9fff]/u.test(trimmed) &&
+        !/(?:^|[\s(])(?:TypeError|ReferenceError|SyntaxError|RangeError|URIError|EvalError|ValueError|KeyError|AttributeError|RuntimeError|NameError|ZeroDivisionError|IntegrityError|OperationalError|ValidationError|Traceback)\s*:/i.test(trimmed)
+      ) {
+        return trimmed;
+      }
+    }
+    return fallback;
   };
 
   const showErrorDialog = (message, title = "错误") => {
@@ -117,7 +135,7 @@
     if (requiredItemsSummary) {
       headerLines.push(`所需材料：${requiredItemsSummary}`);
     }
-    const bodyText = configuredConfirmText || (statusSummary ? `确认使用${guestName}召唤卷轴？` : "");
+    const bodyText = configuredConfirmText || (statusSummary ? `确认使用${guestName}招募卷轴？` : "");
     const confirmText = headerLines.length
       ? `${headerLines.join("\n")}${bodyText ? `\n\n${bodyText}` : ""}`
       : bodyText;
@@ -329,7 +347,7 @@
     const requirementHint = actionType === "soul_fusion" ? formatSoulFusionRequirementHint(triggerElement) : "";
     modalHint.textContent = requirementHint ? `${config.hint} ${requirementHint}。` : config.hint;
     if (actionType === "rarity_upgrade" && triggerElement?.dataset?.rarityUpgradeSourceRarity) {
-      modalHint.textContent += " 仅可招募的门客能够使用丸子，每名门客只能使用一次绿转蓝或蓝转紫丸子。";
+      modalHint.textContent += " 仅可招募且非全服唯一的门客可使用升阶丹，每名门客累计只能使用一次绿转蓝或蓝转紫升阶丹。";
     }
     confirmBtn.textContent = config.confirmText;
     confirmBtn.disabled = true;
@@ -454,7 +472,7 @@
         return;
       }
 
-      await showErrorDialog(data.error || "操作失败");
+      await showErrorDialog(safeBrowserErrorMessage(data.error, "操作失败，请稍后重试"));
       confirmBtn.disabled = false;
       confirmBtn.textContent = config.confirmText;
     } catch (_error) {
@@ -651,7 +669,7 @@
         return;
       }
 
-      await showErrorDialog(data.error || "操作失败");
+      await showErrorDialog(safeBrowserErrorMessage(data.error, "操作失败，请稍后重试"));
       restoreButtons();
     } catch (_error) {
       await showErrorDialog("网络请求失败，请稍后重试");

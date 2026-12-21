@@ -69,7 +69,7 @@ def test_luanwu_shop_page_shows_products_and_warehouse_coin_balance(django_user_
     assert "门客易容卡" in second_body
     assert "×2" in first_body
     assert "×1" in first_body
-    assert "用于增加每日招募次数" in first_body
+    assert "用于为所选招募方式增加1次今日次数" in first_body
     assert "机关图纸宝箱" in second_body
     assert "随机池内共" not in first_body + second_body
     assert "查看可能获得的图纸" not in first_body + second_body
@@ -257,7 +257,7 @@ def test_luanwu_shop_purchase_view_redirects_with_success_message(django_user_mo
     assert response.status_code == 302
     assert response.url == reverse("gameplay:luanwu_shop")
     assert InventoryItem.objects.get(manor=manor, template=magnifying_glass).quantity == 10
-    assert "购买成功" in "".join(message.message for message in response.wsgi_request._messages)
+    assert "兑换成功" in "".join(message.message for message in response.wsgi_request._messages)
 
 
 @pytest.mark.django_db

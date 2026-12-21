@@ -231,7 +231,7 @@ def test_arena_events_view_lists_recent_completed_coop_event(arena_client):
 
     assert response.status_code == 200
     body = response.content.decode("utf-8")
-    assert "查看共斗详情" in body
+    assert "查看围攻光明顶详情" in body
     assert f"围攻光明顶 #{event.id}" in body
     assert "最近结束的赛事" in body
     assert "首领：张无忌" in body
@@ -242,10 +242,12 @@ def test_arena_exchange_page_view_renders(arena_client):
     client, _manor = arena_client
     first_page = client.get(reverse("gameplay:arena_exchange_page"))
     second_page = client.get(reverse("gameplay:arena_exchange_page"), {"page": 2})
+    third_page = client.get(reverse("gameplay:arena_exchange_page"), {"page": 3})
 
-    assert first_page.status_code == second_page.status_code == 200
+    assert first_page.status_code == second_page.status_code == third_page.status_code == 200
     first_body = first_page.content.decode("utf-8")
     second_body = second_page.content.decode("utf-8")
+    third_body = third_page.content.decode("utf-8")
     assert "奖励兑换" in first_body
     assert "随机蓝色装备图纸" in first_body
     assert "随机紫色装备图纸" not in first_body
@@ -254,14 +256,14 @@ def test_arena_exchange_page_view_renders(arena_client):
     assert "武林宝箱" in second_body
     assert "周限 2" in second_body
     assert "绿转蓝丸子" in second_body
-    assert "6000 币" in second_body
+    assert "6000 枚角斗币" in second_body
     assert "每 30 天限 1" in second_body
-    assert "蓝转紫丸子" in second_body
-    assert "20000 币" in second_body
-    assert "每 60 天限 1" in second_body
-    assert "查看随机奖励概率" not in first_body + second_body
-    assert "48%" not in first_body + second_body
-    assert "30%" not in first_body + second_body
+    assert "蓝转紫丸子" in third_body
+    assert "20000 枚角斗币" in third_body
+    assert "每 60 天限 1" in third_body
+    assert "查看随机奖励概率" not in first_body + second_body + third_body
+    assert "48%" not in first_body + second_body + third_body
+    assert "30%" not in first_body + second_body + third_body
 
     # 兑换 1 次后应展示 60 天冷却状态并禁用兑换按钮
     from gameplay.models import ArenaExchangeRecord
@@ -276,7 +278,7 @@ def test_arena_exchange_page_view_renders(arena_client):
     )
     _manor.arena_coins = 30000
     _manor.save(update_fields=["arena_coins"])
-    cooldown_page = client.get(reverse("gameplay:arena_exchange_page"), {"page": 2})
+    cooldown_page = client.get(reverse("gameplay:arena_exchange_page"), {"page": 3})
     assert cooldown_page.status_code == 200
     cooldown_body = cooldown_page.content.decode("utf-8")
     assert "后可再兑" in cooldown_body

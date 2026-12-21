@@ -31,7 +31,7 @@ class MissionConcurrentLimitError(MissionError):
 
     def __init__(self, limit: int, message: str | None = None):
         if message is None:
-            message = f"同时最多进行 {limit} 次出征（个人任务、踢馆、侦察共享上限）"
+            message = f"同时最多进行 {limit} 次出征（个人任务、踢馆、侦察、野外资源点共享上限）"
         super().__init__(message, limit=limit)
 
 
@@ -167,7 +167,7 @@ class PeaceShieldUnavailableError(GameError):
             elif reason in ("world_unique_lubu", "world_unique_guest"):
                 message = "拥有吕布的庄园无法使用免战牌"
             else:
-                message = "有出征中的队伍，无法使用免战牌"
+                message = "有正在出征或侦察中的队伍，无法使用免战牌"
         super().__init__(message, reason=reason)
 
 
@@ -246,7 +246,7 @@ class ArenaRewardLimitError(ArenaExchangeError):
 
     def __init__(self, reward_name: str, limit: int, message: str | None = None, *, period: str = "今日"):
         if message is None:
-            message = f"{reward_name} {period}最多可兑换 {limit} 次"
+            message = f"{reward_name}{period}最多可兑换 {limit} 次"
         if period == "今日":
             limit_context = {"daily_limit": limit}
         elif period == "本周":
@@ -296,21 +296,21 @@ class PrisonerUnavailableError(JailError):
     """囚徒不存在或已处理"""
 
     error_code = "PRISONER_UNAVAILABLE"
-    default_message = "囚徒不存在或已处理"
+    default_message = "俘虏不存在或已处理"
 
 
 class PrisonerNotFoundError(JailError):
     """囚徒不存在"""
 
     error_code = "PRISONER_NOT_FOUND"
-    default_message = "囚徒不存在"
+    default_message = "俘虏不存在"
 
 
 class PrisonerAlreadyHandledError(JailError):
     """囚徒已处理"""
 
     error_code = "PRISONER_ALREADY_HANDLED"
-    default_message = "囚徒已处理"
+    default_message = "俘虏已处理"
 
 
 # ============ 护院募兵相关异常 ============

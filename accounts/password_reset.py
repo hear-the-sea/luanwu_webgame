@@ -12,7 +12,7 @@ from django.urls import reverse
 from django.utils.crypto import constant_time_compare, salted_hmac
 
 from .email_providers import EMAIL_PROVIDER_RESEND
-from .email_verification import deliver_provider_email
+from .email_verification import deliver_provider_email, format_token_ttl_label
 from .models import User
 
 PASSWORD_RESET_SALT = "accounts.password-reset.v1"
@@ -37,9 +37,7 @@ def get_password_reset_token_max_age_seconds() -> int:
 
 def format_password_reset_ttl_label(seconds: int | None = None) -> str:
     effective_seconds = get_password_reset_token_max_age_seconds() if seconds is None else max(60, int(seconds))
-    if effective_seconds >= 3600 and effective_seconds % 3600 == 0:
-        return f"{effective_seconds // 3600} 小时"
-    return f"{max(1, effective_seconds // 60)} 分钟"
+    return format_token_ttl_label(effective_seconds)
 
 
 def is_user_eligible_for_password_reset(user: User | None) -> bool:
@@ -182,11 +180,13 @@ def send_password_reset_message(
 
     ttl_label = format_password_reset_ttl_label()
     message = (
-        f"你好，{user.username}：\n\n"
+        f"{user.username}，你好：\n\n"
         "我们收到了通过邮箱修改账号密码的请求。请点击下面的链接完成邮箱验证并设置新密码：\n"
         f"{url}\n\n"
+        "若无法直接点击，请将链接复制到浏览器地址栏打开。\n"
         f"该链接将在 {ttl_label} 后失效，且修改密码后会自动失效。\n"
-        "如果这不是你本人的操作，请忽略本邮件，你的账号密码不会被更改。"
+        "如果这不是你本人的操作，请忽略本邮件，你的账号密码不会被更改。\n\n"
+        "——《春秋乱世庄园主》运营团队（本邮件由系统自动发送，请勿直接回复）"
     )
     return deliver_provider_email(
         subject="【春秋乱世庄园主】邮箱验证与密码修改",

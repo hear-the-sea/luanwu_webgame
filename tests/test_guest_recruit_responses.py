@@ -18,7 +18,7 @@ def test_format_bulk_recruit_success_message_truncates_preview():
     guests = [SimpleNamespace(display_name=f"门客{i}") for i in range(5)]
 
     assert recruit_responses.format_bulk_recruit_success_message(guests, preview_limit=2) == (
-        "成功招募 5 名门客：门客0, 门客1 等 3 名"
+        "成功招募 5 名门客：门客0、门客1 等 3 名"
     )
 
 

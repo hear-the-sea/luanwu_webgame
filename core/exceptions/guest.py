@@ -57,7 +57,7 @@ class GuestTrainingInProgressError(GuestError):
     def __init__(self, guest: Any, message: str | None = None):
         guest_name = getattr(guest, "display_name", str(guest))
         if message is None:
-            message = f"{guest_name} 已在等待升级完成"
+            message = f"{guest_name} 正在训练升级中，请等待完成"
         super().__init__(message, guest_name=guest_name)
 
 
@@ -65,7 +65,7 @@ class GuestTrainingUnavailableError(GuestError):
     """当前没有可进行训练时间缩减的门客"""
 
     error_code = "GUEST_TRAINING_UNAVAILABLE"
-    default_message = "所有门客已达等级上限，无法使用该道具。"
+    default_message = "当前没有可缩减训练时间的空闲未满级门客，无法使用该道具。"
 
 
 class GuestAllocationResetError(GuestError):
@@ -120,7 +120,7 @@ class GuestOwnershipError(GuestError):
 
     def __init__(self, guest: Any = None, message: str | None = None):
         if message is None:
-            message = "该门客不属于您的庄园"
+            message = "该门客不属于你的庄园"
         super().__init__(message)
 
 
@@ -154,7 +154,7 @@ class GuestItemOwnershipError(GuestError):
     """道具不存在或不属于当前庄园"""
 
     error_code = "GUEST_ITEM_OWNERSHIP_ERROR"
-    default_message = "道具不存在或不属于您的庄园"
+    default_message = "道具不存在或不属于你的庄园"
 
 
 class GuestItemConfigurationError(GuestError):
@@ -206,4 +206,4 @@ class NoGuestsError(GuestError):
     """没有门客"""
 
     error_code = "NO_GUESTS"
-    default_message = "您还没有门客"
+    default_message = "你还没有门客"

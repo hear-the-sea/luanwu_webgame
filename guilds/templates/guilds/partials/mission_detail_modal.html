@@ -132,7 +132,7 @@
                                             </div>
                                             <div class="tw-troop-details">
                                                 <span class="tw-troop-name">{{ storage.troop_template.name }}</span>
-                                                <span class="tw-troop-count">可用: {{ storage.count }}</span>
+                                                <span class="tw-troop-count">可用：{{ storage.count }}</span>
                                             </div>
                                         </div>
                                         <div class="tw-troop-slider-group">
@@ -158,12 +158,13 @@
                                 {% else %}
                                 <div class="tw-empty-hint">
                                     <p class="tw-muted">暂无可用护院</p>
-                                    <p class="caption tw-muted">请先在帮会资源页捐赠护院</p>
+                                    <p class="caption tw-muted">请先在帮会总览页点击“捐献资源”捐献护院</p>
                                 </div>
                                 {% endif %}
                             </div>
                             {% endif %}
 
+                            <p class="text-xs tw-muted mt-3">发起后立即扣除本周次数（撤回或失败不退还）；参战护院将产生真实战损，门客不受生命伤害。</p>
                             <div class="flex gap-4 mt-8">
                                 <button type="submit"
                                         class="{% if active_run or not lineup_entries or not selected_mission.weekly_remaining %}tw-btn-secondary{% else %}tw-btn-primary{% endif %}"

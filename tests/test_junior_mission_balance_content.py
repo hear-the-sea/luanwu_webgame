@@ -151,14 +151,25 @@ def test_junior_missions_follow_the_validated_progression_order_and_entry_diffic
     ] == JUNIOR_ORDER
     assert missions["jingyanggang"]["enemy_technology"] == {
         "level": 2,
-        "guest_level": 15,
+        "guest_level": 36,
         "guest_bonus": 0.0,
     }
     assert missions["huashan_lunjian"]["enemy_technology"] == {
-        "level": 2,
-        "guest_level": 20,
-        "guest_bonus": 0.08,
+        "level": 3,
+        "guest_level": 30,
+        "guest_bonus": 0.12,
     }
+    assert missions["fugui_shanzhuang"]["enemy_technology"] == {
+        "level": 4,
+        "guest_level": 62,
+        "guest_bonus": 0.2,
+    }
+    assert missions["yingxiong_jiumei"]["enemy_technology"] == {
+        "level": 3,
+        "guest_level": 24,
+        "guest_bonus": 0.1,
+    }
+    assert missions["yingxiong_jiumei"]["enemy_troops"] == {"dao_ke": 180}
     assert [row["key"] for row in missions["huashan_lunjian"]["enemy_guests"]] == [
         "task_huashan_jianwang",
         "task_huashan_jianjing",
@@ -558,3 +569,125 @@ def test_migration_0342_syncs_green_device_blueprint_and_taotieding_prices_and_f
     )
     assert result["result_key"] == "equip_xiaoxingjiguanshu"
     assert not InventoryItem.objects.filter(manor=manor, template__key="experience_peach", quantity__gt=0).exists()
+
+
+@pytest.mark.django_db
+def test_migration_0394_rebalances_junior_missions_and_chests_idempotently():
+    from importlib import import_module
+    from types import SimpleNamespace
+
+    from django.apps import apps
+    from django.db import connection
+
+    from gameplay.models import ItemTemplate, MissionTemplate
+
+    migration = import_module("gameplay.migrations.0394_rebalance_junior_missions_and_chests")
+
+    for key, fields in migration.PREVIOUS_MISSION_UPDATES.items():
+        defaults = {"name": key, "difficulty": MissionTemplate.Difficulty.JUNIOR, **fields}
+        MissionTemplate.objects.update_or_create(key=key, defaults=defaults)
+
+    unrelated = MissionTemplate.objects.create(
+        key="unrelated_0394_mission",
+        name="保留任务",
+        difficulty=MissionTemplate.Difficulty.JUNIOR,
+        enemy_technology={"level": 1, "guest_level": 5, "guest_bonus": 0.0},
+    )
+
+    jy_chest, _ = ItemTemplate.objects.update_or_create(
+        key="mission_chest_v3_jingyanggang",
+        defaults={
+            "name": "景阳冈宝箱",
+            "effect_type": ItemTemplate.EffectType.LOOT_BOX,
+            "is_usable": True,
+            "effect_payload": {
+                "item_rewards": [{"item_key": "zhixuesan", "min_quantity": 2, "max_quantity": 2}],
+                "random_item_groups": [
+                    {
+                        "label": "jingyang_equipment_pool",
+                        "chance": 0.6,
+                        "min_quantity": 1,
+                        "max_quantity": 1,
+                        "choices": [{"item_key": "equip_caomao", "weight": 1}],
+                    },
+                    {
+                        "label": "木甲犀图纸",
+                        "chance": 0.25,
+                        "min_quantity": 1,
+                        "max_quantity": 1,
+                        "choices": [{"item_key": "blueprint_mujiaxi", "weight": 1}],
+                    },
+                ],
+            },
+        },
+    )
+    qx_chest, _ = ItemTemplate.objects.update_or_create(
+        key="mission_chest_v3_qiuxi_duan_queqiao",
+        defaults={
+            "name": "望川鹊影宝箱",
+            "effect_type": ItemTemplate.EffectType.LOOT_BOX,
+            "is_usable": True,
+            "effect_payload": {
+                "item_rewards": [{"item_key": "zhixuesan", "min_quantity": 2, "max_quantity": 2}],
+                "random_item_groups": [
+                    {
+                        "label": "niulang_guest_card",
+                        "chance": 0.1,
+                        "min_quantity": 1,
+                        "max_quantity": 1,
+                        "choices": [{"item_key": "niulang_guest_card", "weight": 1}],
+                    }
+                ],
+            },
+        },
+    )
+
+    schema = SimpleNamespace(connection=connection)
+    for _ in range(2):
+        migration.apply_junior_missions_and_chests(apps, schema)
+
+    for key, fields in migration.MISSION_UPDATES.items():
+        mission = MissionTemplate.objects.get(key=key)
+        for field, value in fields.items():
+            assert getattr(mission, field) == value
+
+    unrelated.refresh_from_db()
+    assert unrelated.enemy_technology == {"level": 1, "guest_level": 5, "guest_bonus": 0.0}
+
+    jy_chest.refresh_from_db()
+    assert "blueprint_mujiaxi" not in reward_item_keys(jy_chest.effect_payload)
+    assert "equip_caomao" in reward_item_keys(jy_chest.effect_payload)
+
+    qx_chest.refresh_from_db()
+    qx_groups = {g["label"]: g for g in qx_chest.effect_payload["random_item_groups"]}
+    assert set(qx_groups) == {"niulang_guest_card", "fangdajing", "recruitment_speedup_card"}
+    assert qx_groups["fangdajing"] == {
+        "label": "fangdajing",
+        "chance": 0.2,
+        "min_quantity": 1,
+        "max_quantity": 2,
+        "choices": [{"item_key": "fangdajing", "weight": 1}],
+    }
+    assert qx_groups["recruitment_speedup_card"] == {
+        "label": "recruitment_speedup_card",
+        "chance": 0.1,
+        "min_quantity": 1,
+        "max_quantity": 1,
+        "choices": [{"item_key": "recruitment_speedup_card", "weight": 1}],
+    }
+
+    for _ in range(2):
+        migration.revert_junior_missions_and_chests(apps, schema)
+
+    for key, fields in migration.PREVIOUS_MISSION_UPDATES.items():
+        mission = MissionTemplate.objects.get(key=key)
+        for field, value in fields.items():
+            assert getattr(mission, field) == value
+
+    jy_chest.refresh_from_db()
+    jy_bp_groups = [g for g in jy_chest.effect_payload["random_item_groups"] if g["label"] == "木甲犀图纸"]
+    assert len(jy_bp_groups) == 1
+    assert jy_bp_groups[0]["chance"] == 0.25
+
+    qx_chest.refresh_from_db()
+    assert [g["label"] for g in qx_chest.effect_payload["random_item_groups"]] == ["niulang_guest_card"]

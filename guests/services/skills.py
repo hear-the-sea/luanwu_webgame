@@ -31,6 +31,8 @@ UNFORGETTABLE_SKILL_KEYS = frozenset(
     {
         "niulang_star_magpie",
         "zhinv_cloud_brocade",
+        "santa_overloaded_delivery",
+        "rudolph_sleigh_express",
         "qn_haoran",
         "qn_bailing",
         "qn_qiankun",
@@ -50,7 +52,7 @@ UNFORGETTABLE_SKILL_KEYS = frozenset(
     }
 )
 NO_ACTIVE_SKILL_PASSIVE_KEYS = frozenset({"wu_gang_axe_cleave"})
-TIANDI_REQUIREMENT = "仅宁采臣、聂小倩、燕赤霞可学习天地无极"
+TIANDI_REQUIREMENT = "仅宁采臣、聂小倩、燕赤霞可学习「天地无极」"
 
 
 def _violates_tiandi_requirement(guest: Guest, skill: Skill) -> bool:
@@ -161,7 +163,7 @@ def collect_skill_requirements(
                 if guest is not None and non_equipment_attributes is not None
                 else ""
             )
-            requirements.append(f"非装备{label}需 ≥ {minimum}{current}")
+            requirements.append(f"{label}（不含装备与套装加成）需 ≥ {minimum}{current}")
     return requirements
 
 
@@ -194,7 +196,7 @@ def collect_unmet_skill_requirements(
         if minimum and non_equipment_attributes is not None:
             current = int(non_equipment_attributes[requirement_type])
             if current < minimum:
-                unmet.append(f"非装备{label}需 ≥ {minimum}（当前 {current}）")
+                unmet.append(f"{label}（不含装备与套装加成）需 ≥ {minimum}（当前 {current}）")
     return unmet
 
 
@@ -237,7 +239,7 @@ def assert_guest_meets_skill_requirements(
                 requirement_type,
                 minimum,
                 current,
-                message=f"{guest.display_name} 非装备{label}不足，需要 {minimum}，当前 {current}",
+                message=f"{guest.display_name} {label}（不含装备与套装加成）不足，需要 {minimum}，当前 {current}",
             )
 
 
@@ -259,12 +261,9 @@ def learn_guest_skill_locked(
 
     _require_atomic_block("learn_guest_skill_locked")
     if not manor.pk or not locked_guest.pk or locked_guest.manor_id != manor.pk:
-        raise GuestItemOwnershipError(message="门客或技能书不属于您的庄园")
+        raise GuestItemOwnershipError(message="门客不存在或不属于你的庄园")
     if locked_guest.status != GuestStatus.IDLE:
-        raise GuestNotIdleError(
-            locked_guest,
-            message=f"{locked_guest.display_name} 当前非空闲状态，无法学习技能",
-        )
+        raise GuestNotIdleError(locked_guest)
 
     from core.utils.db_locks import self_lock_targets
 
@@ -280,7 +279,7 @@ def learn_guest_skill_locked(
         .first()
     )
     if locked_item is None:
-        raise GuestItemOwnershipError(message="技能书不存在或不属于您的庄园")
+        raise GuestItemOwnershipError(message="技能书不存在或不属于你的庄园")
     if locked_item.quantity < 1:
         raise InsufficientStockError(
             locked_item.template.name,
@@ -290,16 +289,16 @@ def learn_guest_skill_locked(
 
     payload = locked_item.template.effect_payload
     if not isinstance(payload, dict):
-        raise GuestItemConfigurationError("技能书配置有误")
+        raise GuestItemConfigurationError("该技能书信息异常，暂不可使用，请联系管理员")
     raw_skill_key = payload.get("skill_key")
     if not isinstance(raw_skill_key, str) or not raw_skill_key.strip():
-        raise GuestItemConfigurationError("技能书配置有误")
+        raise GuestItemConfigurationError("该技能书信息异常，暂不可使用，请联系管理员")
     skill = Skill.objects.filter(key=raw_skill_key.strip()).first()
     if skill is None or (expected_skill_id is not None and skill.pk != expected_skill_id):
-        raise GuestItemConfigurationError("技能书配置有误")
+        raise GuestItemConfigurationError("该技能书信息异常，暂不可使用，请联系管理员")
 
     if locked_guest.guest_skills.count() >= MAX_GUEST_SKILL_SLOTS:
-        raise SkillSlotFullError("技能位已满")
+        raise SkillSlotFullError(f"技能位已满（上限{MAX_GUEST_SKILL_SLOTS}个），请先遗忘其他非专属技能")
     if locked_guest.guest_skills.filter(skill=skill).exists():
         raise GuestSkillAlreadyLearnedError(locked_guest, skill)
     assert_guest_meets_skill_requirements(locked_guest, skill)
@@ -328,38 +327,35 @@ def learn_guest_skill_from_virtual_book_locked(
 
     _require_atomic_block("learn_guest_skill_from_virtual_book_locked")
     if not manor.pk or not locked_guest.pk or locked_guest.manor_id != manor.pk:
-        raise GuestItemOwnershipError(message="门客不属于该庄园")
+        raise GuestItemOwnershipError(message="门客不存在或不属于你的庄园")
     if locked_guest.status != GuestStatus.IDLE:
-        raise GuestNotIdleError(
-            locked_guest,
-            message=f"{locked_guest.display_name} 当前非空闲状态，无法学习技能",
-        )
+        raise GuestNotIdleError(locked_guest)
     template = ItemTemplate.objects.filter(
         pk=int(item_template_id),
         effect_type=ItemTemplate.EffectType.SKILL_BOOK,
     ).first()
     if template is None or (expected_item_key is not None and str(template.key) != str(expected_item_key)):
-        raise GuestItemConfigurationError("虚拟技能书定义已发生变化")
+        raise GuestItemConfigurationError("技能书信息已发生变化，请刷新后重试")
     payload = template.effect_payload
     if (
         not isinstance(payload, dict)
         or not isinstance(payload.get("skill_key"), str)
         or not payload["skill_key"].strip()
     ):
-        raise GuestItemConfigurationError("技能书配置有误")
+        raise GuestItemConfigurationError("该技能书信息异常，暂不可使用，请联系管理员")
     skill = Skill.objects.filter(key=payload["skill_key"].strip()).first()
     if skill is None or (expected_skill_id is not None and int(skill.pk) != int(expected_skill_id)):
-        raise GuestItemConfigurationError("技能书配置有误")
+        raise GuestItemConfigurationError("该技能书信息异常，暂不可使用，请联系管理员")
     if locked_guest.guest_skills.filter(skill=skill).exists():
         raise GuestSkillAlreadyLearnedError(locked_guest, skill)
     assert_guest_meets_skill_requirements(locked_guest, skill)
     current_skill_count = locked_guest.guest_skills.count()
     if current_skill_count > MAX_GUEST_SKILL_SLOTS:
         # 存量迁移补授专属技后超出常规 3 槽上限的门客，1 换 1 删掉旧技后仍满槽，禁止再通过虚拟书替换。
-        raise SkillSlotFullError("技能位已满")
+        raise SkillSlotFullError(f"技能位已满（上限{MAX_GUEST_SKILL_SLOTS}个），请先遗忘其他非专属技能")
     if current_skill_count >= MAX_GUEST_SKILL_SLOTS:
         if replace_guest_skill_id is None:
-            raise SkillSlotFullError("技能位已满")
+            raise SkillSlotFullError(f"技能位已满（上限{MAX_GUEST_SKILL_SLOTS}个），请先遗忘其他非专属技能")
         from core.utils.db_locks import self_lock_targets
 
         replaced_skill = (
@@ -369,12 +365,12 @@ def learn_guest_skill_from_virtual_book_locked(
             .first()
         )
         if replaced_skill is None:
-            raise GuestItemConfigurationError("待替换技能已发生变化")
+            raise GuestItemConfigurationError("待替换的门客技能已发生变化，请刷新后重试")
         if is_unforgettable_skill(replaced_skill.skill):
             raise GuestError(f"专属技能「{replaced_skill.skill.name}」不可遗忘或替换")
         replaced_skill.delete()
     elif replace_guest_skill_id is not None:
-        raise GuestItemConfigurationError("技能位未满，待替换技能状态已发生变化")
+        raise GuestItemConfigurationError("技能位未满，门客技能状态已发生变化，请刷新后重试")
     return GuestSkill.objects.create(
         guest=locked_guest,
         skill=skill,
@@ -417,10 +413,7 @@ def forget_guest_skill(guest: Guest, guest_skill_id: int) -> str:
         if locked_guest is None:
             raise GuestNotFoundError()
         if locked_guest.status != GuestStatus.IDLE:
-            raise GuestNotIdleError(
-                locked_guest,
-                message=f"{locked_guest.display_name} 当前非空闲状态，无法遗忘技能",
-            )
+            raise GuestNotIdleError(locked_guest)
 
         locked_guest_skill = locked_guest.guest_skills.select_related("skill").filter(pk=guest_skill_id).first()
         if locked_guest_skill is None:

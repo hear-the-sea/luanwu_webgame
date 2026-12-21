@@ -79,7 +79,7 @@ test("buildBidModalState prefers the current bidder amount when user already bid
   assert.equal(state.myBidText, "21 金条");
   assert.equal(
     state.hintText,
-    "最低出价为 26 金条（需在您当前出价 21 金条基础上至少加价 5 金条）"
+    "最低出价为 26 金条（需在你当前出价 21 金条基础上至少加价 5 金条）"
   );
 });
 

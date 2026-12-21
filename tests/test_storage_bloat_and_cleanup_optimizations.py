@@ -159,14 +159,14 @@ def test_compact_rounds_for_storage_shrinks_payload_and_preserves_display_and_me
     # 展示层无损还原 status 与 status_label
     hydrated = hydrate_event_for_display(event)
     assert hydrated["actor_state"]["status"] == "healthy"
-    assert hydrated["actor_state"]["status_label"] == "状态充足"
+    assert hydrated["actor_state"]["status_label"] == "生命充沛"
     assert hydrated["target_state"]["status"] == "empty"
-    assert hydrated["target_state"]["status_label"] == "状态耗尽"
+    assert hydrated["target_state"]["status_label"] == "生命耗尽"
 
     display = build_rounds_display(compacted, avatar_map={"zhaoyun": "/static/z.png"})
     display_event = display[0]["attacker_events"][0]
-    assert display_event["actor_state"]["status_label"] == "状态充足"
-    assert display_event["target_state"]["status_label"] == "状态耗尽"
+    assert display_event["actor_state"]["status_label"] == "生命充沛"
+    assert display_event["target_state"]["status_label"] == "生命耗尽"
     assert display[0]["lineups"]["defender"]["troops"] == []
 
 
@@ -321,7 +321,7 @@ def test_compact_rounds_omits_null_guest_ids_and_default_charging_message_and_hy
 
     hydrated_charging = hydrate_event_for_display(ev1)
     assert hydrated_charging["message"] == "冲锋中"
-    assert hydrated_charging["actor_state"]["status_label"] == "状态充足"
+    assert hydrated_charging["actor_state"]["status_label"] == "兵力充沛"
     assert hydrate_event_for_display(ev2)["message"] == "特殊蓄力中"
 
 

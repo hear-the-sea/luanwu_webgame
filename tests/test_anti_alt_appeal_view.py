@@ -46,7 +46,7 @@ def _create_banned_user(username: str, email: str, *, duration_days: int | None 
 
 
 def _solve_prompt(html: str) -> int:
-    match = re.search(r"请计算\s*(\d+)\s*([+\-])\s*(\d+)\s*=\s*\?", html)
+    match = re.search(r"请计算\s*(\d+)\s*([+\-])\s*(\d+)\s*=\s*[?？]", html)
     assert match is not None
     left, op, right = int(match.group(1)), match.group(2), int(match.group(3))
     return left + right if op == "+" else left - right
@@ -95,9 +95,9 @@ def test_appeal_view_anonymous_get_post_idempotency_and_invalid_token(client):
     assert get_resp.status_code == 200
     get_html = get_resp.content.decode("utf-8")
     assert f"#{sanction.pk}" in get_html
-    assert "v2.0-phase2" in get_html
+    assert "v2.0-phase2" not in get_html
     assert "永久（申诉通过可解除）" in get_html
-    assert "家人/室友共享 WiFi" in get_html
+    assert "家人/室友共享 Wi-Fi" in get_html
 
     post_resp = client.post(
         appeal_url,
@@ -294,7 +294,7 @@ def test_appeal_view_stale_sanction_token_falls_back_to_active_ban_and_sets_refe
     html = get_resp.content.decode("utf-8")
     assert f"#{new_sanction.pk}" in html
     assert f"#{old_sanction.pk}" not in html
-    assert "v3.0-dual-axis" in html
+    assert "v3.0-dual-axis" not in html
 
     post_resp = client.post(
         reverse("accounts:appeal"),

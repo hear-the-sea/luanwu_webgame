@@ -49,8 +49,8 @@ _MAX_BASE_SUM_BY_RARITY = {
 DOWNGRADE_COMPENSATION_ITEM_KEY = "super_guest_summon_card"
 DOWNGRADE_COMPENSATION_TITLE = "门客稀有度调整补偿"
 DOWNGRADE_COMPENSATION_BODY = (
-    "由于部分门客稀有度档位及初始/成长属性进行了统一校准，现为您发放「超级门客召唤卡 ×1」作为补偿，"
-    "请查收附件并前往仓库使用，感谢您的理解与支持。"
+    "因部分门客稀有度及属性数值调整，现为你发放补偿「超级门客召唤卡 ×1（绑定）」。"
+    "请先在本消息中领取附件，再前往仓库使用，感谢你的理解与支持！"
 )
 
 _RECONCILED_UPDATE_FIELDS = [
@@ -68,7 +68,7 @@ _RECONCILED_UPDATE_FIELDS = [
 
 
 def is_special_guest_template_key(template_key: str) -> bool:
-    """自建门客与升阶丸子转换模板保留其专属初始基值，不纳入常规模板重匹配。"""
+    """自建门客与升阶丹转换模板保留其专属初始基值，不纳入常规模板重匹配。"""
     key = str(template_key or "")
     return key in CUSTOM_GUEST_TEMPLATE_KEYS or key.startswith(RARITY_CONVERSION_TEMPLATE_KEY_PREFIX)
 

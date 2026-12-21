@@ -48,7 +48,7 @@ def _warehouse_lines(summary: dict[str, Any]) -> list[str]:
     if summary.get("equipment_other_count"):
         qualities.append(f"其余 {_number(summary['equipment_other_count'])} 件")
     if qualities:
-        lines.append(f"装备品质：{'、'.join(qualities)}")
+        lines.append(f"装备稀有度：{'、'.join(qualities)}")
     return lines
 
 

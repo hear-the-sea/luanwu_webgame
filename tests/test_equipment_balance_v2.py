@@ -79,7 +79,86 @@ def test_static_config_matches_immutable_approved_snapshot():
     for key, new_stats in literary_rebalance_382.EQUIPMENT_STAT_UPDATES.items():
         expected[key] = literary_rebalance_382.merge_stat_payload(expected[key], new_stats)
     expected.update(mythic_devices_385.EQUIPMENT_PAYLOADS)
-    assert len(equipment) == 295
+    # 器械护院加成已按 DEVICE_TROOP_BONUS_DESIGN 统一校准，霓裳剑套装文案统一为「霓裳套装」。
+    from tests.test_item_template_equipment_balance import DEVICE_TROOP_BONUS_DESIGN
+
+    for device_key, troop_bonus in DEVICE_TROOP_BONUS_DESIGN.items():
+        if device_key in expected:
+            expected[device_key] = {**expected[device_key], "troop_stat_bonus": troop_bonus}
+    expected["equip_nichangjian"] = {**expected["equip_nichangjian"], "set_description": "霓裳套装"}
+    # 0396 新增圣诞活动装备（4 件圣诞礼装绿套 + 瑞雪驯鹿橇紫器械）
+    expected.update(
+        {
+            "equip_christmas_boots": {
+                "hp": 80,
+                "defense": 3,
+                "intellect": 8,
+                "agility": 11,
+                "set_key": "christmas_set",
+                "set_description": "圣诞礼装",
+                "set_bonus": [
+                    {"pieces": 2, "bonus": {"intellect": 12, "luck": 6}},
+                    {"pieces": 4, "bonus": {"hp": 160, "intellect": 24, "agility": 8, "luck": 10}},
+                ],
+                "required_level": 10,
+            },
+            "equip_christmas_coat": {
+                "hp": 120,
+                "defense": 9,
+                "intellect": 10,
+                "agility": 3,
+                "set_key": "christmas_set",
+                "set_description": "圣诞礼装",
+                "set_bonus": [
+                    {"pieces": 2, "bonus": {"intellect": 12, "luck": 6}},
+                    {"pieces": 4, "bonus": {"hp": 160, "intellect": 24, "agility": 8, "luck": 10}},
+                ],
+                "required_level": 10,
+            },
+            "equip_christmas_hat": {
+                "hp": 110,
+                "defense": 8,
+                "intellect": 10,
+                "set_key": "christmas_set",
+                "set_description": "圣诞礼装",
+                "set_bonus": [
+                    {"pieces": 2, "bonus": {"intellect": 12, "luck": 6}},
+                    {"pieces": 4, "bonus": {"hp": 160, "intellect": 24, "agility": 8, "luck": 10}},
+                ],
+                "required_level": 10,
+            },
+            "equip_christmas_whip": {
+                "hp": 40,
+                "defense": 2,
+                "intellect": 11,
+                "luck": 4,
+                "set_key": "christmas_set",
+                "set_description": "圣诞礼装",
+                "set_bonus": [
+                    {"pieces": 2, "bonus": {"intellect": 12, "luck": 6}},
+                    {"pieces": 4, "bonus": {"hp": 160, "intellect": 24, "agility": 8, "luck": 10}},
+                ],
+                "required_level": 10,
+            },
+            "equip_ruixue_sleigh": {
+                "hp": 280,
+                "defense": 6,
+                "intellect": 22,
+                "agility": 16,
+                "luck": 14,
+                "troop_stat_bonus": {
+                    "dao": {"defense_pct": 0.01},
+                    "qiang": {"defense_pct": 0.01},
+                    "jian": {"defense_pct": 0.01},
+                    "quan": {"defense_pct": 0.01},
+                    "gong": {"defense_pct": 0.01},
+                    "scout": {"defense_pct": 0.01},
+                },
+                "required_level": 45,
+            },
+        }
+    )
+    assert len(equipment) == 300
     assert equipment == expected
 
 
@@ -644,6 +723,7 @@ def test_equipment_catalog_maintains_archetype_differentiation():
 
     duplicate_pairs = []
     orange_overlap_pairs = []
+    holiday_set_keys = {"christmas_set"}
     for (slot, rarity), entries in groups.items():
         for i in range(len(entries)):
             k1, p1 = entries[i]
@@ -651,6 +731,8 @@ def test_equipment_catalog_maintains_archetype_differentiation():
             n1 = math.sqrt(sum(x * x for x in v1))
             for j in range(i + 1, len(entries)):
                 k2, p2 = entries[j]
+                if p1.get("set_key") in holiday_set_keys or p2.get("set_key") in holiday_set_keys:
+                    continue
                 v2 = [int(p2.get(s, 0)) for s in non_hp_stats]
                 n2 = math.sqrt(sum(x * x for x in v2))
                 sim = sum(a * b for a, b in zip(v1, v2)) / (n1 * n2) if (n1 and n2) else 0.0
@@ -1258,6 +1340,10 @@ def test_0287_equipment_tier_and_standalone_rebalance_eliminates_inversions_with
     def best_pw(payload):
         return max(item_power(payload, archetype=a, stage="late") for a in ("military", "civil", "neutral"))
 
+    # 0396 新增的 10 级圣诞礼装绿套为低等级活动套装（依赖套装属性），不参与 0287 历史非套装跨品质下限校验。
+    excluded_0287_keys = {
+        k for k, r in catalog.items() if (r.get("effect_payload") or {}).get("set_key") == "christmas_set"
+    }
     for slot in ("weapon", "helmet", "armor", "shoes", "mount", "ornament", "device"):
         prev_max = None
         for rarity in ("black", "green", "blue", "purple", "orange"):
@@ -1268,7 +1354,10 @@ def test_0287_equipment_tier_and_standalone_rebalance_eliminates_inversions_with
                     k,
                 )
                 for k, r in catalog.items()
-                if r.get("effect_type") == f"equip_{slot}" and r.get("rarity") == rarity and k not in shop_equip_keys
+                if r.get("effect_type") == f"equip_{slot}"
+                and r.get("rarity") == rarity
+                and k not in shop_equip_keys
+                and k not in excluded_0287_keys
             ]
             if not rows:
                 continue
@@ -1295,7 +1384,10 @@ def test_0287_equipment_tier_and_standalone_rebalance_eliminates_inversions_with
         nonshop_greens = [
             best_pw(r["effect_payload"])
             for k, r in catalog.items()
-            if k not in shop_equip_keys and r.get("effect_type") == f"equip_{slot}" and r.get("rarity") == "green"
+            if k not in shop_equip_keys
+            and k not in excluded_0287_keys
+            and r.get("effect_type") == f"equip_{slot}"
+            and r.get("rarity") == "green"
         ]
         if shop_blacks and shop_greens:
             assert max(shop_blacks) < min(shop_greens), (

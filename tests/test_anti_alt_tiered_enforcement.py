@@ -361,9 +361,9 @@ def test_warning_decays_after_90_days_and_tier4_s0_bans_immediately():
     s0_main_sanction = AccountSanction.objects.get(
         user=s0_users[0], action_type=AccountSanction.ActionType.MAIN_TEMP_BAN
     )
-    assert "同源邮箱强铁证" in s0_main_sanction.reason
+    assert "同源关联邮箱" in s0_main_sanction.reason
     assert "警告后再次检测到" not in s0_main_sanction.reason
-    s0_notice = Message.objects.get(manor=s0_users[0].manor, title="多账号同源邮箱临时封禁通知")
+    s0_notice = Message.objects.get(manor=s0_users[0].manor, title="多账号违规临时封禁通知")
     assert "警告后再次检测到" not in s0_notice.body
 
     # Shielded S0 or S0 without behavior >= 25 must NOT skip first-offense main warning.

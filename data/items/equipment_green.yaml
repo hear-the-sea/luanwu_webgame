@@ -622,7 +622,7 @@ items:
 
   - key: equip_mingshejiebian
     name: 冥蛇节鞭
-    description: 鞭身乌黑，做蛇形蠕动噬人。
+    description: 鞭身乌黑，作蛇形蠕动噬人。
     effect_type: equip_weapon
     category: equipment
     subcategory: equip_weapon
@@ -714,7 +714,7 @@ items:
 
   - key: equip_shushengzhesan
     name: 书生折扇
-    description: 看似文人雅物，扇骨却以精钢铸成，是文人侠客的专属。
+    description: 看似文人雅物，扇骨却以精钢铸成，是文人侠客的专属兵器。
     effect_type: equip_weapon
     category: equipment
     subcategory: equip_weapon
@@ -798,7 +798,7 @@ items:
 
   - key: equip_fudai
     name: 福袋
-    description: 绣有"福"字的红布袋，装着平安符与铜钱，是民间习俗之物。
+    description: 绣有“福”字的红布袋，装着平安符与铜钱，是民间习俗之物。
     effect_type: equip_ornament
     category: equipment
     subcategory: equip_ornament
@@ -1200,4 +1200,127 @@ items:
       defense: 8
       force: 8
       agility: 14
+      required_level: 10
+
+  - key: equip_christmas_hat
+    name: 圣诞帽
+    description: 缀着绒白滚边与小小金铃的红绒尖帽，戴上后耳暖神清，连算计谋略都灵光几分。集齐圣诞礼装2/4件可激活额外属性加成。
+    effect_type: equip_helmet
+    category: equipment
+    subcategory: equip_helmet
+    rarity: green
+    tradeable: true
+    price: 1200
+    storage_space: 75
+    image: equip_christmas_hat.png
+    effect_payload:
+      hp: 110
+      defense: 8
+      intellect: 10
+      set_key: christmas_set
+      set_description: 圣诞礼装
+      set_bonus:
+        - pieces: 2
+          bonus:
+            intellect: 12
+            luck: 6
+        - pieces: 4
+          bonus:
+            hp: 160
+            intellect: 24
+            agility: 8
+            luck: 10
+      required_level: 10
+
+  - key: equip_christmas_coat
+    name: 圣诞服
+    description: 领口与袖端滚着厚实雪绒的绯红冬袍，既融了中原儒袍的宽逸，又透出雪夜赠礼的喜气。
+    effect_type: equip_armor
+    category: equipment
+    subcategory: equip_armor
+    rarity: green
+    tradeable: true
+    price: 1500
+    storage_space: 75
+    image: equip_christmas_coat.png
+    effect_payload:
+      hp: 120
+      defense: 9
+      intellect: 10
+      agility: 3
+      set_key: christmas_set
+      set_description: 圣诞礼装
+      set_bonus:
+        - pieces: 2
+          bonus:
+            intellect: 12
+            luck: 6
+        - pieces: 4
+          bonus:
+            hp: 160
+            intellect: 24
+            agility: 8
+            luck: 10
+      required_level: 10
+
+  - key: equip_christmas_boots
+    name: 圣诞靴
+    description: 靴筒镶着白绒与黄铜小扣的绯红皮靴，踩在厚雪上也轻快稳当。
+    effect_type: equip_shoes
+    category: equipment
+    subcategory: equip_shoes
+    rarity: green
+    tradeable: true
+    price: 1100
+    storage_space: 75
+    image: equip_christmas_boots.png
+    effect_payload:
+      hp: 80
+      defense: 3
+      intellect: 8
+      agility: 11
+      set_key: christmas_set
+      set_description: 圣诞礼装
+      set_bonus:
+        - pieces: 2
+          bonus:
+            intellect: 12
+            luck: 6
+        - pieces: 4
+          bonus:
+            hp: 160
+            intellect: 24
+            agility: 8
+            luck: 10
+      required_level: 10
+
+  - key: equip_christmas_whip
+    name: 圣诞鞭
+    description: 缠着红白条纹丝绳、尾端坠着小铜铃的驯鹿礼鞭，挥起来清脆悦耳，用来指挥阵势颇有奇效。
+    effect_type: equip_weapon
+    category: equipment
+    subcategory: equip_weapon
+    rarity: green
+    tradeable: true
+    price: 1400
+    storage_space: 75
+    image: equip_christmas_whip.png
+    effect_payload:
+      hp: 40
+      defense: 2
+      intellect: 11
+      luck: 4
+      set_key: christmas_set
+      set_description: 圣诞礼装
+      set_bonus:
+        - pieces: 2
+          bonus:
+            intellect: 12
+            luck: 6
+        - pieces: 4
+          bonus:
+            hp: 160
+            intellect: 24
+            agility: 8
+            luck: 10
       required_level: 10

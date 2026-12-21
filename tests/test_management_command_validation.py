@@ -214,11 +214,11 @@ def test_default_mission_templates_define_junior_mission_tiering():
     expected_enemy_technology = {
         "huashan_lunjian": {
             "difficulty": "junior",
-            "enemy_technology": {"level": 2, "guest_level": 20, "guest_bonus": 0.08},
+            "enemy_technology": {"level": 3, "guest_level": 30, "guest_bonus": 0.12},
         },
         "jingyanggang": {
             "difficulty": "junior",
-            "enemy_technology": {"level": 2, "guest_level": 15, "guest_bonus": 0.0},
+            "enemy_technology": {"level": 2, "guest_level": 36, "guest_bonus": 0.0},
         },
         "wulongshan": {
             "difficulty": "junior",
@@ -226,7 +226,7 @@ def test_default_mission_templates_define_junior_mission_tiering():
         },
         "fugui_shanzhuang": {
             "difficulty": "junior",
-            "enemy_technology": {"level": 3, "guest_level": 40, "guest_bonus": 0.05},
+            "enemy_technology": {"level": 4, "guest_level": 62, "guest_bonus": 0.2},
         },
         "biwu_zhaoqin": {
             "difficulty": "junior",
@@ -329,6 +329,7 @@ def test_default_mission_templates_import_configured_display_order():
         "jingyanggang",
         "huashan_lunjian",
         "fugui_shanzhuang",
+        "xueye_hongpaoke",
         "yingxiong_jiumei",
         "wulongshan",
         "wagangzhai",

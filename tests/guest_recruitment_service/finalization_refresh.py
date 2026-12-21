@@ -99,7 +99,7 @@ def test_use_magnifying_glass_for_candidates_rejects_item_not_owned(django_user_
         storage_location=InventoryItem.StorageLocation.WAREHOUSE,
     )
 
-    with pytest.raises(RecruitmentItemOwnershipError, match="道具不存在或不属于您的庄园"):
+    with pytest.raises(RecruitmentItemOwnershipError, match="道具不存在或不属于你的庄园"):
         recruitment_command_service.use_magnifying_glass_for_candidates(manor, item_id=999999)
 
 

@@ -106,7 +106,7 @@ def test_reduce_training_time_rejects_when_no_eligible_guests(game_data, django_
     guest.training_target_level = 0
     guest.save(update_fields=["level", "status", "training_complete_at", "training_target_level"])
 
-    with pytest.raises(GuestTrainingUnavailableError, match="所有门客已达等级上限"):
+    with pytest.raises(GuestTrainingUnavailableError, match="当前没有可缩减训练时间的空闲未满级门客"):
         reduce_training_time(guest.manor, seconds=10)
 
 

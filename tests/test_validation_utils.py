@@ -56,4 +56,4 @@ def test_sanitize_error_message_returns_business_message_for_game_error():
 
 
 def test_sanitize_error_message_hides_value_error_message():
-    assert sanitize_error_message(ValueError("leak")) == "操作失败，请稍后重试"
+    assert sanitize_error_message(ValueError("leak")) == "操作失败，请稍后再试"

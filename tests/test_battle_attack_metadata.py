@@ -60,7 +60,7 @@ def test_perform_attack_includes_coop_owner_metadata_in_event_logs():
         "maximum": actor.max_hp,
         "percent": round(actor.hp * 100 / actor.max_hp),
         "status": "healthy",
-        "status_label": "状态充足",
+        "status_label": "生命充沛",
     }
     assert event["target_state"]["side"] == "defender"
     assert event["target_state"]["current"] == max(0, target.hp)

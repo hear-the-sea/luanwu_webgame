@@ -233,18 +233,19 @@ def settle_due_arena_trial_cycles(*, now: datetime | None = None) -> int:
                         if coins > 0:
                             parts.append(f"角斗币×{coins}（已直接入账）")
                         if silver > 0:
-                            parts.append(f"银两×{silver:,}")
+                            parts.append(f"银两×{silver:,}（见附件）")
                         if bound_items:
                             item_names = resolve_item_display_names_by_keys(bound_items.keys())
                             readable_items = "、".join(
                                 f"{item_names.get(k, '未知物品')}×{v}" for k, v in bound_items.items()
                             )
                             parts.append(f"绑定道具：{readable_items}")
+                        claim_hint = "请点击下方按钮领取附件。" if attachments else ""
                         create_message(
                             manor=locked_manor,
                             kind=Message.Kind.REWARD,
                             title=f"演武秘境第 {index} 名周期结算奖励",
-                            body=f"本周期「{theme_name}」已结算：{'，'.join(parts)}。",
+                            body=f"本周期「{theme_name}」已结算：{'，'.join(parts)}。{claim_hint}",
                             attachments=attachments,
                         )
                 locked_progress.ranking_reward_settled = True
@@ -442,11 +443,17 @@ def _grant_trial_first_clear_rewards(
         item_names = resolve_item_display_names_by_keys(bound_items.keys())
         item_desc = "、".join(f"{item_names.get(k, '未知物品')}×{v}" for k, v in bound_items.items())
         mail_title = f"演武秘境第 {floor} 层首领首通里程碑" if is_boss_floor else f"演武秘境第 {floor} 层首通奖励"
+        direct_parts = []
+        if coins > 0:
+            direct_parts.append("角斗币")
+        if silver > 0:
+            direct_parts.append("银两")
+        direct_note = f"（{'与'.join(direct_parts)}已直接入账）" if direct_parts else ""
         create_message(
             manor=locked_manor,
             kind=Message.Kind.REWARD,
             title=mail_title,
-            body=f"恭喜首次通关演武秘境第 {floor} 层，获赠绑定道具：{item_desc}（角斗币与银两已直接入账）。",
+            body=f"恭喜首次通关演武秘境第 {floor} 层，获赠绑定道具：{item_desc}{direct_note}。",
             attachments={"bound_items": bound_items},
         )
     return {"arena_coins": coins, "silver": silver, "bound_items": bound_items}

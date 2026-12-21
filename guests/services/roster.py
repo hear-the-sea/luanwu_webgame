@@ -59,11 +59,11 @@ def dismiss_guest(guest: Guest) -> DismissGuestResult:
         if not locked_guest:
             raise GuestNotFoundError()
         if is_custom_guest(locked_guest):
-            raise GuestError("专属门客不可辞退")
+            raise GuestError("庄主专属门客不可辞退")
         if locked_guest.status not in {GuestStatus.IDLE, GuestStatus.INJURED, GuestStatus.VACATION}:
             raise GuestNotIdleError(locked_guest)
         if collect_injury_recovery_occupied_guest_ids(locked_manor.pk, [locked_guest.pk]):
-            raise GuestNotIdleError(locked_guest, message="该门客仍在活跃出征队列中，无法辞退")
+            raise GuestNotIdleError(locked_guest, message="该门客仍在出征、个人任务或资源点占领中，无法辞退")
 
         guest_name = locked_guest.display_name
         gear_items = list(locked_guest.gear_items.select_related("template"))
@@ -78,7 +78,7 @@ def dismiss_guest(guest: Guest) -> DismissGuestResult:
                 template_key=locked_guest.template.key,
             )
             if released is None:
-                raise WorldUniqueGuestError(message="唯一门客归属状态异常，无法辞退")
+                raise WorldUniqueGuestError(message="该全服唯一门客归属状态异常，暂无法辞退，请刷新后重试或联系管理员")
         else:
             template_key = locked_guest.template.key
             equipment_service.return_guest_gear_to_inventory_locked(locked_manor, locked_guest)
@@ -100,7 +100,7 @@ def switch_guest_avatar(manor: Manor, guest_pk: int, appearance: str) -> bool:
         if guest is None:
             raise GuestNotFoundError()
         if not guest.can_switch_avatar:
-            raise GuestError("该门客尚未使用易容卡")
+            raise GuestError("该门客尚未使用「门客易容卡」或「超级门客易容卡」")
         guest.use_original_avatar = appearance == "original"
         guest.save(update_fields=["use_original_avatar"])
         return bool(guest.use_original_avatar)

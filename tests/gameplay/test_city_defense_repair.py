@@ -32,7 +32,7 @@ def test_city_defense_dashboard_displays_hp_and_repair_action(manor_with_user):
 
     assert response.status_code == 200
     body = response.content.decode("utf-8")
-    assert "城防血量" in body
+    assert "城防耐久" in body
     assert f"{max_hp - 100} / {max_hp}" in body
     assert reverse("gameplay:repair_city_defense", kwargs={"pk": wall.pk}) in body
     assert "当前产能" not in body

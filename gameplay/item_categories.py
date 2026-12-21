@@ -79,7 +79,7 @@ def _build_category_specs() -> tuple[CategorySpec, ...]:
             "宝箱补给",
             (
                 (ItemSubcategoryKey.MISSION_CHEST, "任务宝箱"),
-                (ItemSubcategoryKey.GUILD_WORK_CHEST, "帮会打工箱"),
+                (ItemSubcategoryKey.GUILD_WORK_CHEST, "帮会与打工箱"),
                 (ItemSubcategoryKey.RESOURCE_PACK, "资源补给包"),
             ),
         ),
@@ -249,7 +249,7 @@ _PVP_STRATEGY_ACTIONS: frozenset[str] = frozenset(
 ITEM_RARITY_RANK: dict[str, int] = dict(RARITY_RANK)
 
 ITEM_RARITY_FILTER_OPTIONS: tuple[dict[str, str], ...] = (
-    {"key": "all", "label": "全部品质"},
+    {"key": "all", "label": "全部稀有度"},
     {"key": "orange", "label": "橙色"},
     {"key": "purple", "label": "紫色"},
     {"key": "blue", "label": "蓝色"},

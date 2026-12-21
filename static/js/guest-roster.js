@@ -25,6 +25,24 @@ const initGuestRosterPage = () => {
   }
   rosterRoot.dataset.pageInitialized = "1";
 
+  const safeBrowserErrorMessage = (raw, fallback) => {
+    if (window.PlayerFacingCopy && typeof window.PlayerFacingCopy.browserErrorMessage === "function") {
+      return window.PlayerFacingCopy.browserErrorMessage(raw, fallback);
+    }
+    const text = raw && typeof raw.message === "string" ? raw.message : raw;
+    if (typeof text === "string") {
+      const trimmed = text.trim();
+      if (
+        trimmed &&
+        /[\u3400-\u9fff]/u.test(trimmed) &&
+        !/(?:^|[\s(])(?:TypeError|ReferenceError|SyntaxError|RangeError|URIError|EvalError|ValueError|KeyError|AttributeError|RuntimeError|NameError|ZeroDivisionError|IntegrityError|OperationalError|ValidationError|Traceback)\s*:/i.test(trimmed)
+      ) {
+        return trimmed;
+      }
+    }
+    return fallback;
+  };
+
   const showError = (message) => {
     let container = document.querySelector(".flash-messages");
     if (!container) {
@@ -85,7 +103,7 @@ const initGuestRosterPage = () => {
       return;
     }
 
-    const itemName = option.dataset.itemName || option.textContent.replace(/（x\d+）/, "").trim();
+    const itemName = option.dataset.itemName || option.textContent.replace(/（[×x]\d+）$/, "").trim();
     option.dataset.itemName = itemName;
     option.textContent = `${itemName}（×${quantity}）`;
     if (submitBtn) {
@@ -200,7 +218,11 @@ const initGuestRosterPage = () => {
           typeof window.gameConfirm === "function"
             ? window.gameConfirm
             : (message, _options) => Promise.resolve(window.confirm(message));
-        const confirmed = await confirmHandler(`确认支付所有门客工资共计 ${amount} 银两？`, { title: "支付工资" });
+        const confirmed = await confirmHandler(`确认支付所有门客工资共计 ${amount} 银两？`, {
+          title: "支付工资",
+          okText: "确认支付",
+          cancelText: "暂不支付",
+        });
         if (confirmed) {
           payAllForm.submit();
         }
@@ -231,8 +253,8 @@ const initGuestRosterPage = () => {
           : (message, _options) => Promise.resolve(window.confirm(message));
       try {
         const confirmed = await confirmHandler(
-          `将按重伤优先、缺血比例优先的顺序治疗 ${guestCount} 位门客，最多消耗 ${medicineQuantity} 个疗伤道具。确认继续？`,
-          { title: "一键疗伤" },
+          `将按重伤优先、缺血比例优先的顺序治疗 ${guestCount} 名门客，最多消耗 ${medicineQuantity} 个疗伤药。确认继续？`,
+          { title: "一键疗伤", okText: "确认疗伤", cancelText: "暂不疗伤" },
         );
         if (!confirmed) {
           resetHealAllSubmittingState(healAllForm);
@@ -298,7 +320,7 @@ const initGuestRosterPage = () => {
         });
         const data = await response.json();
         if (!data.success) {
-          showError(data.message);
+          showError(safeBrowserErrorMessage(data?.message || data?.error, "操作失败，请稍后重试"));
         } else {
           const select = expForm.querySelector('select[name="item_id"]');
           if (select) {
@@ -366,7 +388,7 @@ const initGuestRosterPage = () => {
         });
         const data = await response.json();
         if (!data.success) {
-          showError(data.message);
+          showError(safeBrowserErrorMessage(data?.message || data?.error, "操作失败，请稍后重试"));
         } else {
           const select = medicineForm.querySelector('select[name="item_id"]');
           if (select) {

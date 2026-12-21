@@ -3,6 +3,24 @@
   if (document.documentElement.dataset.customGuestConfirmationBound === "1") return;
   document.documentElement.dataset.customGuestConfirmationBound = "1";
 
+  const safeBrowserErrorMessage = (raw, fallback) => {
+    if (window.PlayerFacingCopy && typeof window.PlayerFacingCopy.browserErrorMessage === "function") {
+      return window.PlayerFacingCopy.browserErrorMessage(raw, fallback);
+    }
+    const text = raw && typeof raw.message === "string" ? raw.message : raw;
+    if (typeof text === "string") {
+      const trimmed = text.trim();
+      if (
+        trimmed &&
+        /[\u3400-\u9fff]/u.test(trimmed) &&
+        !/(?:^|[\s(])(?:TypeError|ReferenceError|SyntaxError|RangeError|URIError|EvalError|ValueError|KeyError|AttributeError|RuntimeError|NameError|ZeroDivisionError|IntegrityError|OperationalError|ValidationError|Traceback)\s*:/i.test(trimmed)
+      ) {
+        return trimmed;
+      }
+    }
+    return fallback;
+  };
+
   function updatePortraitPagination(group) {
     const page = Number(group.dataset.avatarPage || 1);
     const pages = Number(group.dataset.avatarPages || 1);
@@ -30,7 +48,7 @@
       });
       const data = await response.json();
       if (!response.ok || !data.success || !Array.isArray(data.avatars)) {
-        throw new Error(data.error || "形象暂未加载，请重试");
+        throw new Error(safeBrowserErrorMessage(data?.error, "形象暂未加载，请重试"));
       }
       const selected = group.closest("form").querySelector('input[name="avatar_key"]').value;
       const fragment = document.createDocumentFragment();
@@ -136,9 +154,11 @@
       try {
         data = await response.json();
       } catch {
-        throw new Error("页面已失效，请刷新后重试");
+        throw new Error("响应异常，请刷新页面后重试");
       }
-      if (!response.ok || !data.success) throw new Error(data.error || "操作暂未完成，请稍后重试");
+      if (!response.ok || !data.success) {
+        throw new Error(safeBrowserErrorMessage(data?.error, "操作暂未完成，请稍后重试"));
+      }
       if (!data.confirmation || !data.preview) throw new Error("确认信息已失效，请重新操作");
       const text = `${data.preview.summary}\n\n${data.preview.detail}`;
       const confirmed = window.gameDialog?.confirm
@@ -153,7 +173,9 @@
       HTMLFormElement.prototype.submit.call(form);
       submitted = true;
     } catch (error) {
-      const message = error instanceof TypeError ? "请求未完成，请稍后重试" : error?.message || "操作暂未完成，请稍后重试";
+      const message = error instanceof TypeError
+        ? "请求未完成，请稍后重试"
+        : safeBrowserErrorMessage(error, "操作暂未完成，请稍后重试");
       if (window.gameDialog?.error) await window.gameDialog.error(message, { title: "操作未完成" });
       else window.alert(message);
     } finally {

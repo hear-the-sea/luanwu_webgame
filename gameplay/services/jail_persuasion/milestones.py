@@ -8,7 +8,7 @@ from django.utils import timezone
 from core.exceptions import JailError
 from core.utils.db_locks import self_lock_targets
 from gameplay.models import JailInteractionLog, JailPrisoner, Manor
-from gameplay.services.jail_expiration import release_expired_prisoner_if_needed
+from gameplay.services.jail_expiration import JAIL_MAX_HOLD_DAYS, release_expired_prisoner_if_needed
 
 from .profiles import METHOD_ORDER, clamp, load_jail_persuasion_profiles, render_copy
 
@@ -86,7 +86,7 @@ def pending_milestone(prisoner: JailPrisoner) -> PendingMilestone | None:
 def resolve_milestone(manor: Manor, prisoner_id: int, *, choice: str) -> MilestoneResult:
     result = _resolve_milestone(manor, prisoner_id, choice=choice)
     if result is None:
-        raise JailError("囚徒已关押满30天，已自动释放")
+        raise JailError(f"俘虏已关押满 {JAIL_MAX_HOLD_DAYS} 天，已自动释放")
     return result
 
 
@@ -104,7 +104,7 @@ def _resolve_milestone(manor: Manor, prisoner_id: int, *, choice: str) -> Milest
         .first()
     )
     if prisoner is None:
-        raise JailError("囚徒不存在或已处理")
+        raise JailError("俘虏不存在或已处理")
     if release_expired_prisoner_if_needed(prisoner):
         return None
     event = pending_milestone(prisoner)

@@ -136,7 +136,7 @@
           return;
         }
         event.preventDefault();
-        var message = "确定消耗 " + cost + " 角斗币，补买 1 次今日排位挑战机会吗？";
+        var message = "确认消耗 " + cost + " 角斗币，购买 1 次今日排位挑战机会吗？";
         var dialog = window.gameDialog;
         var confirmFn =
           typeof window.gameConfirm === "function"
@@ -145,7 +145,9 @@
               ? dialog.confirm.bind(dialog)
               : null;
         if (confirmFn) {
-          Promise.resolve(confirmFn(message, { title: "补买挑战次数" })).then(function (ok) {
+          Promise.resolve(
+            confirmFn(message, { title: "购买挑战次数", okText: "确认购买", cancelText: "暂不购买" })
+          ).then(function (ok) {
             if (!ok) {
               return;
             }

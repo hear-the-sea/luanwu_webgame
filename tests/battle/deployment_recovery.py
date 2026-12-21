@@ -108,7 +108,7 @@ def test_lock_guests_for_battle_blocks_concurrent_steal_while_lease_active(game_
 
     with lock_guests_for_battle([guest], manor=manor):
         assert recover_orphaned_deployed_guests(guest_ids=[guest.id]) == 0
-        with pytest.raises(BattlePreparationError, match="正在战斗中"):
+        with pytest.raises(BattlePreparationError, match="正在战事中"):
             with lock_guests_for_battle([guest], manor=manor):
                 pytest.fail("并发调用不应窃取处于活跃战斗租约内的门客")
         guest.refresh_from_db(fields=["status"])

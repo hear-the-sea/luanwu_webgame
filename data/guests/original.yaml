@@ -67,6 +67,24 @@ heroes:
       intellect: 8
       defense: 30
       agility: 20
+  - key: orig_rudolph
+    name: 鲁道夫
+    archetype: military
+    avatar: 鲁道夫.jpeg
+    flavor: 寒冬松林间驾着雪橇奔走四方的红鼻驯鹿小将，别看他总是边跑边抹眼泪、生怕赶不上雪夜送礼的时辰，真遇上风雪拦路时却是队里跑得最快的急先锋。投效庄园后仍念念不忘护送红袍老人，每逢同阵出战便主动踏雪开路。
+    default_gender: male
+    default_morality: 88
+    growth_range:
+    - 5
+    - 7
+    recruitable: false
+    skills:
+    - rudolph_sleigh_express
+    attribute_weights:
+      force: 36
+      intellect: 12
+      defense: 24
+      agility: 28
   blue:
   - key: pubayi_blue
     name: 蒲巴乙
@@ -240,3 +258,21 @@ heroes:
       intellect: 42
       defense: 18
       agility: 30
+  - key: orig_santa_claus
+    name: 圣诞老人
+    archetype: military
+    avatar: 圣诞老人.jpeg
+    flavor: 大雪封山之夜咬紧牙关扛着比自己还大的红布袋冲进庄园外松林的神秘红袍客。虽生着一副圆鼓鼓的急脾气模样，臂力却惊人得很，先硬顶风雪挨几记砸打、越颠越兴奋，等抛空重袋便脚下生风横扫四方。
+    default_gender: male
+    default_morality: 95
+    growth_range:
+    - 7
+    - 12
+    recruitable: false
+    skills:
+    - santa_overloaded_delivery
+    attribute_weights:
+      force: 44
+      intellect: 10
+      defense: 26
+      agility: 20

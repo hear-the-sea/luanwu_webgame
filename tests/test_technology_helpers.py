@@ -191,11 +191,11 @@ def test_format_technology_effect_label_covers_all_special_and_standard_rules():
     )
     assert (
         technology_helpers.format_technology_effect_label({"effect_type": "melee_attack", "effect_per_level": 0.10}, 0)
-        == "普通回合近战攻击 80%"
+        == "普通回合近战伤害 80%"
     )
     assert (
         technology_helpers.format_technology_effect_label({"effect_type": "melee_attack", "effect_per_level": 0.10}, 10)
-        == "普通回合近战攻击 160%"
+        == "普通回合近战伤害 160%"
     )
     assert (
         technology_helpers.format_technology_effect_label({"effect_type": "recruit_limit", "effect_per_level": 50}, 7)
@@ -266,6 +266,6 @@ def test_build_technology_upgrade_response_formats_message():
 
     assert result == {
         "success": True,
-        "message": "行军术 开始升级，预计 120 秒后完成",
+        "message": "行军术 开始升级，预计 2分钟 后完成",
         "duration": 120,
     }

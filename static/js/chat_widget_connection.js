@@ -58,8 +58,20 @@
     let disposed = false;
     let suspended = false;
     let terminal = false;
+    let lastTerminalMessage = "";
     let lastWakeAt = -Infinity;
     const pendingOperations = new Map();
+
+    function resolveTerminalMessage(closeCode) {
+      const code = Number(closeCode);
+      if (code === 4401 || code === 4403) {
+        return "登录状态已失效，世界频道已断开，请刷新页面或重新登录后再试";
+      }
+      if (code === 4413 || code === 1009) {
+        return "消息过长导致连接断开，请刷新页面后重新进入";
+      }
+      return "世界频道已断开，请刷新页面后重试";
+    }
 
     function sendOperation(operation) {
       socket.send(
@@ -156,6 +168,10 @@
       if (disposed || suspended || reconnectTimer !== null) return;
       if (!reconnectPolicy.shouldReconnect(closeCode)) {
         terminal = true;
+        lastTerminalMessage = resolveTerminalMessage(closeCode);
+        if (renderer && typeof renderer.appendSystem === "function") {
+          renderer.appendSystem(lastTerminalMessage, { kind: "error" });
+        }
         return;
       }
       setStatus("重连中…", "connecting");
@@ -266,7 +282,13 @@
     }
 
     function sendText(text) {
-      if (!text || disposed || suspended || terminal) return false;
+      if (!text || disposed || suspended) return false;
+      if (terminal) {
+        if (renderer && typeof renderer.appendSystem === "function") {
+          renderer.appendSystem(lastTerminalMessage || "世界频道已断开，请刷新页面后重试", { kind: "error" });
+        }
+        return false;
+      }
 
       if (!socket || socket.readyState !== WebSocketCtor.OPEN) {
         renderer.appendSystem("未连接到世界频道，正在重连…", { kind: "error" });

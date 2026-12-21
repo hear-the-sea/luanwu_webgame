@@ -436,7 +436,7 @@
   }
 
   function formatCountdown(diffMs, style) {
-    if (diffMs <= 0) return style === "zh" || style === "zh-no-sec" ? "已返程" : "完成";
+    if (diffMs <= 0) return style === "zh-return" ? "已返程" : style === "zh" || style === "zh-no-sec" ? "已结束" : "完成";
     if (style === "hours-minutes") {
       const totalMinutes = Math.ceil(diffMs / 60000);
       return `${Math.floor(totalMinutes / 60)}小时${totalMinutes % 60}分钟`;
@@ -446,11 +446,13 @@
     const minutes = Math.floor((totalSeconds % 3600) / 60);
     const seconds = totalSeconds % 60;
     if (style === "zh-no-sec") {
-      // 不显示秒，向上取整分钟
-      const roundedMinutes = seconds > 0 ? minutes + 1 : minutes;
+      // 不显示秒，按总分钟向上取整并进位小时，避免出现“1小时60分钟”
+      const totalMinutes = Math.ceil(diffMs / 60000);
+      const roundedHours = Math.floor(totalMinutes / 60);
+      const roundedMinutes = totalMinutes % 60;
       const parts = [];
-      if (hours > 0) parts.push(`${hours}小时`);
-      parts.push(`${roundedMinutes}分钟`);
+      if (roundedHours > 0) parts.push(`${roundedHours}小时`);
+      if (roundedMinutes > 0 || roundedHours === 0) parts.push(`${roundedMinutes}分钟`);
       return parts.join("");
     }
     if (style === "zh") {

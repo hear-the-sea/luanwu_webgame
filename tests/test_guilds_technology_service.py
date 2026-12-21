@@ -678,7 +678,7 @@ def test_upgrade_technology_insufficient_resources(monkeypatch, django_user_mode
     GuildWarehouse.objects.create(guild=guild, item_key="grain", quantity=1_000_000, contribution_cost=2)
     gold_bar = GuildWarehouse.objects.create(guild=guild, item_key="gold_bar", quantity=1, contribution_cost=50)
 
-    with pytest.raises(GuildTechnologyError, match="帮会资产金条不足，需要2"):
+    with pytest.raises(GuildTechnologyError, match="帮会仓库金条不足，需要2"):
         upgrade_technology(guild, "guild_dispatch_capacity", operator)
 
     tech.refresh_from_db()
@@ -942,7 +942,7 @@ def test_upgrade_soul_container_does_not_partially_spend_when_rubies_are_insuffi
     GuildWarehouse.objects.create(guild=guild, item_key="gold_bar", quantity=200, contribution_cost=0)
     ruby = GuildWarehouse.objects.create(guild=guild, item_key="red_ruby", quantity=200, contribution_cost=0)
 
-    with pytest.raises(GuildTechnologyError, match="帮会资产红宝石不足，需要290"):
+    with pytest.raises(GuildTechnologyError, match="帮会仓库红宝石不足，需要290"):
         upgrade_technology(guild, "wolf_soul_container", operator)
 
     tech.refresh_from_db()

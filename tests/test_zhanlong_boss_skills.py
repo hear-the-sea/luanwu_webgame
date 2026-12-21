@@ -120,7 +120,7 @@ def test_tiger_roar_is_one_large_hit_and_still_respects_defense_and_damage_reduc
 
 def test_hammer_inflicts_real_weakened_status():
     target = unit()
-    assert apply_skill_statuses([skill("iron_hammer")], target, FixedRng(0.1)) == ["士气低落"]
+    assert apply_skill_statuses([skill("iron_hammer")], target, FixedRng(0.1)) == ["虚弱"]
     weakened_damage = damage(target, unit(side="defender"))
     target.status_effects.clear()
     assert weakened_damage == pytest.approx(damage(target, unit(side="defender")) * 0.7, abs=1)

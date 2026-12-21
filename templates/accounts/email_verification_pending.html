@@ -6,14 +6,14 @@
 <section class="tw-auth-card tw-email-verification-card" aria-labelledby="email-verification-title">
     <h1 id="email-verification-title">验证你的邮箱</h1>
     <div class="tw-auth-notice tw-auth-notice--success" role="status" aria-live="polite">
-        验证邮件已安排发送到：
+        验证邮件正在发送至：
     </div>
     <p class="tw-email-address" translate="no"><strong>{{ email }}</strong></p>
-    <p>请打开邮件并点击验证链接，验证成功后即可登录游戏。</p>
+    <p>请打开邮件并点击验证链接，验证成功后即可登录游戏（链接有效期 {{ verification_ttl_label|default:"24 小时" }}）。</p>
     <p>如果没有收到邮件，请检查垃圾邮件文件夹。</p>
     {% if resend_success %}
         <div class="tw-auth-notice tw-auth-notice--success" role="status" aria-live="polite">
-            新的验证邮件已安排发送，请检查收件箱。
+            新的验证邮件正在发送至你的邮箱，请留意收件箱。
         </div>
     {% endif %}
     {% if resend_error %}
@@ -23,7 +23,7 @@
     {% endif %}
     {% if resend_quota_exhausted %}
         <div class="tw-auth-notice tw-auth-notice--error" role="alert">
-            {{ resend_quota_message|default:"本月注册验证邮件额度已用尽，暂时无法重新发送，请下月再试。" }}
+            {{ resend_quota_message|default:"本月验证邮件额度已用尽，暂时无法重新发送，请下月再试。" }}
         </div>
     {% elif resend_available %}
         <form method="post" action="{% url 'accounts:resend_email_verification' %}" class="tw-resend-form">

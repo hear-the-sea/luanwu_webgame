@@ -26,7 +26,7 @@
             {% csrf_token %}
             <input type="hidden" name="binding_mode" value="{{ entry.binding_mode }}">
             <div class="tw-modal-body">
-                <p class="tw-modal-hint">{{ pool.confirm_text }}（当前仓库符合条件的人物卡共 {{ pool.total_owned }} 张，需凑满 {{ pool.total_quantity }} 张）</p>
+                <p class="tw-modal-hint">{{ pool.confirm_text }}（当前仓库符合条件的材料共 {{ pool.total_owned }} 张，需凑满 {{ pool.total_quantity }} 张）</p>
                 <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
                     <span class="text-sm" data-item-pool-summary>
                         已选合计：<strong data-item-pool-selected>0</strong> / {{ pool.total_quantity }} 张
@@ -70,7 +70,7 @@
                     {% endfor %}
                 </div>
                 {% if not pool.has_enough %}
-                <p class="tw-muted text-sm mt-2">当前符合条件的战国人物卡合计不足 {{ pool.total_quantity }} 张（还差 {{ pool.missing_quantity }} 张）。</p>
+                <p class="tw-muted text-sm mt-2">当前符合条件的{{ pool.item_category_label|default:"材料" }}合计不足 {{ pool.total_quantity }} 张（还差 {{ pool.missing_quantity }} 张）。</p>
                 {% endif %}
             </div>
             <div class="tw-modal-footer">

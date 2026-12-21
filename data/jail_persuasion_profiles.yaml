@@ -269,7 +269,7 @@ feedback:
           比起空口许诺，眼前实物显然更有分量；{prisoner_name}的语气很快松动下来。
       - key: feedback.bribe.matched.4
         text: >-
-          {prisoner_name}没有急着收下金条，而是先问清俸禄、差事与赏罚。每多得到一个确切答复，戒心便少去一分。
+          {prisoner_name}没有急着收下金条，而是先问清工资、差事与赏罚。每多得到一个确切答复，戒心便少去一分。
       - key: feedback.bribe.matched.5
         text: >-
           看见筹码果真兑现，{prisoner_name}终于不再把这场谈话当作试探：“既然你肯先示诚意，我也不妨把条件说透。”
@@ -551,7 +551,7 @@ milestones:
           契书落印后，{prisoner_name}收起反复权衡的神色：“所求既有凭据，我也该给出答复了。”
       alternative:
         key: milestone.bribe.70.alternative
-        label: 摊牌旧主已失势，令其即刻权衡
+        label: 点破旧主已失势，逼其即刻权衡
         hint: 急破心防
         heart_delta: -14
         affinity_delta: -5

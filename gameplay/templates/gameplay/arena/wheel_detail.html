@@ -21,7 +21,7 @@
             {% if wheel_event.status == 'completed' %}
             <p class="mt-1">获胜队伍：{{ wheel_event.get_winner_team_display }} · 胜方每位队员获得 {{ wheel_win_reward }} 角斗币，败方每位队员获得 {{ wheel_loss_reward }} 角斗币。</p>
             {% else %}
-            <p class="mt-1">随机分队与出战顺序，胜者保留剩余血量；每次连胜后敏捷、智力、武力、防御各降低 5%，最多叠加 2 层，直至一队无人可战。防御降低会同步减少最大血量。</p>
+            <p class="mt-1">随机分队与出战顺序，胜者保留剩余生命；每次连胜后敏捷、智力、武力、防御各降低 5%，最多叠加 2 层，直至一队无人可战。防御降低会同步减少最大生命。</p>
             {% endif %}
             {% if wheel_event.current_bout_number %}<p class="mt-1">已完成对决：{{ wheel_event.current_bout_number }} 场</p>{% endif %}
         </div>

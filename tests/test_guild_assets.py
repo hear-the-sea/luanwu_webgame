@@ -107,9 +107,9 @@ def test_assets_empty_state_ignores_zero_stock(asset_world, client):
     assert response.context["troop_assets"]["total"] == 0
     assert response.context["troop_assets"]["rows"] == []
     body = response.content.decode()
-    assert "帮会资产" in body and "护院详情" in body and "物品与道具" in body
+    assert "帮会仓库" in body and "护院详情" in body and "物品与道具" in body
     assert "暂无帮会护院" in body
-    assert "帮会仓库" not in body
+    assert "帮会资产" not in body
 
 
 def test_assets_settle_training_before_counting_and_keep_totals_on_all_item_pages(asset_world, client):

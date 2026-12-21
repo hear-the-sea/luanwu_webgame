@@ -34,10 +34,9 @@
                                 </td>
                                 <td class="at-col-manor">
                                     <div class="at-manor-main">
-                                        <span class="at-manor-name">{{ row.manor_name }}</span>
+                                        <span class="at-manor-name">{{ row.display_name|default:row.manor_name }}</span>
                                         {% if row.is_me %}<span class="at-badge at-badge-me">我</span>{% endif %}
                                     </div>
-                                    <div class="at-manor-user">{{ row.username }}</div>
                                 </td>
                                 <td class="at-col-floor-num text-center">
                                     <span class="at-floor-pill">第 {{ row.highest_cleared_floor }} 层</span>
@@ -196,7 +195,7 @@
                         {% for row in floor_rows %}
                         {% if row.unlocked %}
                         <option value="{{ row.floor }}" data-floor-url="{% url 'gameplay:arena_trial' %}?floor={{ row.floor }}" data-required-teams="{{ row.required_teams }}" data-max-per-team="{{ row.max_guests_per_team }}" {% if row.is_selected %}selected{% endif %}>
-                            第 {{ row.floor }} 层 - {{ row.title }}{% if row.feature_tag %} · {{ row.feature_tag }}{% endif %}（{{ row.required_teams }}队/{{ row.max_guests_per_team }}人）{% if row.best_rounds %} [最佳 {{ row.best_rounds }} 回合]{% elif row.cleared %} [已通关]{% endif %}
+                            第 {{ row.floor }} 层 · {{ row.title }}{% if row.feature_tag %} · {{ row.feature_tag }}{% endif %}（{{ row.required_teams }}队，每队限{{ row.max_guests_per_team }}人）{% if row.best_rounds %} [最佳 {{ row.best_rounds }} 回合]{% elif row.cleared %} [已通关]{% endif %}
                         </option>
                         {% endif %}
                         {% endfor %}

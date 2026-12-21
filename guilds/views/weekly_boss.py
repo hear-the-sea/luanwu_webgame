@@ -54,7 +54,7 @@ def _format_boss_items(raw_items: dict[str, Any] | None, item_names: dict[str, s
 def _format_rank_label(min_rank: int, max_rank: int) -> str:
     if min_rank == max_rank:
         return f"第 {min_rank} 名"
-    return f"第 {min_rank}-{max_rank} 名"
+    return f"第 {min_rank}～{max_rank} 名"
 
 
 def _resolve_guest_unavailable_reason(guest: Guest, *, used_today: bool, in_active_raid: bool) -> str:
@@ -63,7 +63,7 @@ def _resolve_guest_unavailable_reason(guest: Guest, *, used_today: bool, in_acti
     if used_today:
         return "今日已出战锁定"
     if in_active_raid:
-        return "踢馆中"
+        return "对决中"
     if guest.status != GuestStatus.IDLE:
         return str(guest.get_status_display())
     return ""
@@ -147,11 +147,11 @@ def build_weekly_boss_page_context(member: GuildMember, *, now=None) -> dict[str
             if isinstance(g, dict):
                 key = str(g.get("key") or "")
                 tpl = guest_templates.get(key)
-                label = str(g.get("label") or (tpl.name if tpl else key))
+                label = str(g.get("label") or (tpl.name if tpl else "未知敌人"))
                 enemies.append({"name": label, "avatar": _safe_avatar_url(tpl)})
         enemy_troops = [
             {
-                "name": troop_templates[t_key].name if t_key in troop_templates else t_key,
+                "name": troop_templates[t_key].name if t_key in troop_templates else "未知护院",
                 "avatar": _safe_avatar_url(troop_templates.get(t_key)),
                 "count": int(qty),
             }
@@ -200,7 +200,7 @@ def build_weekly_boss_page_context(member: GuildMember, *, now=None) -> dict[str
     member_ranking_rows = (
         list(
             GuildWeeklyBossAttack.objects.filter(instance=instance)
-            .values("user_id", "user__username", "manor__name")
+            .values("user_id", "manor__name")
             .annotate(total_damage=Sum("damage_dealt"), attack_count=Count("id"))
             .order_by("-total_damage", "user_id")
         )
@@ -297,7 +297,7 @@ def attack_weekly_boss(request: Any) -> HttpResponse:
             guest_ids=guest_ids,
             troop_loadout=troop_loadout,
         ),
-        success_message="周常讨伐出刀完成！战报已发送至站内信。",
+        success_message="周常讨伐完成！战报已发送至消息中心。",
         error_message_formatter=sanitize_error_message,
     )
     return redirect("guilds:weekly_boss")

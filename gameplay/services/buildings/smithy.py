@@ -297,7 +297,7 @@ def start_smelting_production(manor: Manor, metal_key: str, quantity: int = 1) -
         raise ProductionStartError("制作数量至少为1")
     if quantity > max_quantity:
         limit_label = _get_quantity_limit_label(config)
-        raise ProductionStartError(f"{limit_label}限制，单次最多制作{max_quantity}个")
+        raise ProductionStartError(f"受当前{limit_label}与帮会科技加成限制，单次最多制作{max_quantity}个")
 
     cost_type = config["cost_type"]
     cost_amount = config["cost_amount"]
@@ -334,7 +334,7 @@ def start_smelting_production(manor: Manor, metal_key: str, quantity: int = 1) -
                     "silver",
                     total_cost,
                     int(locked_manor.silver),
-                    message=f"{cost_name}不足，需要{total_cost}{cost_name}",
+                    message=f"{cost_name}不足，需要 {total_cost:,} {cost_name}（当前拥有 {int(locked_manor.silver):,}）",
                 ) from exc
         else:
             item = (
@@ -348,7 +348,8 @@ def start_smelting_production(manor: Manor, metal_key: str, quantity: int = 1) -
                 .first()
             )
             if not item or item.quantity < total_cost:
-                raise ProductionStartError(f"{cost_name}不足")
+                have = int(item.quantity) if item else 0
+                raise ProductionStartError(f"{cost_name}不足，需要 {total_cost} 个（当前拥有 {have} 个）")
             output_is_bound = bool(consume_inventory_item_locked(item, total_cost))
 
         unit_duration = calculate_smelting_duration(
@@ -374,7 +375,7 @@ def start_smelting_production(manor: Manor, metal_key: str, quantity: int = 1) -
 
 
 def cancel_smelting_production(manor: Manor, production_id: int) -> SmeltingProduction:
-    """取消仍在进行的冶炼坊制作，已消耗的材料不返还。"""
+    """取消仍在进行的冶炼坊制作，按 80%（向下取整）退还已消耗的银两或材料。"""
     return cancel_active_production(
         production_model=SmeltingProduction,
         manor=manor,

@@ -88,13 +88,13 @@
         {% include "trade/partials/_market.html" %}
         {% else %}
         <div class="tw-alert-warning mb-4" role="status">
-            <strong>集市未解锁</strong>
+            <strong>集市交易未解锁（仍可撤回在售挂单）</strong>
             <span>{{ market_access_reason|default:"进入集市需要满足声望与账号注册时长要求。" }}</span>
         </div>
         {% if locked_my_listings %}
         <div class="tw-trade-card">
             <h3>当前在售挂单（可撤回）</h3>
-            <p class="text-sm text-text-muted mb-3">您仍可随时取消此前上架的挂单，物品将立即退回庄园仓库。</p>
+            <p class="text-sm text-text-muted mb-3">你仍可随时撤回此前上架的挂单，物品将立即退回庄园仓库（上架手续费不退还）。</p>
             <div class="tw-shop-table-wrapper">
                 <table class="tw-shop-table">
                     <thead>
@@ -112,12 +112,12 @@
                             <td>{{ listing.item_template.name }}</td>
                             <td data-label="数量">{{ listing.quantity }}</td>
                             <td data-label="单价" class="tw-price">{{ listing.unit_price|floatformat:0 }}</td>
-                            <td data-label="状态">{% if listing.is_pending_visibility %}审核公示中{% else %}{{ listing.get_status_display }}{% endif %}</td>
+                            <td data-label="状态">{% if listing.is_pending_visibility %}随机公示中{% else %}{{ listing.get_status_display }}{% endif %}</td>
                             <td>
                                 <form method="post" action="{% url 'trade:market_cancel' listing.id %}" class="market-cancel-form">
                                     {% csrf_token %}
                                     {% include "trade/partials/_action_return_state.html" with current_tab="market" %}
-                                    <button type="submit" class="tw-btn-secondary tw-btn-sm">取消</button>
+                                    <button type="submit" class="tw-btn-secondary tw-btn-sm">撤回</button>
                                 </form>
                             </td>
                         </tr>

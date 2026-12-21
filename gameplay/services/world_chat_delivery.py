@@ -50,7 +50,7 @@ class WorldChatValidationError(GameError):
 
 class WorldChatOperationConflictError(GameError):
     error_code = "WORLD_CHAT_OPERATION_CONFLICT"
-    default_message = "世界聊天操作编号已用于其他消息"
+    default_message = "本次发言请求重复或已失效，请重新发送"
 
 
 def _is_expected_infrastructure_error(exc: Exception) -> bool:
@@ -370,7 +370,7 @@ def refund_world_chat_attempt(attempt_id: int) -> bool:
 
 def _validate_user_id(user_id: int) -> int:
     if isinstance(user_id, bool) or not isinstance(user_id, int) or user_id <= 0:
-        raise WorldChatValidationError("用户编号必须是正整数")
+        raise WorldChatValidationError("账号信息异常，请重新登录后再试")
     return user_id
 
 
@@ -378,11 +378,11 @@ def _validate_operation_id(operation_id: UUID | str) -> UUID:
     if isinstance(operation_id, UUID):
         return operation_id
     if not isinstance(operation_id, str):
-        raise WorldChatValidationError("操作编号格式错误")
+        raise WorldChatValidationError("本次发言请求异常，请重新发送")
     try:
         return UUID(operation_id)
     except ValueError as exc:
-        raise WorldChatValidationError("操作编号格式错误") from exc
+        raise WorldChatValidationError("本次发言请求异常，请重新发送") from exc
 
 
 def _validate_text(text: str) -> str:

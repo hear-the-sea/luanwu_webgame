@@ -175,7 +175,14 @@
       }
 
       if (payload.type === "error") {
-        appendSystem(payload.message || "发生错误", { kind: "error" });
+        const errorText =
+          (typeof globalThis !== "undefined" &&
+            globalThis.PlayerFacingCopy &&
+            typeof globalThis.PlayerFacingCopy.browserErrorMessage === "function" &&
+            globalThis.PlayerFacingCopy.browserErrorMessage(payload.message, "消息发送失败，请稍后重试")) ||
+          payload.message ||
+          "消息发送失败，请稍后重试";
+        appendSystem(errorText, { kind: "error" });
         return;
       }
 

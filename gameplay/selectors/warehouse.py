@@ -32,7 +32,11 @@ from ..models import InventoryItem, ItemTemplate
 from ..services.inventory.aladdin_lamp import ALADDIN_WISH_LAMP_ACTION, build_aladdin_lamp_modal_config
 from ..services.inventory.core import get_warehouse_grain_quantity
 from ..services.inventory.guest_item_selector import GUEST_MODAL_TOOL_ACTIONS, build_guest_item_selection_context
-from ..services.inventory.use import BATCH_USABLE_EFFECT_TYPES, MAX_LOOT_BOX_BATCH_OPEN
+from ..services.inventory.use import (
+    BATCH_USABLE_EFFECT_TYPES,
+    MAX_LOOT_BOX_BATCH_OPEN,
+    resolve_required_item_pool_auto_priority,
+)
 from ..services.manor.treasury import get_treasury_capacity, get_treasury_deposit_block_reason, get_treasury_used_space
 
 # 每页显示的物品数量
@@ -40,9 +44,9 @@ WAREHOUSE_PAGE_SIZE = 20
 GRAIN_ITEM_KEY = "grain"
 
 WAREHOUSE_SORT_OPTIONS: tuple[dict[str, str], ...] = (
-    {"key": "default", "label": "默认（分类与品质）"},
+    {"key": "default", "label": "默认（分类与稀有度）"},
     {"key": "recent", "label": "最近变动"},
-    {"key": "rarity", "label": "品质从高到低"},
+    {"key": "rarity", "label": "稀有度从高到低"},
     {"key": "quantity", "label": "数量从多到少"},
     {"key": "price", "label": "参考价从高到低"},
 )
@@ -50,7 +54,7 @@ VALID_WAREHOUSE_SORTS: frozenset[str] = frozenset(option["key"] for option in WA
 
 WAREHOUSE_BINDING_OPTIONS: tuple[dict[str, str], ...] = (
     {"key": "all", "label": "全部状态"},
-    {"key": "unbound", "label": "仅看未绑定"},
+    {"key": "unbound", "label": "仅看非绑定"},
     {"key": "bound", "label": "仅看已绑定"},
 )
 VALID_WAREHOUSE_BINDINGS: frozenset[str] = frozenset(option["key"] for option in WAREHOUSE_BINDING_OPTIONS)
@@ -253,7 +257,7 @@ def _annotate_world_unique_scroll_use_status(items: list, *, manor=None) -> None
                 if getattr(manor, "is_under_newbie_protection", False):
                     item.world_unique_use_extra_notice = "提示：当前处于新手保护期，保护期结束后方可召唤吕布。"
                 elif getattr(manor, "is_under_peace_shield", False):
-                    item.world_unique_use_extra_notice = "注意：召唤吕布将立即解除您当前的免战牌保护状态！"
+                    item.world_unique_use_extra_notice = "注意：召唤吕布将立即解除你当前的免战牌保护状态！"
 
     if manor is not None and scroll_items_with_requirements:
         owned_by_key = dict(
@@ -269,7 +273,7 @@ def _annotate_world_unique_scroll_use_status(items: list, *, manor=None) -> None
             for req_key, req_qty in req_map.items():
                 display_req_qty = req_qty + 1 if req_key == item.template.key else req_qty
                 parts.append(
-                    f"{name_by_key.get(req_key, req_key)}：{int(owned_by_key.get(req_key, 0) or 0)} / {display_req_qty} 张"
+                    f"{name_by_key.get(req_key, '未知材料')}：{int(owned_by_key.get(req_key, 0) or 0)} / {display_req_qty} 张"
                 )
             item.summon_required_items_summary = "、".join(parts)
 
@@ -333,20 +337,20 @@ def _annotate_required_item_pool_scrolls(items: list, *, manor) -> None:
             if unique_status is not None:
                 if unique_status["is_available"]:
                     status_badge = "对应唯一紫：在野"
-                    auto_priority = 2
                 else:
                     status_badge = f"对应唯一紫：{unique_status['summary']}（建议优先消耗）"
-                    auto_priority = 1
             elif rarity == "orange":
                 status_badge = "非唯一橙卡（最后消耗）"
-                auto_priority = 3
             else:
                 status_badge = ""
-                auto_priority = 2
+            auto_priority = resolve_required_item_pool_auto_priority(
+                rarity=rarity,
+                unique_status=unique_status,
+            )
             options.append(
                 {
                     "item_key": key,
-                    "name": template.name if template else key,
+                    "name": template.name if template else "未知材料",
                     "rarity": rarity,
                     "owned": owned,
                     "status_badge": status_badge,
@@ -430,6 +434,17 @@ def _annotate_aladdin_wish_lamps(items: list, *, manor) -> None:
     for item in lamp_items:
         item.aladdin_lamp_modal_config = modal_config
         item.aladdin_lamp_has_stock = int(getattr(item, "display_quantity", item.quantity) or 0) >= 1
+
+
+def _annotate_exchange_items(items: list, *, manor) -> None:
+    """为支持通用多选兑换的道具（如瑞雪铃铛）装配兑换选项与实时状态。"""
+    from ..services.inventory.item_exchange import EXCHANGE_ITEM_ACTION, build_exchange_modal_config
+
+    for item in items:
+        payload = item.template.effect_payload
+        if not isinstance(payload, dict) or payload.get("action") != EXCHANGE_ITEM_ACTION:
+            continue
+        item.exchange_modal_config = build_exchange_modal_config(item, manor=manor)
 
 
 def _split_inventory_display_rows(items: list, *, frozen_gold: int, binding_filter: str = "all") -> list:
@@ -774,6 +789,7 @@ def get_warehouse_context(
         _annotate_world_unique_scroll_use_status(items_list, manor=manor)
         _annotate_player_choice_guest_cards(items_list)
         _annotate_aladdin_wish_lamps(items_list, manor=manor)
+        _annotate_exchange_items(items_list, manor=manor)
         _annotate_required_item_pool_scrolls(items_list, manor=manor)
         from gameplay.services.inventory.guest_item_selector import _extract_rarity_upgrade_payload_source_keys
 

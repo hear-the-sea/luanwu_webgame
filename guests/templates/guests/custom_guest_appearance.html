@@ -12,7 +12,7 @@
         <fieldset class="custom-avatar-fieldset"><legend>选择形象</legend>
             {% for group in avatar_groups %}
             <details class="custom-avatar-group" data-avatar-group="{{ group.key }}" data-avatar-initial-page="{{ group.initial_page }}" data-avatar-url="?avatar_group={{ group.key|urlencode }}">
-                <summary><span>{{ group.label }}</span><span class="custom-avatar-count">{{ group.count }} 款</span><span class="custom-avatar-selected" data-avatar-selected {% if not group.selected %}hidden{% endif %}>已选择</span></summary>
+                <summary><span>{{ group.label }}</span><span class="custom-avatar-count">{{ group.count }} 幅</span><span class="custom-avatar-selected" data-avatar-selected {% if not group.selected %}hidden{% endif %}>已选择</span></summary>
                 <div class="custom-avatar-group-content">
                     <p class="custom-avatar-status" data-avatar-status role="status">展开选择形象</p>
                     <div class="custom-avatar-grid" data-avatar-grid></div>
@@ -24,7 +24,7 @@
                 </div>
             </details>
             {% endfor %}
-            <p class="custom-avatar-error" data-avatar-error role="alert" hidden>请展开一个栏目，选择门客形象。</p>
+            <p class="custom-avatar-error" data-avatar-error role="alert" hidden>请展开一个分组，选择门客形象。</p>
         </fieldset>
         <button type="submit" class="tw-btn-primary">确认</button>
     </form>

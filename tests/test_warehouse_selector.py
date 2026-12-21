@@ -507,9 +507,9 @@ def test_get_warehouse_context_rarity_pills_explain_non_recruitable_and_previous
     reasons = {guest.pk: guest.rarity_upgrade_block_reason for guest in context["guests_for_rarity_upgrade"]}
 
     assert reasons[available_guest.pk] is None
-    assert "非招募门客，无法使用" in reasons[special_guest.pk]
-    assert "已使用过升阶丸子" in reasons[used_guest.pk]
-    assert "已使用过升阶丸子" in reasons[legacy_guest.pk]
+    assert "非招募门客无法使用升阶丹药" in reasons[special_guest.pk]
+    assert "已使用过升阶丹药" in reasons[used_guest.pk]
+    assert "已使用过升阶丹药" in reasons[legacy_guest.pk]
 
 
 @pytest.mark.django_db
@@ -762,7 +762,7 @@ def test_task_chest_category_separates_versions_and_preserves_pagination(storage
 
     work_boxes = get_warehouse_context(manor, storage_location, "chest_supply", selected_subcategory="guild_work_chest")
     assert {item.template.key for item in work_boxes["inventory_items"]} == work_box_keys
-    assert all(item.category_display == "帮会打工箱" for item in work_boxes["inventory_items"])
+    assert all(item.category_display == "帮会与打工箱" for item in work_boxes["inventory_items"])
 
     resource_packs = get_warehouse_context(manor, storage_location, "resource_pack")
     assert {item.template.key for item in resource_packs["inventory_items"]} == {"category_resource_pack"}

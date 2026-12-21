@@ -416,7 +416,7 @@ def test_place_bid_rejects_invalid_winner_count_configuration(django_user_model)
     slot.quantity = 0
     slot.save(update_fields=["quantity"])
 
-    with pytest.raises(TradeValidationError, match="拍卖位配置异常"):
+    with pytest.raises(TradeValidationError, match="拍品信息异常，暂无法出价，请稍后再试。"):
         auction_service.place_bid(manor, slot.id, 5)
 
 

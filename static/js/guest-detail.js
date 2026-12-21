@@ -8,8 +8,23 @@ const initGuestDetailPage = () => {
   }
   detailRoot.dataset.pageInitialized = "1";
 
-  const browserErrorMessage = (error, fallback) =>
-    window.PlayerFacingCopy?.browserErrorMessage(error, fallback) || fallback;
+  const browserErrorMessage = (error, fallback) => {
+    if (window.PlayerFacingCopy && typeof window.PlayerFacingCopy.browserErrorMessage === "function") {
+      return window.PlayerFacingCopy.browserErrorMessage(error, fallback);
+    }
+    const text = error && typeof error.message === "string" ? error.message : error;
+    if (typeof text === "string") {
+      const trimmed = text.trim();
+      if (
+        trimmed &&
+        /[\u3400-\u9fff]/u.test(trimmed) &&
+        !/(?:^|[\s(])(?:TypeError|ReferenceError|SyntaxError|RangeError|URIError|EvalError|ValueError|KeyError|AttributeError|RuntimeError|NameError|ZeroDivisionError|IntegrityError|OperationalError|ValidationError|Traceback)\s*:/i.test(trimmed)
+      ) {
+        return trimmed;
+      }
+    }
+    return fallback;
+  };
 
   const showGuestDialogError = (message, title = "操作失败") => {
     if (window.gameDialog?.error) {
@@ -76,7 +91,7 @@ const initGuestDetailPage = () => {
         const name = form.getAttribute("data-guest-name") || "该门客";
         const confirmed = await window.gameDialog.danger(
           `${name} 将被永久辞退，已穿戴装备会自动归还仓库。确认继续吗？`,
-          { title: "辞退门客" }
+          { title: "辞退门客", okText: "确认辞退", cancelText: "暂不辞退" }
         );
         if (confirmed) {
           form.submit();
@@ -91,9 +106,13 @@ const initGuestDetailPage = () => {
       form.dataset.confirmBound = "1";
       form.addEventListener("submit", async (event) => {
         event.preventDefault();
-        const message = "是否移动至逍遥山庄？";
+        const name =
+          form.getAttribute("data-guest-name") ||
+          form.closest("div")?.querySelector(".dismiss-form")?.getAttribute("data-guest-name") ||
+          "该门客";
+        const message = `确认将「${name}」移至逍遥山庄归闲吗？归闲期间工资照常结算，防守战败时仍有较低概率被俘。`;
         const confirmed = window.gameDialog?.confirm
-          ? await window.gameDialog.confirm(message, { title: "门客归闲", okText: "确认归闲" })
+          ? await window.gameDialog.confirm(message, { title: "门客归闲", okText: "确认归闲", cancelText: "暂不归闲" })
           : window.confirm(message);
         if (confirmed) form.submit();
       });
@@ -375,7 +394,7 @@ const initGuestDetailPage = () => {
           closeEquipModal();
           location.reload();
         } else {
-          showGuestDialogError(data.message || "装备失败", "装备失败");
+          showGuestDialogError(browserErrorMessage(data?.message || data?.error, "装备失败，请稍后重试"), "装备失败");
         }
       } catch (_error) {
         showGuestDialogError("请求失败，请重试", "装备失败");

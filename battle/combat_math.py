@@ -75,13 +75,13 @@ def _current_strength(unit: Any) -> int:
 
 def _require_positive_number(value: Any, *, contract_name: str) -> float:
     if value is None or isinstance(value, bool):
-        raise GameError("数据异常，请稍后重试", contract_name=contract_name, invalid_value=value)
+        raise GameError("战斗数据异常，请稍后重试", contract_name=contract_name, invalid_value=value)
     try:
         parsed = float(value)
     except (OverflowError, TypeError, ValueError) as exc:
-        raise GameError("数据异常，请稍后重试", contract_name=contract_name, invalid_value=value) from exc
+        raise GameError("战斗数据异常，请稍后重试", contract_name=contract_name, invalid_value=value) from exc
     if not math.isfinite(parsed) or parsed <= 0:
-        raise GameError("数据异常，请稍后重试", contract_name=contract_name, invalid_value=value)
+        raise GameError("战斗数据异常，请稍后重试", contract_name=contract_name, invalid_value=value)
     return parsed
 
 

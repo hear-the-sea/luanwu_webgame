@@ -276,15 +276,16 @@ def settle_arena_ladder_daily(
                     items=attachments.get("items") or {},
                     item_names=item_names,
                 )
+                claim_hint = "\n请点击下方按钮领取附件。" if attachments else ""
                 create_message(
                     locked_manor,
                     Message.Kind.REWARD,
                     title=f"群雄逐鹿每日段位奖励（{tier_info['name']}）",
                     body=(
-                        f"您在 {settle_date.isoformat()} 的群雄逐鹿排位赛中斩获 {wins_count} 场胜利，"
+                        f"你在 {settle_date.year}年{settle_date.month}月{settle_date.day}日 的群雄逐鹿排位赛中斩获 {wins_count} 场胜利，"
                         f"当前段位为「{tier_info['name']}」。\n"
-                        f"奖励明细：{reward_text}。\n"
-                        f"请点击下方按钮领取邮件附件。"
+                        f"奖励明细：{reward_text}。"
+                        f"{claim_hint}"
                     ),
                     attachments=attachments or None,
                 )
@@ -509,16 +510,16 @@ def settle_expired_ladder_seasons(*, now: datetime | None = None) -> dict[str, i
                     items=attachments.get("items") or {},
                     item_names=item_names,
                 )
-                rank_note = f"（含全服第 {rank_idx} 名额外冲榜奖励）" if rank_bundle else ""
+                rank_note = "（含额外冲榜奖励）" if rank_bundle else ""
                 create_message(
                     locked_manor,
                     Message.Kind.REWARD,
                     title=f"群雄逐鹿第 {season_number} 赛季结算大奖",
                     body=(
                         f"群雄逐鹿第 {season_number} 赛季圆满收官！\n"
-                        f"您本赛季最高达到「{peak_tier['name']}」段位，最终积分 {final_score}，全服排名第 {rank_idx} 名{rank_note}。\n"
+                        f"你本赛季最高达到「{peak_tier['name']}」段位，最终积分 {final_score}，全服排名第 {rank_idx} 名{rank_note}。\n"
                         f"赛季大奖：{reward_text}。\n"
-                        f"新赛季积分已按软重置规则折算开启，再战江湖吧！"
+                        f"新赛季积分已按赛季积分折算规则开启，再战江湖吧！"
                     ),
                     attachments=attachments or None,
                 )

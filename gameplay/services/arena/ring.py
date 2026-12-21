@@ -1,6 +1,7 @@
 from collections.abc import Iterable, Mapping
 from copy import deepcopy
 from datetime import datetime, timedelta
+from math import ceil
 from typing import Any
 from uuid import UUID
 
@@ -51,7 +52,7 @@ def _new_tenure(ring: ArenaRing, manor: Manor, lineup: dict[str, Any], now: date
         .exclude(end_reason="admin_reset")
         .exists()
     ):
-        raise ArenaRingError(f"下台后 {load_ring_rules()['cooldown_seconds'] // 60} 分钟内不能重新占据原擂台")
+        raise ArenaRingError(f"下台后 {ceil(load_ring_rules()['cooldown_seconds'] / 60)} 分钟内不能重新占据原擂台")
     tenure = ArenaRingTenure.objects.create(
         ring=ring,
         manor=manor,
@@ -89,7 +90,7 @@ def _challenge_state_locked(
     previous = ArenaRingAction.objects.filter(manor=actor, token=token).first()
     if previous:
         if previous.kind != "challenge" or previous.result.get("ring_key") != ring_key:
-            raise ArenaRingError("操作凭证已用于其他操作")
+            raise ArenaRingError("本次请求已失效或重复提交，请刷新页面后重试")
         return previous.result, None
     now = timezone.now()
     ring = next((item for item in rings if item.key == ring_key), None)
@@ -108,7 +109,7 @@ def _challenge_state_locked(
         .exclude(end_reason="admin_reset")
         .exists()
     ):
-        raise ArenaRingError(f"下台后 {rules['cooldown_seconds'] // 60} 分钟内不能重新占据原擂台")
+        raise ArenaRingError(f"下台后 {ceil(rules['cooldown_seconds'] / 60)} 分钟内不能重新占据原擂台")
     challenge_state = ring_challenge_state(tenure, actor, now)
     if challenge_state["tenure_challenges_remaining"] == 0:
         raise ArenaRingError(f"对本任擂主最多挑战 {rules['max_tenure_challenges']} 次")
@@ -254,7 +255,7 @@ def _action(
         version = int(expected_version)
         expected_tenure_id = int(expected_tenure_id) if expected_tenure_id is not None else None
     except (ValueError, TypeError):
-        raise ArenaRingError("操作凭证无效，请刷新页面") from None
+        raise ArenaRingError("本次请求已失效，请刷新页面后重试") from None
     if ring_key not in {key for key, _ in RING_DEFINITIONS}:
         raise ArenaRingError("擂台不存在")
     if kind == "challenge":
@@ -274,7 +275,7 @@ def _action(
         previous = ArenaRingAction.objects.filter(manor=actor, token=token).first()
         if previous:
             if previous.kind != kind or previous.result.get("ring_key") != ring_key:
-                raise ArenaRingError("操作凭证已用于其他操作")
+                raise ArenaRingError("本次请求已失效或重复提交，请刷新页面后重试")
             return previous.result
         ring = next((r for r in rings if r.key == ring_key), None)
         if ring is None:

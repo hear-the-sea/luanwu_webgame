@@ -10,7 +10,7 @@ from ..models import Guild, GuildMember
 def lock_active_member_for_guild(
     member: GuildMember,
     *,
-    error_msg: str = "您不在帮会中",
+    error_msg: str = "你不在帮会中",
     model: type[GuildMember] = GuildMember,
 ) -> GuildMember:
     """
@@ -32,7 +32,7 @@ def lock_active_member_for_guild(
     return locked_member
 
 
-def get_active_membership(guild: Guild, user, error_msg: str = "您不是该帮会成员") -> GuildMember:
+def get_active_membership(guild: Guild, user, error_msg: str = "你不是该帮会成员") -> GuildMember:
     """
     获取用户在指定帮会的有效成员记录
 

@@ -36,9 +36,9 @@ def resolve_display_name_sync(
             display_name = str(manor.display_name)
         except (AttributeError, TypeError, ValueError) as exc:
             logger_instance.debug("Invalid manor display_name for world chat user_id=%s: %s", user_id, exc)
-            display_name = user.get_full_name() or user.username or "玩家"
+            display_name = user.get_full_name() or user.username or "未知玩家"
     else:
-        display_name = user.get_full_name() or user.username or "玩家"
+        display_name = user.get_full_name() or user.username or "未知玩家"
 
     cache_set_fn(cache_key, display_name, cache_ttl)
     return display_name

@@ -3,15 +3,22 @@ from __future__ import annotations
 from collections.abc import Iterable
 from typing import Any
 
+_STATE_LABEL_PREFIX_BY_KIND = {
+    "guest": "生命",
+    "troop": "兵力",
+    "city_defense": "耐久",
+}
 
-def _status_for_percent(percent: int) -> tuple[str, str]:
-    if percent <= 0:
-        return "empty", "状态耗尽"
+
+def _status_for_percent(percent: int, *, kind: str = "", current: int | None = None) -> tuple[str, str]:
+    prefix = _STATE_LABEL_PREFIX_BY_KIND.get(kind, "状态")
+    if (current is not None and current <= 0) or (current is None and percent <= 0):
+        return "empty", f"{prefix}耗尽"
     if percent <= 25:
-        return "danger", "状态濒危"
+        return "danger", f"{prefix}危急"
     if percent < 50:
-        return "warning", "状态偏低"
-    return "healthy", "状态充足"
+        return "warning", f"{prefix}偏低"
+    return "healthy", f"{prefix}充沛"
 
 
 def snapshot_unit_state(unit: Any) -> dict[str, Any]:
@@ -26,10 +33,12 @@ def snapshot_unit_state(unit: Any) -> dict[str, Any]:
     if maximum > 0:
         current = min(current, maximum)
         percent = max(0, min(100, round(current * 100 / maximum)))
+        if current > 0 and percent <= 0:
+            percent = 1
     else:
         percent = 0
 
-    status, status_label = _status_for_percent(percent)
+    status, status_label = _status_for_percent(percent, kind=kind, current=current)
     return {
         "kind": kind,
         "side": str(getattr(unit, "side", "") or ""),

@@ -180,6 +180,8 @@
   max-height: 165px;
   overflow-y: auto;
   overscroll-behavior-y: contain;
+  touch-action: pan-y;
+  -webkit-overflow-scrolling: touch;
 }
 
 .landing-dashboard .events-table tbody.is-scrollable {

@@ -214,5 +214,5 @@ def summon_zhinv_view(request, pk: int):
         messages.error(request, sanitize_error_message(exc))
         return redirect("guests:detail", pk=pk)
 
-    messages.success(request, f"鹊桥合龙，已成功召唤紫色门客「{zhinv.display_name}」入驻聚贤庄！")
+    messages.success(request, f"鹊桥合龙，紫色门客「{zhinv.display_name}」已入驻庄园！")
     return redirect("guests:detail", pk=zhinv.pk)

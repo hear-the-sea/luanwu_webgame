@@ -84,13 +84,13 @@ def build_hermit_claim_mail_payload(
 ) -> tuple[str, str, dict[str, Any]]:
     title = f"山野奇遇：隐士「{template.name}」愿入庄相助"
     scene = (
-        f"你在将 {node_tier}级野外资源点「{node_name}」彻底采空之际，诚意动天，"
+        f"你彻底采空 {node_tier}级野外资源点「{node_name}」之际，诚意动天，"
         if trigger_mode == "depletion"
         else f"你在 {node_tier}级野外资源点「{node_name}」驻守采集期间，机缘巧合，"
     )
     body = (
         f"{scene}偶遇隐居此地的世外高人「{template.name}」！\n"
-        f"请于 {timezone.localtime(expires_at).strftime('%Y-%m-%d %H:%M')} 前通过下方附件迎接入聚贤庄。"
+        f"请于 {timezone.localtime(expires_at).strftime('%Y-%m-%d %H:%M')} 前通过下方附件迎接入聚贤庄，逾期未领将失效。"
     )
     attachments = {
         "hermit_guest": {

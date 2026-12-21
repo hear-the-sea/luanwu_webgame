@@ -60,9 +60,9 @@ def test_p1a_item_catalog_aggregates_domain_files_and_supports_single_file_overr
     assert len(fragments) == 11
     assert any(path.name == "mission_chests.yaml" for path in fragments)
     assert any(path.name == "skill_books.yaml" for path in fragments)
-    assert len(items) == 607
+    assert len(items) == 624
     by_key = load_item_templates_by_key(index_path)
-    assert len(by_key) == 607
+    assert len(by_key) == 624
     assert "mission_chest_v3_wulongshan" in by_key
     assert "book_tangseng_sermon" in by_key
 

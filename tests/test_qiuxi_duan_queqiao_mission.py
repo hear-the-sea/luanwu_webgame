@@ -114,7 +114,7 @@ def test_qiuxi_duan_queqiao_yaml_contract_and_avatars():
 
     assert mission["name"] == "秋夕断鹊桥"
     assert mission["difficulty"] == "junior"
-    assert mission["display_order"] == 11
+    assert mission["display_order"] == 12
     assert mission["guest_only"] is True
     assert mission["daily_limit"] == 3
     assert mission["mission_card_daily_limit"] == 3
@@ -161,6 +161,24 @@ def test_qiuxi_duan_queqiao_yaml_contract_and_avatars():
     card_group = next(g for g in chest["effect_payload"]["random_item_groups"] if g["label"] == "niulang_guest_card")
     assert card_group["chance"] == 0.1
     assert card_group["choices"] == [{"item_key": "niulang_guest_card", "weight": 1}]
+    fangdajing_group = next(g for g in chest["effect_payload"]["random_item_groups"] if g["label"] == "fangdajing")
+    assert fangdajing_group == {
+        "label": "fangdajing",
+        "chance": 0.2,
+        "min_quantity": 1,
+        "max_quantity": 2,
+        "choices": [{"item_key": "fangdajing", "weight": 1}],
+    }
+    speedup_group = next(
+        g for g in chest["effect_payload"]["random_item_groups"] if g["label"] == "recruitment_speedup_card"
+    )
+    assert speedup_group == {
+        "label": "recruitment_speedup_card",
+        "chance": 0.1,
+        "min_quantity": 1,
+        "max_quantity": 1,
+        "choices": [{"item_key": "recruitment_speedup_card", "weight": 1}],
+    }
 
 
 def test_arena_magpie_progress_hooks_restricted_to_three_arena_modes():
@@ -305,7 +323,7 @@ def test_zhinv_cloud_brocade_prioritizes_niulang_and_persists_two_rounds():
     )
     assert bond_events[0]["target_name"] == "牛郎"
     assert bond_events[0]["effect"] == "鹊桥同心·云锦护佑"
-    assert bond_events[0]["detail_message"] == "织女在阵前相和，牛郎所受伤害-15%（持续 2 回合）"
+    assert bond_events[0]["detail_message"] == "织锦相护，所受伤害-15%（持续 2 回合）"
     assert bond_events[0]["healed"] == 240  # 3000 * 8% = 240
     assert pytest.approx(apply_support_incoming_damage(niulang, 1000.0), rel=1e-4) == 850.0
     assert bond_events[0]["healed"] > events[0]["healed"]
@@ -320,7 +338,7 @@ def test_zhinv_cloud_brocade_prioritizes_niulang_and_persists_two_rounds():
     )
     assert bond_refresh_events[0]["healed"] == 240
     assert niulang.hp == 1980
-    assert bond_refresh_events[0]["detail_message"] == "织女在阵前相和，刷新牛郎所受伤害-15%（持续 2 回合）"
+    assert bond_refresh_events[0]["detail_message"] == "织锦相护，刷新所受伤害-15%（持续 2 回合）"
     assert pytest.approx(apply_support_incoming_damage(niulang, 1000.0), rel=1e-4) == 850.0
 
 
@@ -389,7 +407,7 @@ def test_hybrid_active_skills_deal_damage_and_trigger_niulang_zhinv_bond():
     assert len(support_before) == 1
     assert support_before[0]["target_name"] == "织女"
     assert support_before[0]["effect"] == "鹊桥同心·鹊影助势"
-    assert support_before[0]["detail_message"] == "牛郎挥鞭唤群鹊，织女攻势渐猛，下一次行动伤害+12%"
+    assert support_before[0]["detail_message"] == "挥鞭唤鹊相助，下一次行动伤害+12%（对护院效果减半）"
     assert pytest.approx(apply_support_outgoing_damage(zhinv, enemy1, 1000.0), rel=1e-4) == 1120.0
 
     # 织女行动结束后，鹊桥同心的一次性鼓舞增伤消耗完毕；同时「云锦织霞」也正常打伤害并挂护佑
@@ -425,7 +443,7 @@ def test_migration_0340_full_qixi_lifecycle_progress_summon_dismiss_and_ui(tmp_p
         mission = MissionTemplate.objects.get(key=QIUXI_MISSION_KEY)
         assert mission.name == "秋夕断鹊桥"
         assert mission.guest_only is True
-        assert mission.display_order == 11
+        assert mission.display_order == 12
 
         niulang_tpl = GuestTemplate.objects.get(key=NIULANG_TEMPLATE_KEY)
         zhinv_tpl = GuestTemplate.objects.get(key=ZHINV_TEMPLATE_KEY)

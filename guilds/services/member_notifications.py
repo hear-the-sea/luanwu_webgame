@@ -20,7 +20,7 @@ GUILD_MESSAGE_DELIVERY_EXCEPTIONS: InfrastructureExceptions = combine_infrastruc
 def resolve_display_name(user_id: int) -> str:
     manor = Manor.objects.filter(user_id=user_id).first()
     if manor is None:
-        return f"用户{user_id}"
+        return "未知庄园"
     return manor.display_name
 
 

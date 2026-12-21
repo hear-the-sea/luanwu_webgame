@@ -97,7 +97,7 @@ items:
 
   - key: equip_chiyoujia
     name: 蚩尤甲
-    description: 熔铸七曜星甲与九黎战意的兵主重甲，厚甲承锋而不损攻势，兼具顶尖的护身与破阵之力。
+    description: 熔铸北斗七星甲与九黎战意的兵主重甲，厚甲承锋而不损攻势，兼具顶尖的护身与破阵之力。
     effect_type: equip_armor
     category: equipment
     subcategory: equip_armor
@@ -375,7 +375,7 @@ items:
 
   - key: equip_yitianjian
     name: 倚天剑
-    description: 传说中的神兵之一，与屠龙刀齐名，"倚天不出，谁与争锋"。
+    description: 传说中的神兵之一，与屠龙刀齐名，“倚天不出，谁与争锋”。
     effect_type: equip_weapon
     category: equipment
     subcategory: equip_weapon
@@ -545,7 +545,7 @@ items:
 
   - key: equip_xuantiechongjian
     name: 玄铁重剑
-    description: 以玄铁铸成的重剑，剑身无锋，"重剑无锋，大巧不工"。
+    description: 以玄铁铸成的重剑，剑身无锋，“重剑无锋，大巧不工”。
     effect_type: equip_weapon
     category: equipment
     subcategory: equip_weapon

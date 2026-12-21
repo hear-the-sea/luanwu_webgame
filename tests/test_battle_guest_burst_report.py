@@ -81,9 +81,10 @@ def test_only_bloodthirsty_extra_target_is_described_as_wave_after_normal_attack
         },
     )
     text = "".join(strip_tags(html).split())
-    assert ("波及追加目标" in text) == bloodthirsty
+    assert ("追加打击追加目标" in text) == bloodthirsty
     if bloodthirsty:
-        assert text.index("普通攻击：对普攻目标") < text.index("波及追加目标")
+        assert text.index("普通攻击：对普攻目标") < text.index("追加打击追加目标")
+        assert "波及" not in text
         assert "损失90生命" in text and text.count("嗜血狂怒") == 1
     else:
         assert "普通攻击：对追加目标造成伤害200" in text
@@ -129,11 +130,12 @@ def test_guest_burst_and_reselected_normal_target_share_one_action(viewer, norma
 
     assert html.count('class="event-unit-name">李利贞</strong>') == 1
     assert text.count("爆发技能：五雷轰顶") == 1
-    assert text.count("对恶来造成伤害600，伤害人数0") == 1
+    assert text.count("对恶来造成伤害600") == 1
     assert text.count("对恶来造成状态：眩晕") == 1
-    assert text.count("波及剑圣，造成伤害200，伤害人数2") == 1
+    assert text.count("波及剑圣，造成伤害200") == 1
     normal_description = "造成暴击，伤害" if normal_crit else "造成伤害"
-    assert text.count(f"普通攻击：对枪王{normal_description}2000，伤害人数20") == 1
+    assert text.count(f"普通攻击：对枪王{normal_description}2000") == 1
+    assert "伤害人数" not in text
     assert text.index("爆发技能") < text.index("波及剑圣") < text.index("普通攻击")
     assert "分队" not in text
 

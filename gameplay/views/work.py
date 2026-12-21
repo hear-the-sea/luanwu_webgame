@@ -20,6 +20,7 @@ from django.views.generic import TemplateView
 from core.exceptions import GameError, WorkNotInProgressError
 from core.utils import safe_positive_int, safe_redirect_url, sanitize_error_message
 from core.utils.rate_limit import rate_limit_json, rate_limit_redirect
+from core.utils.time_scale import scale_duration
 from core.utils.view_error_mapping import flash_view_error
 from gameplay.models import WorkAssignment, WorkTemplate
 from gameplay.selectors.work import get_work_page_context
@@ -32,6 +33,7 @@ from gameplay.services.work import (
     recall_guest_from_work_with_refresh,
     refresh_work_assignments,
 )
+from gameplay.templatetags.gameplay_extras import work_duration_hours
 from gameplay.views.read_helpers import get_prepared_manor_for_read
 from guests.models import Guest
 
@@ -125,7 +127,7 @@ def assign_work_view(request: HttpRequest) -> HttpResponse:
     work_key = (request.POST.get("work_key") or "").strip()
 
     if guest_id is None or not work_key:
-        messages.error(request, "参数错误")
+        messages.error(request, "请选择门客与打工地点")
         return redirect(redirect_url)
 
     guest = get_object_or_404(Guest, id=guest_id, manor=manor)
@@ -133,13 +135,13 @@ def assign_work_view(request: HttpRequest) -> HttpResponse:
 
     try:
         assign_guest_to_work_with_refresh(manor=manor, guest=guest, work_template=work_template)
-        # 计算完成时间（小时）
-        hours = work_template.work_duration / 3600
+        actual_duration = scale_duration(work_template.work_duration, minimum=1)
+        duration_text = work_duration_hours(actual_duration)
         action_point_cost = get_work_action_point_cost(work_template.tier)
         messages.success(
             request,
             f"{guest.display_name} 已前往 {work_template.name} 打工，消耗行动力 {action_point_cost} 点，"
-            f"预计 {hours:.1f} 小时后完成",
+            f"预计 {duration_text} 后完成",
         )
     except GameError as exc:
         _handle_known_work_error(request, exc)
@@ -228,9 +230,11 @@ def claim_work_reward_view(request: HttpRequest, pk: int) -> HttpResponse:
         if reward.get("extra_chest_triggered"):
             bonus_notes.append("福匣添喜：额外获得 1 个打工宝箱")
         bonus_suffix = f"（{'；'.join(bonus_notes)}）" if bonus_notes else ""
+        overflow_silver = int(reward.get("overflow_silver") or 0)
+        overflow_suffix = f"（其中 {overflow_silver:,} 银两因银库已满未获得）" if overflow_silver > 0 else ""
         messages.success(
             request,
-            f"{assignment.guest.display_name} 完成打工，获得银两 {reward['silver']}{chest_text}{bonus_suffix}",
+            f"{assignment.guest.display_name} 完成打工，获得银两 {reward['silver']:,}{chest_text}{bonus_suffix}{overflow_suffix}",
         )
     except GameError as exc:
         _handle_known_work_error(request, exc)
@@ -273,16 +277,21 @@ def claim_all_work_rewards_view(request: HttpRequest) -> HttpResponse:
 
         claimed_count = 0
         total_silver = 0
+        total_overflow_silver = 0
         chest_totals: dict[str, int] = {}
         error_count = 0
+        first_error = ""
         for assignment in assignments:
             try:
                 reward = claim_work_reward(assignment)
-            except GameError:
+            except GameError as exc:
                 error_count += 1
+                if not first_error:
+                    first_error = sanitize_error_message(exc)
                 continue
             claimed_count += 1
             total_silver += int(reward.get("silver") or 0)
+            total_overflow_silver += int(reward.get("overflow_silver") or 0)
             chest_name = str(reward.get("item_name") or "").strip()
             chest_qty = max(1, int(reward.get("item_quantity") or 1))
             if chest_name:
@@ -291,10 +300,14 @@ def claim_all_work_rewards_view(request: HttpRequest) -> HttpResponse:
         if claimed_count:
             chest_text = "、".join(f"{name} ×{qty}" for name, qty in chest_totals.items())
             suffix = f"，获得 {chest_text}" if chest_text else ""
-            error_suffix = f"（另有 {error_count} 项未能领取）" if error_count else ""
+            overflow_suffix = (
+                f"（其中 {total_overflow_silver:,} 银两因银库已满未获得）" if total_overflow_silver > 0 else ""
+            )
+            reason_text = f"：{first_error}" if first_error else ""
+            error_suffix = f"（另有 {error_count} 项未能领取{reason_text}）" if error_count else ""
             messages.success(
                 request,
-                f"已一键领取 {claimed_count} 项打工报酬：银两 +{total_silver}{suffix}{error_suffix}",
+                f"已一键领取 {claimed_count} 项打工报酬：银两 +{total_silver:,}{suffix}{overflow_suffix}{error_suffix}",
             )
         else:
             messages.info(request, "当前没有可领取的已完成打工")

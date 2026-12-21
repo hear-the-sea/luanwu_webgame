@@ -180,7 +180,7 @@ def test_send_purchase_notifications_returns_mail_flags_and_notifies_seller():
     assert buyer_sent is True
     assert seller_sent is True
     assert len(calls["messages"]) == 2
-    assert "- 卖家：匿名商户\n" in calls["messages"][0]["body"]
+    assert "- 卖家：匿名卖家\n" in calls["messages"][0]["body"]
     assert "- 买家：匿名买家\n" in calls["messages"][1]["body"]
     assert "卖家庄园" not in calls["messages"][0]["body"]
     assert "买家庄园" not in calls["messages"][1]["body"]
@@ -193,7 +193,7 @@ def test_send_purchase_notifications_returns_mail_flags_and_notifies_seller():
             9,
             {
                 "kind": "market_sold",
-                "title": "【交易成功】您的物品已售出",
+                "title": "【交易成功】你的物品已售出",
                 "item_name": "青锋剑",
                 "item_key": "equip_qingfeng",
                 "quantity": 2,

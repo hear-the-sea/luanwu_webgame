@@ -65,7 +65,7 @@ def test_recovery_and_attack_share_one_action_for_all_viewers(viewer, effect):
     assert len(document.select(".event-damage-summary")) == 2
     assert document.select_one(".event-order").get_text() == "1"
     if effect == "五气朝元":
-        assert "恢复人数12" in document.get_text()
+        assert "恢复人数 12" in document.get_text()
     assert events == original
 
 

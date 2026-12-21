@@ -160,7 +160,7 @@ def test_lvbu_set_summary_tooltip_and_shop_render_combat_effect_text():
             },
         )
     )
-    assert "4件套属性：" in html
+    assert "4件套：" in html
     assert "近战受击有40%概率以6.5倍武力反击" in html
 
     shop_html = render_to_string(
@@ -782,7 +782,7 @@ def test_lvbu_set_counter_weaken_triggers_on_counter_hit_and_reduces_next_round_
     ev_weaken = perform_attack(attacker, [attacker], [defender], _SequenceRng([0.99, 0.99, 0.20, 0.10]))
     assert ev_weaken["counter_damage"] > 0
     assert ev_weaken["counter_effect"] == "无双反击"
-    assert ev_weaken["counter_status_inflicted"] == ["士气低落"]
+    assert ev_weaken["counter_status_inflicted"] == ["虚弱"]
     assert attacker.status_effects["weakened"] == {"active": 0, "pending": 1}
 
     display = build_rounds_display([{"events": [ev_weaken]}], {})[0]
@@ -792,7 +792,7 @@ def test_lvbu_set_counter_weaken_triggers_on_counter_hit_and_reduces_next_round_
     )
     rendered = "".join(strip_tags(html).split())
     assert "爆发无双反击" in rendered
-    assert "使敌方先锋陷入士气低落" in rendered
+    assert "使敌方先锋陷入虚弱" in rendered
 
     # 4) 下一回合提升为 active=1，攻击伤害降低 30%，行动结束后消耗归零。
     baseline_attacker = _make_attacker()
@@ -825,7 +825,7 @@ def test_lvbu_set_counter_weaken_triggers_on_counter_hit_and_reduces_next_round_
         vanguard_victim, [vanguard_victim], [defender], _SequenceRng([0.99, 0.99, 0.20, 0.25])
     )
     assert ev_vanguard_counter["counter_damage"] > 0
-    assert ev_vanguard_counter["counter_status_inflicted"] == ["士气低落"]
+    assert ev_vanguard_counter["counter_status_inflicted"] == ["虚弱"]
 
     defender.hp = defender.max_hp
     high_int_attacker = _make_attacker()

@@ -89,6 +89,7 @@ def test_middleware_blocks_guest_and_player_after_scheduled_start(client, django
         SITE_MAINTENANCE_ENABLED=False,
         SITE_MAINTENANCE_START_AT=past_start,
         SITE_MAINTENANCE_REOPEN_DISPLAY="12月24日 晚上 9:00",
+        SITE_MAINTENANCE_SHOW_DOMAIN_NOTICE=True,
         SITE_MAINTENANCE_NEW_URL="https://luanwu.raywish.cn",
         SITE_MAINTENANCE_NEW_DOMAIN="luanwu.raywish.cn",
         SITE_MAINTENANCE_LEGACY_DOMAIN="luanwu.top",
@@ -105,7 +106,7 @@ def test_middleware_blocks_guest_and_player_after_scheduled_start(client, django
         legacy_resp = client.get("/accounts/login/", HTTP_HOST="luanwu.top")
         assert legacy_resp.status_code == 503
         legacy_html = legacy_resp.content.decode("utf-8")
-        assert "您当前正在访问旧网址（luanwu.top），旧网址即将作废" in legacy_html
+        assert "你当前正在访问旧网址（luanwu.top），旧网址即将作废" in legacy_html
         assert 'href="https://luanwu.raywish.cn"' in legacy_html
 
         player = django_user_model.objects.create_user(username="normal_player", password="pass123")

@@ -82,7 +82,7 @@ def test_donate_troops_rejects_batch_exceeding_daily_contribution_limit(
     monkeypatch.setattr("guilds.constants.DAILY_TROOP_CONTRIBUTION_LIMIT", 5)
     guild_troop_service.donate_troops(member=member, troop_key=troop_template.key, quantity=4)
 
-    with pytest.raises(GuildValidationError, match="今日护院捐赠贡献已达上限"):
+    with pytest.raises(GuildValidationError, match="超出今日护院捐献贡献度上限"):
         guild_troop_service.donate_troops(member=member, troop_key=troop_template.key, quantity=2)
 
     player_troop.refresh_from_db()

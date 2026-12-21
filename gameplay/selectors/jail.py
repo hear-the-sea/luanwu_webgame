@@ -40,7 +40,7 @@ ARCHETYPE_LABELS = {
 }
 METHOD_NOTE_LABELS = {
     "matched": "已验证·契合",
-    "taboo": "已踩雷·忌讳",
+    "taboo": "已验证·忌讳",
     "neutral": "已试探·平淡",
     "backfire": "曾遭反噬",
     "failed": "曾未奏效",
@@ -144,7 +144,7 @@ def _speaker_options(
                 "id": int(speaker.id),
                 "name": speaker.display_name,
                 "archetype": archetype,
-                "archetype_label": ARCHETYPE_LABELS.get(archetype, archetype),
+                "archetype_label": ARCHETYPE_LABELS.get(archetype, "未知"),
                 "speaker_base_value": speaker_value,
                 "assessment": assessment,
                 "assessment_tier": tier,
@@ -187,7 +187,7 @@ def _method_label(profile: dict[str, Any], method: str) -> str:
         return "归心事件"
     if method == "recruitment":
         return "归附决断"
-    return method
+    return "未知方式"
 
 
 def build_prisoner_state(
@@ -255,7 +255,7 @@ def build_prisoner_state(
             "outcome_label": (
                 "归附未成"
                 if log.method == "recruitment" and log.outcome == JailInteractionLog.Outcome.FAILED
-                else OUTCOME_LABELS.get(str(log.outcome), str(log.outcome))
+                else OUTCOME_LABELS.get(str(log.outcome), "未知结果")
             ),
             "text": render_copy(log.copy_key, dict(log.copy_params or {})),
             "heart_delta": int(log.heart_after) - int(log.heart_before),

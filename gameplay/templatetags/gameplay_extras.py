@@ -86,7 +86,11 @@ def duration_hours_minutes(seconds):
         return str(seconds)
     total_minutes = math.ceil(max(0.0, numeric) / 60)
     hours, minutes = divmod(total_minutes, 60)
-    return f"{hours}小时{minutes}分钟"
+    if hours and minutes:
+        return f"{hours}小时{minutes}分钟"
+    if hours:
+        return f"{hours}小时"
+    return f"{minutes}分钟"
 
 
 @register.filter
@@ -95,7 +99,7 @@ def work_duration_hours(seconds):
     try:
         total_seconds = max(0, float(seconds or 0))
     except (TypeError, ValueError):
-        return f"{seconds} 秒"
+        return str(seconds)
     if total_seconds < 3600:
         minutes = max(1, math.ceil(total_seconds / 60)) if total_seconds > 0 else 0
         return f"{minutes} 分钟"
@@ -122,15 +126,23 @@ def get_item(mapping, key):
 
 @register.filter
 def drop_value(value):
+    from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
+
     try:
-        number = float(value)
-    except (TypeError, ValueError):
+        number = Decimal(str(value))
+    except (InvalidOperation, TypeError, ValueError):
+        return value
+    if not number.is_finite():
         return value
     if number < 1:
-        return f"{int(number * 100)}% 概率"
-    if number.is_integer():
+        pct = (number * 100).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        pct_text = format(pct.normalize(), "f")
+        if "." in pct_text:
+            pct_text = pct_text.rstrip("0").rstrip(".")
+        return f"{pct_text}% 概率"
+    if number == number.to_integral_value():
         return str(int(number))
-    return str(number)
+    return format(number.normalize(), "f")
 
 
 @register.filter

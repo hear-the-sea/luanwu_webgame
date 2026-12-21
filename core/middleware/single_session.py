@@ -29,8 +29,12 @@ _SESSION_UNAVAILABLE_MESSAGE = "系统繁忙，请稍后再试"
 _SESSION_UNAVAILABLE_HTML = (
     "<!DOCTYPE html>"
     '<html lang="zh-CN"><head><meta charset="utf-8">'
-    "<title>503 服务暂时不可用</title></head>"
-    "<body><h1>503 服务暂时不可用</h1><p>系统繁忙，请稍后再试。</p></body></html>"
+    '<meta name="viewport" content="width=device-width, initial-scale=1.0">'
+    "<title>服务暂时不可用 - 春秋乱世庄园主</title></head>"
+    '<body style="font-family:sans-serif;max-width:480px;margin:4rem auto;padding:1.5rem;text-align:center;'
+    'background:#fdf8ee;color:#3d2b1f;border:1px solid #d4a359;border-radius:8px;">'
+    "<h1>服务暂时不可用</h1><p>系统繁忙，请稍后再试。</p>"
+    '<p><a href="/" style="color:#8b4513;">返回首页</a></p></body></html>'
 )
 EXPECTED_SESSION_VALIDATION_ERRORS: tuple[type[Exception], ...] = (
     DatabaseError,

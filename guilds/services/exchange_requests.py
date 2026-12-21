@@ -102,7 +102,7 @@ def _validate_exchange_request_submission_locked(
         item_key=item_key,
         status="pending",
     ).exists():
-        raise GuildWarehouseError("您已提交该物品的领用申请，请等待审批")
+        raise GuildWarehouseError("你已提交该物品的领用申请，请等待审批")
 
     today_pending_count = GuildExchangeRequest.objects.filter(
         guild=guild_locked,
@@ -129,7 +129,7 @@ def _validate_exchange_request_submission_locked(
         used_quantity = weekly_exchanged + weekly_pending
         if used_quantity + quantity > weekly_limit:
             if used_quantity >= weekly_limit:
-                raise GuildWarehouseError(f"本周该物品兑换次数已达上限（{weekly_limit}件）")
+                raise GuildWarehouseError(f"本周该物品兑换数量已达上限（{weekly_limit} 件）")
             remaining = max(0, weekly_limit - used_quantity)
             raise GuildWarehouseError(f"本周该物品剩余可兑换{remaining}件")
 
@@ -173,7 +173,7 @@ def _validate_exchange_request_submission_locked(
                 display_meta=display_meta,
                 contribution_cost=warehouse_item.contribution_cost,
             ):
-                raise GuildWarehouseError("此物品不可在帮会资产中直接使用")
+                raise GuildWarehouseError("此物品暂不可在帮会仓库中兑换")
 
         total_cost = (
             calculate_resource_exchange_cost(item_key, quantity)
@@ -242,7 +242,7 @@ def submit_exchange_request(
                 status="pending",
             )
         except IntegrityError as exc:
-            raise GuildWarehouseError("您已提交该物品的领用申请，请等待审批") from exc
+            raise GuildWarehouseError("你已提交该物品的领用申请，请等待审批") from exc
 
     return request_obj
 
@@ -263,19 +263,19 @@ def _send_exchange_review_message(
         title = "帮会领用申请已通过"
         if is_whitelist:
             body = (
-                f"您在【{guild_name}】申请领用的【{item_name} ×{quantity}】已因加入免审批白名单自动通过，"
+                f"你在【{guild_name}】申请领用的【{item_name} ×{quantity}】已按免审批白名单自动通过，"
                 f"消耗贡献 {contribution_cost}，物品已发放。"
             )
         else:
             body = (
-                f"您在【{guild_name}】申请领用的【{item_name} ×{quantity}】已获批通过，"
+                f"你在【{guild_name}】申请领用的【{item_name} ×{quantity}】已获批通过，"
                 f"消耗贡献 {contribution_cost}，物品已发放。"
             )
         action = "approve_exchange_request"
     else:
         reason = review_note.strip() or "无"
         title = "帮会领用申请未通过"
-        body = f"您在【{guild_name}】申请领用的【{item_name} ×{quantity}】未获通过。\n驳回原因：{reason}"
+        body = f"你在【{guild_name}】申请领用的【{item_name} ×{quantity}】未获通过。\n拒绝原因：{reason}"
         action = "reject_exchange_request"
 
     send_system_message_to_user(
@@ -313,7 +313,7 @@ def approve_exchange_request(
         .first()
     )
     if reviewer_member_id is None:
-        raise GuildPermissionError("您没有审批权限")
+        raise GuildPermissionError("你没有审批权限")
 
     with transaction.atomic():
         manor_locked = Manor.objects.select_for_update().get(user_id=applicant_user_id)
@@ -337,7 +337,7 @@ def approve_exchange_request(
             or reviewer_locked.guild_id != guild_locked.pk
             or not reviewer_locked.can_manage
         ):
-            raise GuildPermissionError("您没有审批权限")
+            raise GuildPermissionError("你没有审批权限")
 
         applicant_locked = locked_members.get(int(applicant_member_id))
         if applicant_locked is None or not applicant_locked.is_active or applicant_locked.guild_id != guild_locked.pk:
@@ -416,7 +416,7 @@ def reject_exchange_request(
             GuildMember.objects.select_for_update().filter(guild=guild_locked, user=reviewer, is_active=True).first()
         )
         if reviewer_locked is None or not reviewer_locked.can_manage:
-            raise GuildPermissionError("您没有审批权限")
+            raise GuildPermissionError("你没有审批权限")
 
         req_locked = (
             GuildExchangeRequest.objects.select_for_update(of=self_lock_targets())

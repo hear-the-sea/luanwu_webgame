@@ -567,7 +567,7 @@ def charge_listing_fee(locked_manor: Manor, silver_amount: int) -> None:
         spend_resources_locked(
             locked_manor,
             {"silver": silver_amount},
-            note="交易行挂单手续费",
+            note="集市挂单手续费",
             reason=ResourceEvent.Reason.MARKET_LISTING_FEE,
         )
     except InsufficientResourceError as exc:
@@ -730,7 +730,11 @@ def create_listing(
     listing_fees = get_listing_fees()
 
     if duration not in listing_fees:
-        raise TradeValidationError(f"无效的上架时长，请选择 {list(listing_fees.keys())}")
+        duration_labels = "、".join(
+            f"{seconds // 3600}小时" if seconds % 3600 == 0 else f"{max(1, seconds // 60)}分钟"
+            for seconds in sorted(listing_fees.keys())
+        )
+        raise TradeValidationError(f"无效的上架时长，请选择 {duration_labels}")
 
     _precheck_market_access_from_db(manor)
 
@@ -769,7 +773,7 @@ def create_listing(
             frozen = get_frozen_gold_bars_locked(manor)
             gold_available = max(0, inventory_item.quantity - inventory_item.bound_quantity - frozen)
             if gold_available < quantity:
-                raise TradeValidationError(f"可用金条不足（当前可用 {gold_available} 个，{frozen} 个被拍卖冻结）")
+                raise TradeValidationError(f"可用金条不足（当前可用 {gold_available} 根，{frozen} 根被拍卖冻结）")
 
         try:
             consume_inventory_item_locked(inventory_item, quantity, allow_bound=False)
@@ -894,7 +898,7 @@ def _validate_seller_not_banned(seller: Manor | None, *, now=None) -> None:
     seller_user = getattr(seller, "user", None)
     is_banned_fn = getattr(seller_user, "is_currently_banned", None)
     if callable(is_banned_fn) and is_banned_fn(now=now):
-        raise TradeValidationError("该挂单卖家账号当前处于封禁状态，暂不可成交")
+        raise TradeValidationError("该挂单已失效，暂无法购买")
 
 
 def _validate_market_band_soft_lock(
@@ -923,7 +927,7 @@ def _validate_market_band_soft_lock(
     high_limit = base_ref_dec * Decimal(str(anti_rules["soft_lock_high_ratio"]))
     low_limit = base_ref_dec * Decimal(str(anti_rules["soft_lock_low_ratio"]))
     if unit_price >= high_limit or unit_price <= low_limit:
-        raise TradeValidationError("双方账号处于集市异常交易保护期，偏离参考价过大的挂单暂不可成交")
+        raise TradeValidationError("该挂单价格异常，暂无法成交，请选择其他挂单或稍后再试")
 
 
 def _purchase_listing_impl(
@@ -1037,7 +1041,7 @@ def _purchase_listing_impl(
             kind="system",
             title="【银库已满】交易收入溢出提示",
             body=(
-                f"您上架的 {listing.item_template.name} ×{purchase_quantity} 已成交，"
+                f"你上架的 {listing.item_template.name} ×{purchase_quantity} 已成交，"
                 f"税后应收 {purchase_total - tax_amount:,} 银两。\n"
                 f"因银库已达容量上限，实际入账 {seller_received:,} 银两，"
                 f"超出容量的 {discarded_silver:,} 银两已按规则丢弃。\n"
@@ -1113,7 +1117,7 @@ def _expire_listings_queryset(expired_listings: QuerySet, log_label: str, limit:
 
 
 def expire_listings(limit: int = 1000) -> int:
-    """处理过期挂单，通过邮件退回物品并清理无成交记录的过期挂单。"""
+    """处理过期挂单，将物品直接退回仓库并发送消息，同时清理无成交记录的过期挂单。"""
     expired_listings = MarketListing.objects.filter(
         status=MarketListing.Status.ACTIVE,
         expires_at__lte=timezone.now(),

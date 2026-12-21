@@ -63,7 +63,7 @@ def _resolve_skill_book_payload(entry) -> dict[str, str | None]:
 
 
 def _skill_book_display_meta(entry, skill, payload: dict[str, str | None]) -> dict[str, str]:
-    display_name = getattr(skill, "name", "") or payload.get("skill_name") or payload.get("skill_key") or "未知技能"
+    display_name = getattr(skill, "name", "") or payload.get("skill_name") or "未知技能"
     display_description = (
         getattr(skill, "description", "")
         or payload.get("skill_description")
@@ -153,8 +153,11 @@ def _build_gear_set_context(gear_items):
                 "key": member["key"],
                 "name": member["name"],
                 "slot": slot_labels.get(
-                    str(member["effect_type"]).removeprefix("equip_"),
-                    str(member["effect_type"]),
+                    {"jewelry": "ornament", "special": "device"}.get(
+                        str(member["effect_type"]).removeprefix("equip_"),
+                        str(member["effect_type"]).removeprefix("equip_"),
+                    ),
+                    "装备",
                 ),
                 "rarity": member["rarity"],
                 "equipped": member["key"] in equipped_keys,
@@ -336,9 +339,11 @@ class RosterView(LoginRequiredMixin, TemplateView):
                 }
             )
 
+        vacation_unpaid_count = 0
         for guest in vacation_guests:
             if guest.id not in paid_ids:
                 unpaid_count += 1
+                vacation_unpaid_count += 1
                 total_unpaid_salary += get_guest_salary(guest)
         healable_count = sum(
             1
@@ -354,7 +359,9 @@ class RosterView(LoginRequiredMixin, TemplateView):
         context["sort_order"] = sort_order
         context["sort_options"] = build_guest_roster_sort_options(sort_by, sort_order)
         context["unpaid_count"] = unpaid_count
+        context["vacation_unpaid_count"] = vacation_unpaid_count
         context["total_unpaid_salary"] = total_unpaid_salary
+        context["max_guest_level"] = int(GUEST.MAX_LEVEL)
         context["healable_count"] = healable_count
         context["medicine_quantity"] = medicine_quantity
         context["exp_items"] = exp_items
@@ -492,7 +499,7 @@ def dismiss_guest_view(request, pk: int):
 
     if result.gear_summary:
         readable = "、".join(f"{name} ×{count}" if count > 1 else name for name, count in result.gear_summary.items())
-        messages.success(request, f"已辞退 {result.guest_name}，装备已归还仓库（{readable}）")
+        messages.success(request, f"已辞退 {result.guest_name}，装备已归还仓库（{readable}）。")
     else:
         messages.info(request, f"已辞退 {result.guest_name}。")
     return redirect("guests:roster")

@@ -41,18 +41,15 @@ def get_prestige_ranking(limit: int = UIConstants.RANKING_DEFAULT_LIMIT) -> List
         - rank: 排名
         - manor_id: 庄园ID
         - manor_name: 庄园名称
-        - username: 用户名
         - prestige: 声望值
     """
     normalized_limit = min(max(int(limit), 0), UIConstants.RANKING_DEFAULT_LIMIT)
     cache_key = f"{CacheKeys.RANKING_PRESTIGE}:{normalized_limit}"
 
     def compute_ranking():
-        manors = (
-            Manor.objects.select_related("user")
-            .filter(prestige__gt=0, bot_profile__isnull=True)
-            .order_by("-prestige", "created_at")[:normalized_limit]
-        )
+        manors = Manor.objects.filter(prestige__gt=0, bot_profile__isnull=True).order_by("-prestige", "created_at")[
+            :normalized_limit
+        ]
 
         ranking = []
         for idx, manor in enumerate(manors, start=1):
@@ -61,7 +58,6 @@ def get_prestige_ranking(limit: int = UIConstants.RANKING_DEFAULT_LIMIT) -> List
                     "rank": idx,
                     "manor_id": manor.id,
                     "manor_name": manor.display_name,
-                    "username": manor.user.username,
                     "prestige": manor.prestige,
                 }
             )

@@ -305,7 +305,9 @@ def use_steal_card(item: InventoryItem, *, target_manor: Manor | None = None) ->
             if row.template.key != "gold_bar" or (row.unbound_quantity - frozen_gold_bars) >= 1
         ]
     if not candidates:
-        raise ItemNotUsableError(item.template.name, message="目标仓库没有可抢夺的蓝色及以上未绑定物品")
+        raise ItemNotUsableError(
+            item.template.name, message="目标仓库没有可抢夺的物品（须为蓝色及以上、非绑定、可交易且未被拍卖冻结）"
+        )
 
     stolen = inventory_random.choice(candidates)
     consume_inventory_item_locked(stolen, 1, allow_bound=False)
@@ -332,7 +334,7 @@ def use_injury_card(item: InventoryItem, *, target_manor: Manor | None = None) -
 
     candidates = list(Guest.objects.select_for_update().filter(manor=target, status=GuestStatus.IDLE).order_by("pk"))
     if not candidates:
-        raise ItemNotUsableError(item.template.name, message="目标庄园没有可使其重伤的门客")
+        raise ItemNotUsableError(item.template.name, message="目标庄园没有可使其重伤的空闲门客")
 
     guest = inventory_random.choice(candidates)
     now = timezone.now()
@@ -460,8 +462,8 @@ def _use_resource_equalization_card(
         f"对方{label}": average,
         "超限丢弃": discarded,
         "_message": (
-            f"与{target.display_name}平分{label}，平均×{average}，我方现有×{source_balance}，对方现有×{average}"
-            + (f"，超出我方{capacity_label}上限的×{discarded}已丢弃" if discarded else "")
+            f"与{target.display_name}平分{label}（均分 {average:,}）：我方现有 {source_balance:,}，对方现有 {average:,}"
+            + (f"（超出我方{capacity_label}上限的 {discarded:,} 已丢弃）" if discarded else "")
         ),
     }
 
@@ -512,7 +514,7 @@ def use_sheep_wrath_card(item: InventoryItem, *, target_manor: Manor | None = No
         "清空护院": cleared_troops,
         "消耗金条": SHEEP_WRATH_GOLD_BAR_COST,
         "_message": (
-            f"羊的愤怒已生效：{target.display_name}的银两×{cleared['silver']}、"
-            f"粮食×{cleared['grain']}、庄园护院×{cleared_troops}已清空；消耗金条×{SHEEP_WRATH_GOLD_BAR_COST}"
+            f"羊的愤怒已生效：{target.display_name}的银两 {cleared['silver']:,}、"
+            f"粮食 {cleared['grain']:,}、庄园护院 {cleared_troops:,} 名已清空；消耗金条 {SHEEP_WRATH_GOLD_BAR_COST} 根"
         ),
     }

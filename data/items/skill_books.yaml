@@ -109,7 +109,7 @@ items:
 
   - key: book_thunder_control
     name: 《驭雷术》秘术
-    description: 焦边卷角的道家雷法入门，据说当年抄录这道符时，书房外头连劈了三道响雷。
+    description: 焦边卷角的雷法抄卷，虽名唤雷法，实则主要依靠武力与敏捷催动；据说当年抄录时，书房外头连劈了三道响雷。
     effect_type: skill_book
     category: guest_growth
     subcategory: skill_book
@@ -319,7 +319,7 @@ items:
 
   - key: book_tangseng_sermon
     name: 《唐僧说禅》秘术
-    description: 据说是唐三藏亲传的念经心法，令听者昏昏欲睡。
+    description: 据说是唐三藏亲传的念经心法，绵密禅意直扰敌心，持续削磨对手生命。
     effect_type: skill_book
     category: guest_growth
     subcategory: skill_book
@@ -363,8 +363,8 @@ items:
     storage_space: 125
 
   - key: book_shenyi_poxu
-    name: 《神意破虚》秘笈
-    description: 自昆仑绝巅流传的紫金秘笈，讲究文心神意与武道内劲相融，一眼看穿虚实，直破无形。
+    name: 《神意破虚》秘术
+    description: 自昆仑绝巅流传的紫金秘术，讲究文心神意与武道内劲相融，一眼看穿虚实，直破无形。
     effect_type: skill_book
     category: guest_growth
     subcategory: skill_book

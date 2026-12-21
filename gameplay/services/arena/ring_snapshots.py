@@ -65,8 +65,11 @@ def build_ring_lineup(
         .prefetch_related("skills", "gear_items__template")
         .order_by("id")
     )
-    if len(guests) != len(ids) or any(g.status == GuestStatus.INJURED for g in guests):
-        raise ArenaRingError("门客不存在或重伤，无法上阵")
+    if len(guests) != len(ids):
+        raise ArenaRingError("所选门客不存在或不属于你的庄园")
+    injured_guest = next((g for g in guests if g.status == GuestStatus.INJURED), None)
+    if injured_guest is not None:
+        raise ArenaRingError(f"门客「{injured_guest.display_name}」重伤未愈，无法上阵")
     if troops.keys() - load_troop_templates().keys():
         raise ArenaRingError("护院兵种不存在")
     capacity = sum(resolve_guest_combat_stats(guest).troop_capacity for guest in guests)

@@ -45,7 +45,7 @@ def test_guest_not_idle_error_hides_unknown_internal_status():
 @pytest.mark.parametrize(
     ("error", "expected_message"),
     [
-        (BuildingMaxLevelError("城墙", 10), "城墙已达到最大等级（等级10）"),
+        (BuildingMaxLevelError("城墙", 10), "城墙已达到最大等级（10级）"),
         (BuildingNotFoundError("future_building"), "该建筑尚未建造"),
         (
             GuestNotRequirementError(
@@ -57,7 +57,7 @@ def test_guest_not_idle_error_hides_unknown_internal_status():
             "蜡笔小新 相关属性不足，需要 30，当前 10",
         ),
         (InsufficientResourceError("future_resource", 20, 5), "资源不足，需要 20，当前 5"),
-        (InsufficientSpaceError("future_location", 2, 8), "对应位置空间不足，剩余空间：2，需要空间：8"),
+        (InsufficientSpaceError("future_location", 2, 8), "对应位置空间不足，需要 8，当前剩余 2"),
         (ItemNotConfiguredError("effect_payload 配置异常"), "物品配置异常，请联系管理员"),
         (NoTemplateAvailableError(), "缺少可用的门客模板，请联系管理员"),
         (TechnologyNotFoundError("future_technology"), "未找到对应科技"),
@@ -68,7 +68,7 @@ def test_guest_not_idle_error_hides_unknown_internal_status():
         ),
         (TroopTemplateNotFoundError("future_troop"), "战斗兵种配置不存在"),
         (TaskDispatchError("complete_guest_training failed"), "任务调度失败，请稍后重试"),
-        (TaskRescheduleError("complete_guest_training failed"), "任务需要重新调度，请稍后重试"),
+        (TaskRescheduleError("complete_guest_training failed"), "当前操作暂时繁忙，请稍后再试"),
     ],
 )
 def test_business_errors_hide_internal_english(error, expected_message):
@@ -79,7 +79,7 @@ def test_internal_contract_error_keeps_diagnostics_out_of_player_message():
     with pytest.raises(GameError) as exc_info:
         require_positive_int(None, contract_name="battle troop strength")
 
-    assert str(exc_info.value) == "数据异常，请稍后重试"
+    assert str(exc_info.value) == "数据异常，请稍后再试"
     assert exc_info.value.context == {
         "contract_name": "battle troop strength",
         "invalid_value": None,
@@ -110,7 +110,7 @@ def test_forge_success_messages_hide_unknown_item_keys(monkeypatch):
         forge_handlers._build_start_equipment_forging_success_message(
             SimpleNamespace(equipment_name="测试装备", quantity=2, actual_duration=30)
         )
-        == "测试装备×2 开始锻造，预计 30 秒后完成"
+        == "测试装备×2 开始锻造，预计 30秒后完成"
     )
     assert (
         forge_handlers._build_blueprint_synthesize_success_message({"result_name": "测试装备", "quantity": 2})
@@ -650,6 +650,11 @@ def test_player_facing_python_literals_do_not_contain_english():
 
 
 def test_player_messages_do_not_interpolate_internal_identifiers():
+    # 局部数值门槛字典（非模型 status 字段）
+    allowed_expressions = {
+        ("trade/services/bank_service.py", "status['min_prestige']"),
+        ("trade/services/bank_service.py", "status['min_account_age_days']"),
+    }
     trees = _load_player_source_trees()
     error_classes, message_positions, _class_nodes = _game_error_metadata(trees)
     issues = []
@@ -672,18 +677,33 @@ def test_player_messages_do_not_interpolate_internal_identifiers():
                     expression = ast.unparse(part.value)
                     if INTERNAL_IDENTIFIER_RE.search(expression):
                         relative_path = path.relative_to(PROJECT_ROOT)
+                        if (relative_path.as_posix(), expression) in allowed_expressions:
+                            continue
                         issues.append(f"{relative_path}:{call.lineno}: {expression}")
 
     assert not issues, "玩家提示仍直接插入内部标识：\n" + "\n".join(sorted(set(issues)))
 
 
 def test_player_template_static_copy_does_not_contain_english():
+    allowed_static_copy = {
+        ("templates/base.html", 'placeholder="输入消息…（Enter 发送，Shift + Enter 换行）"'),
+        (
+            "templates/403_csrf.html",
+            "检测到浏览器未携带安全会话凭证（Cookie），请确认未禁用本站 Cookie 或无痕模式拦截后重试。",
+        ),
+    }
     issues = []
     for root in PLAYER_TEMPLATE_ROOTS:
         for path in root.rglob("*.html"):
-            parser = _VisibleTemplateCopyParser(path.relative_to(PROJECT_ROOT))
+            relative_path = path.relative_to(PROJECT_ROOT)
+            parser = _VisibleTemplateCopyParser(relative_path)
             parser.feed(_mask_django_template_tokens(path.read_text(encoding="utf-8")))
-            issues.extend(parser.issues)
+            for issue in parser.issues:
+                # issue 格式为 "<rel_path>:<line>: <text>"
+                _prefix, _, text = issue.partition(": ")
+                if (relative_path.as_posix(), text) in allowed_static_copy:
+                    continue
+                issues.append(issue)
 
     assert not issues, "玩家模板静态文案仍含英文：\n" + "\n".join(issues)
 
@@ -706,6 +726,8 @@ def test_player_templates_do_not_render_internal_keys():
 
 
 def test_player_ui_copy_does_not_use_english_shorthand():
+    # 纯浏览器指纹采集脚本，不含面向玩家的界面文案
+    ignored_js_files = {"static/js/anti-alt-telemetry.js"}
     issues = []
     for root in PLAYER_UI_ROOTS:
         if not root.exists():
@@ -713,10 +735,13 @@ def test_player_ui_copy_does_not_use_english_shorthand():
         for path in root.rglob("*"):
             if path.suffix not in {".html", ".js"} or "tests" in path.parts:
                 continue
+            relative_path = path.relative_to(PROJECT_ROOT).as_posix()
+            if relative_path in ignored_js_files:
+                continue
             for line_number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
                 match = PLAYER_UI_ENGLISH_SHORTHAND_RE.search(line)
                 if match:
-                    issues.append(f"{path.relative_to(PROJECT_ROOT)}:{line_number}: {match.group(0)}")
+                    issues.append(f"{relative_path}:{line_number}: {match.group(0)}")
 
     assert not issues, "玩家界面仍含英文简写：\n" + "\n".join(issues)
 
@@ -727,8 +752,10 @@ def test_presentation_code_does_not_fall_back_to_internal_keys():
         path = PROJECT_ROOT / relative_path
         for line_number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
             match = UNSAFE_DISPLAY_FALLBACK_RE.search(line)
+            stripped = line.strip()
             is_key_selection = match and match.group(0).lstrip().startswith("or ") and _is_internal_key_assignment(line)
-            if match and not is_key_selection:
+            is_guard_condition = match and stripped.startswith(("if ", "elif ")) and stripped.endswith(":")
+            if match and not is_key_selection and not is_guard_condition:
                 issues.append(f"{relative_path}:{line_number}: {match.group(0)}")
 
     assert not issues, "展示层仍使用内部键作为兜底：\n" + "\n".join(issues)

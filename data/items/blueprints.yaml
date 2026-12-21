@@ -664,3 +664,16 @@ items:
     storage_space: 125
     is_usable: false
     image: blueprint_huangjinzhijiaodoushi.png
+
+  - key: blueprint_ruixue_sleigh
+    name: 瑞雪驯鹿橇图纸
+    description: 绘有桦木滑板、铜铃护栏与风雪齿轮枢机的奇巧雪橇图谱。带去铁匠铺可照图打造瑞雪驯鹿橇（每次消耗1张）。
+    effect_type: tool
+    category: blueprint_fragment
+    subcategory: forge_blueprint
+    rarity: purple
+    tradeable: true
+    price: 6000
+    storage_space: 125
+    is_usable: false
+    image: blueprint_ruixue_sleigh.png

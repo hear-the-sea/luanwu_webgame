@@ -61,7 +61,7 @@
         let submitted = false;
         try {
           const itemName = form.dataset.itemName || "该装备";
-          const costSummary = form.dataset.costSummary || "对应品质重铸材料";
+          const costSummary = form.dataset.costSummary || "对应稀有度重铸材料";
           const bindingInput = form.querySelector('[name="binding_mode"]');
           const bindingLabel = bindingInput?.value === "bound" ? "绑定" : "非绑定";
           const message = `确认消耗 ${costSummary} 重铸「${itemName}」（${bindingLabel}）的前缀吗？\n重铸后将按 70% 概率获得随机前缀、30% 概率恢复无前缀基础装备，产物继承原装备绑定状态，消耗材料不予返还。`;

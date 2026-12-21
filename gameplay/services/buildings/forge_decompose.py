@@ -132,7 +132,7 @@ def decompose_equipment(
         raise ForgeOperationError("分解数量至少为1")
 
     if equipment_key in recruit_equipment_keys:
-        raise ForgeOperationError("用于募兵（招募护院）的装备不可分解")
+        raise ForgeOperationError("募兵所需的装备不可分解")
 
     supported_rarities = set(config["supported_rarities"])
 

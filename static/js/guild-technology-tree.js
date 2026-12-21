@@ -180,7 +180,7 @@
       event.preventDefault();
       const routeName = form.dataset.routeName || "这条路线";
       if (!routeConfirmationDialog || typeof routeConfirmationDialog.showModal !== "function") {
-        const confirmMessage = `确认开启「${routeName}」吗？本系已开放天赋全部研究完成后，可开启下一条路线；暂未开放的节点不计入完成条件。`;
+        const confirmMessage = `确认开启「${routeName}」吗？本系已开放科技全部研究完成后，可开启下一条路线；暂未开放的节点不计入完成条件。`;
         const confirmPromise =
           typeof window.gameConfirm === "function"
             ? window.gameConfirm(confirmMessage, { title: "开启科技路线", okText: "确认开启" })
@@ -293,10 +293,14 @@
 
       event.preventDefault();
       const routeName = form.dataset.routeName || "这条路线";
-      const message = `取消「${routeName}」后，该路线所有科技等级都会清零，并返还总投入资源的50%；之后可以重新选择。确定继续吗？`;
-      const confirmAction = window.gameConfirm
-        ? window.gameConfirm(message, { title: "取消科技路线", okText: "确认取消" })
-        : Promise.resolve(window.confirm(message));
+      const message = `重置「${routeName}」后，该路线所有科技等级都将清零，并按 50%（向下取整）返还已投入资源；之后可以重新选择。确认继续吗？`;
+      const confirmOptions = { title: "重置科技路线", okText: "确认重置", cancelText: "返回" };
+      const confirmAction =
+        window.gameDialog && typeof window.gameDialog.danger === "function"
+          ? window.gameDialog.danger(message, confirmOptions)
+          : window.gameConfirm
+            ? window.gameConfirm(message, { ...confirmOptions, danger: true })
+            : Promise.resolve(window.confirm(message));
       Promise.resolve(confirmAction).then((confirmed) => {
         if (!confirmed) {
           return;

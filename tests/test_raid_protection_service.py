@@ -23,7 +23,7 @@ def test_activate_peace_shield_rejects_when_active_raids_exist(monkeypatch):
     monkeypatch.setattr("gameplay.services.raid.protection.get_active_raid_count", lambda *_a, **_k: 1)
     monkeypatch.setattr("gameplay.services.raid.protection.get_incoming_raids", lambda *_a, **_k: [])
 
-    with pytest.raises(PeaceShieldUnavailableError, match="出征中的队伍"):
+    with pytest.raises(PeaceShieldUnavailableError, match="正在出征或侦察中的队伍"):
         activate_peace_shield(manor, 3600)
 
 

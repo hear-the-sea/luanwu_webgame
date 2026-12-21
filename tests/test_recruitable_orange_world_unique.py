@@ -273,7 +273,7 @@ def test_accept_collision_with_zero_wild_cleans_stale_candidate_without_consumin
     assert [g.template_id for g in guests_b] == [normal_green.id]
     assert len(failed_b) == 1
     assert getattr(failed_b[0], "_failure_reason", None) == "world_unique_unavailable"
-    assert _format_failed_candidate_message(failed_b) == "1 名唯一名将已投奔他处"
+    assert _format_failed_candidate_message(failed_b) == "1 名唯一门客已投奔他处"
     assert not RecruitmentCandidate.objects.filter(pk=cand_b_unique.pk).exists()
     assert not RecruitmentCandidate.objects.filter(pk=cand_b_normal.pk).exists()
 
@@ -288,7 +288,7 @@ def test_recruitable_world_unique_orange_lifecycle_dismiss_defect_capture_and_sh
     pool = RecruitmentPool.objects.create(key="wu_life_pool", name="周期池", cost={}, draw_count=1)
 
     # 1. 绕过唯一服务直接创建被总闸门拦截
-    with pytest.raises(WorldUniqueGuestError, match="唯一门客招募流程"):
+    with pytest.raises(WorldUniqueGuestError, match="聚贤庄招募获取"):
         create_guest_from_template(manor=owner, template=orange)
 
     # 2. 招募入队后，不禁止开免战牌（免战牌限制仅对吕布生效）

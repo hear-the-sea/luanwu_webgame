@@ -60,7 +60,7 @@ def _safe_winner_count(slot: AuctionSlot) -> int:
 def _require_valid_winner_count(slot: AuctionSlot) -> int:
     winner_count = safe_int(getattr(slot, "quantity", 0), 0)
     if winner_count <= 0:
-        raise TradeValidationError("拍卖位配置异常，请联系管理员")
+        raise TradeValidationError("拍品信息异常，暂无法出价，请稍后再试。")
     return winner_count
 
 
@@ -90,7 +90,7 @@ def _get_min_increment(slot: AuctionSlot) -> int:
 def _validate_bid_raise_or_increment(slot: AuctionSlot, amount: int, current_amount: int) -> None:
     min_increment = _get_min_increment(slot)
     if amount <= current_amount:
-        raise TradeValidationError(f"加价金额必须高于您之前的出价 {current_amount} 金条")
+        raise TradeValidationError(f"加价金额必须高于你之前的出价 {current_amount} 金条")
     if amount < current_amount + min_increment:
         raise TradeValidationError(f"加价幅度至少为 {min_increment} 金条")
 
@@ -390,11 +390,11 @@ def _notify_outbid_vickrey(
     _safe_create_message(
         manor=manor,
         kind="system",
-        title="【拍卖行】您已被挤出中标范围",
+        title="【拍卖行】你已被挤出中标范围",
         body=(
-            f"在 {item_display_name} 的拍卖中，您已被挤出前 {winner_count} 名！\n\n"
+            f"在 {item_display_name} 的拍卖中，你已被挤出前 {winner_count} 名！\n\n"
             f"当前最低中标价：{cutoff_price} 金条\n\n"
-            f"您冻结的金条已自动退还，如需继续竞拍请尽快加价。"
+            f"你冻结的金条已自动退还，如需继续竞拍，请重新出价（不低于当前最低中标价加最小幅度）。"
         ),
     )
 
@@ -402,7 +402,7 @@ def _notify_outbid_vickrey(
         manor.user_id,
         {
             "kind": "auction_outbid",
-            "title": "【拍卖行】您已被挤出中标范围",
+            "title": "【拍卖行】你已被挤出中标范围",
             "item_name": item_display_name,
             "item_key": slot.item_template.key,
             "new_price": cutoff_price,

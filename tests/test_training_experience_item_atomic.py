@@ -119,7 +119,7 @@ def test_use_experience_item_for_guest_rejects_malformed_reduce_result(monkeypat
 def test_use_experience_item_for_guest_rejects_missing_item(game_data, django_user_model):
     manor, guest = _bootstrap_training_guest(game_data, django_user_model, username="exp_item_missing_item")
 
-    with pytest.raises(GuestItemOwnershipError, match="道具不存在或不属于您的庄园"):
+    with pytest.raises(GuestItemOwnershipError, match="道具不存在或不属于你的庄园"):
         use_experience_item_for_guest(manor, guest, 999999, 120)
 
 
@@ -138,7 +138,7 @@ def test_use_experience_item_for_guest_rejects_paused_training_without_consuming
     guest.training_complete_at = None
     guest.save(update_fields=["training_remaining_seconds", "training_complete_at"])
 
-    with pytest.raises(GuestTrainingInProgressError, match="训练已暂停"):
+    with pytest.raises(GuestTrainingInProgressError, match="修炼计时正在同步，请稍后刷新页面重试"):
         use_experience_item_for_guest(manor, guest, item.pk, 120)
 
     guest.refresh_from_db()
@@ -177,7 +177,7 @@ def test_use_experience_fruit_rejects_guest_level_50_or_above(game_data, django_
     )
     before_eta = guest.training_complete_at
 
-    with pytest.raises(GuestItemConfigurationError, match="50级以上门客不能使用经验果"):
+    with pytest.raises(GuestItemConfigurationError, match="门客已达50级及以上，无法使用经验果"):
         use_experience_item_for_guest(manor, guest, item.pk, 60)
 
     guest.refresh_from_db()
@@ -192,5 +192,5 @@ def test_use_experience_item_for_guest_rejects_missing_guest_after_lock(game_dat
     item = _create_experience_item(manor, seconds=120)
     guest.delete()
 
-    with pytest.raises(GuestOwnershipError, match="门客不存在或不属于您的庄园"):
+    with pytest.raises(GuestOwnershipError, match="门客不存在或不属于你的庄园"):
         use_experience_item_for_guest(manor, guest, item.pk, 120)

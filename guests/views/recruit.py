@@ -123,7 +123,7 @@ def _run_locked_recruit_action(
         return _recruitment_hall_response(
             request,
             manor,
-            "请求处理中，请稍候重试",
+            "请求处理中，请稍后重试",
             is_ajax=is_ajax,
             status=409,
             message_level="warning",
@@ -204,7 +204,7 @@ def _resolve_candidate_action_request(
 ) -> tuple[_CandidateActionRequest | None, RecruitViewResolutionError | None]:
     scope = _normalize_candidate_scope(raw_scope)
     if scope is None:
-        return None, RecruitViewResolutionError("选择范围无效")
+        return None, RecruitViewResolutionError("选择范围有误，请刷新后重试")
 
     if scope == "selected":
         if not raw_candidate_ids:
@@ -217,11 +217,11 @@ def _resolve_candidate_action_request(
             return None, RecruitViewResolutionError("未找到选中的候选门客。", refresh_state=True)
         action = _normalize_candidate_action(raw_action)
         if action is None:
-            return None, RecruitViewResolutionError("操作类型无效")
+            return None, RecruitViewResolutionError("无法识别的操作，请刷新后重试")
     else:
         action = _normalize_candidate_action(raw_action)
         if action is None:
-            return None, RecruitViewResolutionError("操作类型无效")
+            return None, RecruitViewResolutionError("无法识别的操作，请刷新后重试")
         candidates = list(RecruitmentCandidate.objects.filter(manor=manor).order_by("id"))
         if not candidates:
             return None, RecruitViewResolutionError("当前没有可操作的候选门客。", refresh_state=True)
@@ -318,7 +318,7 @@ def use_recruitment_card_view(request: HttpRequest) -> HttpResponse:
 
     def _perform_use() -> HttpResponse:
         extra_count = add_recruitment_extra_attempt_with_item_cost(manor, pool)
-        message = f"招募卡已生效：{pool.name} 今日额度 +1！本日已额外加 {extra_count} 次，卡够就继续招，庄里不嫌人多。"
+        message = f"招募卡已生效：{pool.name} 今日额度 +1（本日已额外增加 {extra_count} 次）。"
         return _recruitment_hall_response(request, manor, message, is_ajax=is_ajax, use_cache=False)
 
     return _run_locked_recruit_action(
@@ -421,7 +421,7 @@ def use_magnifying_glass_view(request: HttpRequest) -> HttpResponse:
             return _recruitment_hall_response(
                 request,
                 manor,
-                f"使用放大镜成功：显现 {count} 位候选门客的稀有度",
+                f"使用放大镜成功：显现 {count} 名候选门客的稀有度",
                 is_ajax=is_ajax,
                 use_cache=False,
             )

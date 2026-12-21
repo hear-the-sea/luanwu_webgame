@@ -24,7 +24,7 @@ class SignUpForm(UserCreationForm):
         ),
     )
     region = forms.ChoiceField(
-        label="选择地区", choices=REGION_CHOICES, initial="overseas", help_text="选择您庄园所在的地区"
+        label="选择地区", choices=REGION_CHOICES, initial="overseas", help_text="选择你庄园所在的地区"
     )
 
     class Meta(UserCreationForm.Meta):  # type: ignore[name-defined]
@@ -107,7 +107,7 @@ class EmailVerificationRecoveryForm(forms.Form):
 class LoginForm(AuthenticationForm):
     error_messages = {
         **AuthenticationForm.error_messages,
-        "invalid_login": "请输入正确的用户名或邮箱以及密码。请注意密码区分大小写。",
+        "invalid_login": "用户名或邮箱、密码不正确（密码区分大小写），请重试。",
     }
 
     def __init__(self, *args, **kwargs) -> None:

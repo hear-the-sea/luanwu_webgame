@@ -447,13 +447,27 @@
 }
 
 .ghp-guest-detail-overlay {
-    padding: 1rem;
+    padding: max(0.75rem, env(safe-area-inset-top, 0px))
+      max(0.75rem, env(safe-area-inset-right, 0px))
+      max(0.75rem, env(safe-area-inset-bottom, 0px))
+      max(0.75rem, env(safe-area-inset-left, 0px));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
 }
 
 .ghp-guest-detail-modal-content {
-    width: min(72rem, calc(100% - 2rem));
+    width: min(72rem, calc(100% - 1rem));
     max-width: 72rem;
+    min-height: 0;
     max-height: min(90vh, 60rem);
+    max-height: min(
+      90dvh,
+      60rem,
+      calc(
+        100dvh - max(1.5rem, env(safe-area-inset-top, 0px) + env(safe-area-inset-bottom, 0px))
+      )
+    );
 }
 
 .ghp-guest-detail-modal-content h2 {
@@ -473,7 +487,11 @@
 }
 
 .ghp-guest-detail-modal-body {
+    flex: 1 1 auto;
+    min-height: 0;
     overscroll-behavior: contain;
+    touch-action: pan-y;
+    -webkit-overflow-scrolling: touch;
     background: linear-gradient(180deg, rgba(255, 249, 239, 0.44), rgba(247, 235, 211, 0.2));
 }
 

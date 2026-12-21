@@ -16,7 +16,7 @@ class GameError(Exception):
     """
 
     error_code: str = "GAME_ERROR"
-    default_message: str = "游戏发生错误"
+    default_message: str = "操作暂未成功，请稍后再试"
 
     def __init__(self, message: str | None = None, **context: Any):
         self.message = message or self.default_message

@@ -128,9 +128,12 @@ def prepare_offense_launch_inputs(
         .prefetch_related("skills")
     )
     if len(guests) != len(set(guest_ids)):
-        raise MissionGuestSelectionError("部分门客不可用或已离开庄园")
-    if any(guest.status != GuestStatus.IDLE for guest in guests):
-        raise MissionGuestSelectionError("部分门客不可用或已离开庄园")
+        raise MissionGuestSelectionError("所选门客不存在或已离开庄园，请刷新后重选")
+    non_idle_guest = next((guest for guest in guests if guest.status != GuestStatus.IDLE), None)
+    if non_idle_guest is not None:
+        raise MissionGuestSelectionError(
+            f"门客「{non_idle_guest.display_name}」当前处于{non_idle_guest.get_status_display()}状态，暂不可出征"
+        )
     if not guests:
         raise MissionGuestSelectionError("请选择至少一名门客")
     from guests.services.status import active_raid_guest_ids
@@ -206,6 +209,8 @@ def create_mission_run_record(
     guest_snapshots: list[dict[str, Any]],
     loadout: dict[str, int],
     travel_seconds: int,
+    *,
+    scaling_snapshot: dict[str, Any] | None = None,
 ) -> MissionRun:
     return_seconds = travel_seconds if mission.is_defense else travel_seconds * 2
     run = MissionRun.objects.create(
@@ -213,6 +218,7 @@ def create_mission_run_record(
         mission=mission,
         guest_snapshots=guest_snapshots,
         troop_loadout=loadout,
+        scaling_snapshot=scaling_snapshot or {},
         travel_time=travel_seconds,
         return_at=timezone.now() + timedelta(seconds=return_seconds),
     )
@@ -281,10 +287,21 @@ def launch_mission(
                     troop_loadout,
                     scale_duration=scale_duration,
                 )
+                from .prestige_scaling import build_mission_scaling_snapshot
+
+                scaling_snapshot = build_mission_scaling_snapshot(mission, locked_manor)
                 prevalidate_launch_report(mission, loadout)
                 mark_guests_deployed_if_needed(mission, guests)
                 guest_snapshots = build_guest_battle_snapshots(guests, include_identity=True)
-                run = create_mission_run_record(locked_manor, mission, guests, guest_snapshots, loadout, travel_seconds)
+                run = create_mission_run_record(
+                    locked_manor,
+                    mission,
+                    guests,
+                    guest_snapshots,
+                    loadout,
+                    travel_seconds,
+                    scaling_snapshot=scaling_snapshot,
+                )
                 if rescue:
                     from ..qiannv import start_rescue
 

@@ -224,6 +224,7 @@
           const checkedCount = guestOptions.filter((node) => node.checked).length;
           if (checkedCount > dispatchLimit) {
             input.checked = false;
+            void showAlert(`最多只能派遣 ${dispatchLimit} 名门客`, { title: "人数限制" });
           }
         }
         updateGuestCount();

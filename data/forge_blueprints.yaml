@@ -877,3 +877,22 @@ recipes:
       equip_tianquankaijia: 1
       equip_yuhengkaijia: 1
       equip_kaiyangkaijia: 1
+
+  - blueprint_key: blueprint_ruixue_sleigh
+    result_item_key: equip_ruixue_sleigh
+    required_forging: 8
+    quantity_out: 1
+    costs:
+      tong: 62
+      xi: 40
+      tie: 32
+      xuan_tie_essence: 7
+      zitanmu: 8
+      shuiqumu: 12
+      paozi: 10
+      zaozi: 8
+      gaolu: 3
+      air_stone: 3
+      water_stone: 2
+      experience_watermelon: 50
+      gold_bar: 2

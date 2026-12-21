@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from collections import Counter
 from collections.abc import Iterable
 from typing import Any
@@ -22,6 +23,7 @@ TIANDI_BOOK = "qn_tiandi_book"
 WATERMELON = "experience_watermelon"
 QIANNV_BONUS_CHANCES = {NING_CARD: 0.10}
 _ROLE_TEMPLATES = {"xiaoqian": XIAOQIAN_KEY, "yan": YAN_KEY}
+logger = logging.getLogger(__name__)
 _DIRECT_JOIN_MAIL_COPY = {
     "xiaoqian": (
         "兰若寺奇缘 · 聂小倩已入庄",
@@ -35,11 +37,11 @@ _DIRECT_JOIN_MAIL_COPY = {
 _PENDING_MAIL_COPY = {
     "xiaoqian": (
         "兰若寺奇缘 · 迎接聂小倩",
-        "你在枉死城抢亲成功，救回了聂小倩！因当前聚贤庄门客已满，聂小倩暂于信箱候命。请先扩建聚贤庄或辞退门客腾出空位，再点击下方按钮领取迎接入庄。",
+        "你在枉死城抢亲成功，救回了聂小倩！因当前聚贤庄门客已满，聂小倩暂于消息中心候命。请先扩建聚贤庄或辞退门客腾出空位，再点击下方按钮领取并迎接入庄。",
     ),
     "yan": (
         "兰若寺奇缘 · 迎接燕赤霞",
-        "林间一声「乾坤借法！」，燕赤霞愿投奔庄园助阵！因当前聚贤庄门客已满，燕赤霞暂于信箱候命。请先扩建聚贤庄或辞退门客腾出空位，再点击下方按钮领取迎接入庄。",
+        "林间一声「乾坤借法！」，燕赤霞愿投奔庄园助阵！因当前聚贤庄门客已满，燕赤霞暂于消息中心候命。请先扩建聚贤庄或辞退门客腾出空位，再点击下方按钮领取并迎接入庄。",
     ),
 }
 _DISMISS_OBTAINED_FIELDS = {
@@ -167,17 +169,18 @@ def record_ning_summon(manor: Manor, template: GuestTemplate) -> None:
     """在使用门客卡的事务中登记唯一获取资格，后续任何失败均随开卡回滚。"""
     progress = _get_or_create_locked_progress(int(manor.pk))
     if progress.ning_obtained:
-        raise GuestAlreadyOwnedError(template, message="已经招募过宁采臣，不能重复招募")
+        raise GuestAlreadyOwnedError(template, message="你当前已持有宁采臣，不可重复招募")
     progress.ning_obtained = True
     progress.save(update_fields=["ning_obtained"])
 
 
 def _reward_template(role: str) -> GuestTemplate:
     if role not in _ROLE_TEMPLATES:
-        raise GuestError("未知的倩女幽魂门客")
+        raise GuestError("未找到对应的剧情门客")
     template = GuestTemplate.objects.filter(key=_ROLE_TEMPLATES[role]).first()
     if template is None:
-        raise ItemNotConfiguredError("倩女幽魂门客模板尚未同步")
+        logger.error("Qiannv guest template missing: role=%s key=%s", role, _ROLE_TEMPLATES[role])
+        raise ItemNotConfiguredError("相关门客暂未开放领取，请稍后重试或联系客服")
     return template
 
 
@@ -193,7 +196,7 @@ def _recruit(manor: Manor, template: GuestTemplate) -> Guest:
 def build_pending_guest_mail_payload(role: str, template: GuestTemplate) -> tuple[str, str, dict[str, Any]]:
     """构造聚贤庄满员时的倩女幽魂剧情门客待领取邮件文案与附件。"""
     if role not in _PENDING_MAIL_COPY:
-        raise GuestError("未知的倩女幽魂门客")
+        raise GuestError("未找到对应的剧情门客")
     title, body = _PENDING_MAIL_COPY[role]
     attachments = {
         "qiannv_guest": {
@@ -212,7 +215,7 @@ def send_direct_join_guest_mail(manor: Manor, role: str) -> Message:
     from gameplay.services.utils.messages import create_message
 
     if role not in _DIRECT_JOIN_MAIL_COPY:
-        raise GuestError("未知的倩女幽魂门客")
+        raise GuestError("未找到对应的剧情门客")
     title, body = _DIRECT_JOIN_MAIL_COPY[role]
     return create_message(
         manor=manor,
@@ -269,7 +272,7 @@ def claim_pending_locked(locked_manor: Manor, role: str) -> Guest:
     progress = QiannvProgress.objects.select_for_update().filter(manor=locked_manor).first()
     pending = f"{role}_pending"
     if not progress or not getattr(progress, pending):
-        raise GuestError("当前没有这位待领取的门客")
+        raise GuestError("当前没有可领取的该门客")
     if locked_manor.guests.filter(template=template).exists():
         raise GuestAlreadyOwnedError(template)
     ensure_guest_capacity(locked_manor)

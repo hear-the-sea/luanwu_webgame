@@ -346,7 +346,7 @@ def claim_work_reward(assignment: WorkAssignment) -> Dict[str, Any]:
         chest_quantity = 2 if extra_chest_triggered else 1
 
         reward_note = f"{guest.display_name} 在 {locked_assignment.work_template.name} 打工获得报酬"
-        credited, _overflow = grant_resources_locked(
+        credited, overflow = grant_resources_locked(
             manor,
             {ResourceType.SILVER: reward_silver},
             reason=ResourceEvent.Reason.WORK_REWARD,
@@ -354,6 +354,7 @@ def claim_work_reward(assignment: WorkAssignment) -> Dict[str, Any]:
             sync_production=False,
         )
         credited_silver = credited.get(ResourceType.SILVER, 0)
+        overflow_silver = overflow.get(ResourceType.SILVER, 0)
         chest_item = add_item_to_inventory_locked(manor, chest_key, chest_quantity)
 
         # 标记为已领取
@@ -365,6 +366,7 @@ def claim_work_reward(assignment: WorkAssignment) -> Dict[str, Any]:
 
     return {
         "silver": credited_silver,
+        "overflow_silver": overflow_silver,
         "item_key": chest_key,
         "item_name": chest_item.template.name,
         "item_quantity": chest_quantity,

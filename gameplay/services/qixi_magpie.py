@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import random
 from collections.abc import Iterable, Mapping
 from typing import Any
@@ -15,6 +16,7 @@ from gameplay.models import Manor, QixiMagpieProgress, QixiMagpieProgressLog
 from gameplay.services.inventory.guest_summon import ensure_guest_capacity
 from guests.constants import NING_KEY, RARITY_CONVERSION_TEMPLATE_KEY_PREFIX
 
+logger = logging.getLogger(__name__)
 QIUXI_MISSION_KEY = "qiuxi_duan_queqiao"
 NIULANG_TEMPLATE_KEY = "orig_niulang"
 ZHINV_TEMPLATE_KEY = "orig_zhinv"
@@ -293,7 +295,8 @@ def summon_zhinv_from_magpie_bridge(manor: Manor, niulang_guest_id: int) -> Any:
 
         zhinv_template = GuestTemplate.objects.filter(key=ZHINV_TEMPLATE_KEY).first()
         if zhinv_template is None:
-            raise GuestError("织女门客模板未配置")
+            logger.error("Qixi Zhinv guest template missing: key=%s", ZHINV_TEMPLATE_KEY)
+            raise GuestError("织女暂未开放召唤，请稍后重试或联系客服")
 
         if (
             locked_manor.guests.filter(

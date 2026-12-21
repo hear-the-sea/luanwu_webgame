@@ -24,6 +24,7 @@ class ItemUseContext:
     target_manor: Manor | None = None
     selected_guest_template_key: str | None = None
     selected_wish_option: str | None = None
+    selected_exchange_option: str | None = None
     required_item_pool_consumption: dict[str, int] | None = None
 
 

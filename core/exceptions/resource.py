@@ -89,7 +89,7 @@ class TroopCapacityFullError(CapacityError):
         message: str | None = None,
     ):
         if message is None:
-            message = f"庄园内护院容量不足，需要增加{required}名，当前仅剩{available}名（上限{capacity}名）"
+            message = f"庄园内护院容量不足：本次需容纳 {required} 名，当前仅剩 {available} 个空位（上限 {capacity} 名）"
         super().__init__(
             message,
             required=required,
@@ -134,7 +134,7 @@ class InsufficientSpaceError(CapacityError):
         }
         location_name = location_names.get(location, "对应位置")
         if message is None:
-            message = f"{location_name}空间不足，剩余空间：{available}，需要空间：{required}"
+            message = f"{location_name}空间不足，需要 {required}，当前剩余 {available}"
         super().__init__(
             message,
             location=location,

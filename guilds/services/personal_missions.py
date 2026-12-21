@@ -71,21 +71,21 @@ def lock_personal_guild_mission_context_locked(
 ) -> tuple[Guild, GuildMember]:
     """在已锁 Manor 后、执行任何普通 SELECT 或 Guest 锁前，按 Guild -> GuildMember 顺序锁定帮会上下文。"""
     if prefetched_guild_id is None:
-        raise GuildMembershipError("加入帮会后才能参加帮会任务")
+        raise GuildMembershipError("加入帮会后才能参加个人帮会任务")
 
     locked_guild = Guild.objects.select_for_update().filter(pk=prefetched_guild_id, is_active=True).first()
     if locked_guild is None:
         actual_guild_id = prefetch_personal_guild_mission_guild_id(manor.user_id)
         if actual_guild_id is not None and actual_guild_id != prefetched_guild_id:
             raise GuildLockMismatchRetry()
-        raise GuildMembershipError("当前帮会不可用，暂时无法参加帮会任务")
+        raise GuildMembershipError("当前帮会不可用，暂时无法参加个人帮会任务")
 
     member_pk = GuildMember.objects.filter(user_id=manor.user_id, is_active=True).values_list("pk", flat=True).first()
     if member_pk is None:
-        raise GuildMembershipError("加入帮会后才能参加帮会任务")
+        raise GuildMembershipError("加入帮会后才能参加个人帮会任务")
     locked_member = GuildMember.objects.select_for_update().filter(pk=member_pk, is_active=True).first()
     if locked_member is None:
-        raise GuildMembershipError("加入帮会后才能参加帮会任务")
+        raise GuildMembershipError("加入帮会后才能参加个人帮会任务")
     if locked_member.guild_id != locked_guild.pk:
         raise GuildLockMismatchRetry()
     return locked_guild, locked_member
@@ -126,13 +126,13 @@ def _get_contribution_reward(mission) -> int:
     drop_table = getattr(mission, "drop_table", None) or {}
     raw_reward = drop_table.get("guild_contribution", 0)
     if isinstance(raw_reward, bool):
-        raise GuildValidationError("帮会任务贡献奖励配置无效")
+        raise GuildValidationError("个人帮会任务贡献度奖励配置无效")
     try:
         reward = int(raw_reward)
     except (TypeError, ValueError) as exc:
-        raise GuildValidationError("帮会任务贡献奖励配置无效") from exc
+        raise GuildValidationError("个人帮会任务贡献度奖励配置无效") from exc
     if reward < 0:
-        raise GuildValidationError("帮会任务贡献奖励配置无效")
+        raise GuildValidationError("个人帮会任务贡献度奖励配置无效")
     return reward
 
 
@@ -156,18 +156,18 @@ def register_personal_guild_mission_run(
             .first()
         )
         if candidate is None:
-            raise GuildMembershipError("加入帮会后才能参加帮会任务")
+            raise GuildMembershipError("加入帮会后才能参加个人帮会任务")
 
         locked_guild = Guild.objects.select_for_update().filter(pk=candidate.guild_id, is_active=True).first()
         if locked_guild is None:
-            raise GuildMembershipError("当前帮会不可用，暂时无法参加帮会任务")
+            raise GuildMembershipError("当前帮会不可用，暂时无法参加个人帮会任务")
         locked_member = (
             GuildMember.objects.select_for_update()
             .filter(pk=candidate.pk, guild=locked_guild, user_id=manor.user_id, is_active=True)
             .first()
         )
         if locked_member is None:
-            raise GuildMembershipError("加入帮会后才能参加帮会任务")
+            raise GuildMembershipError("加入帮会后才能参加个人帮会任务")
 
     run_started_at = run.started_at or timezone.now()
     ensure_member_tenure_eligible(
@@ -182,7 +182,7 @@ def register_personal_guild_mission_run(
     # 此处直接走普通 COUNT(*) 即可读到最新已提交计数，避免在非唯一二级索引上产生 InnoDB 间隙锁死锁。
     used = _get_weekly_usage(manor.user_id, now=run_started_at)
     if used >= PERSONAL_GUILD_MISSION_WEEKLY_LIMIT:
-        raise GuildValidationError("本周帮会任务次数已用完（初、中、高级共享 10 次）")
+        raise GuildValidationError("本周个人帮会任务次数已用完（初、中、高级共享 10 次）")
 
     guild_limit = max(0, int(guild_constants.GUILD_PERSONAL_MISSION_GUILD_WEEKLY_LIMIT or 0))
     if guild_limit > 0 and _get_guild_weekly_usage(locked_guild.pk, now=run_started_at) >= guild_limit:

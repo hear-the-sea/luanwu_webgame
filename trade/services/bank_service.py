@@ -32,6 +32,7 @@ from core.utils.cache_resilience import (
     strict_cache_add,
     strict_cache_get,
 )
+from core.utils.db_locks import self_lock_targets
 from core.utils.infrastructure import (
     CACHE_INFRASTRUCTURE_EXCEPTIONS,
     DATABASE_INFRASTRUCTURE_EXCEPTIONS,
@@ -438,7 +439,7 @@ _DEFAULT_CALCULATE_GOLD_BAR_COST = calculate_gold_bar_cost
 
 def _resolve_pricing_status(pricing_source: str) -> tuple[bool, str]:
     if pricing_source == "stale_cache":
-        return True, "钱庄汇率数据正在降级展示，当前价格可能不是最新值，已暂时关闭兑换。"
+        return True, "钱庄牌价暂未更新，当前显示为参考价，已暂时关闭兑换。"
     if pricing_source == "default":
         return True, "钱庄汇率数据暂时不可用，已暂时关闭兑换。"
     return False, ""
@@ -448,7 +449,7 @@ def _grant_gold_bars_locked(manor: Manor, quantity: int) -> None:
     try:
         add_item_to_inventory_locked(manor, GOLD_BAR_ITEM_KEY, quantity)
     except ItemNotFoundError as exc:
-        raise TradeValidationError("金条物品不存在，请联系管理员") from exc
+        raise TradeValidationError("金条数据异常，暂无法兑换，请稍后再试。") from exc
 
 
 def _spend_exchange_cost_locked(manor: Manor, quantity: int, cost_info: dict[str, Any]) -> int:
@@ -555,7 +556,7 @@ def _validate_bank_low_tier_daily_limit_locked(
     if today_count + quantity > daily_limit:
         raise TradeValidationError(
             f"当前账号需声望达到 {status['min_prestige']} 且注册满 {status['min_account_age_days']} 天"
-            f"方可无限兑换金条（今日低档限额 {daily_limit} 根，已兑 {today_count} 根）"
+            f"后，每日兑换数量不再受限（当前每日限额 {daily_limit} 根，今日已兑换 {today_count} 根）"
         )
 
 
@@ -574,7 +575,7 @@ def exchange_gold_bar(manor: Manor, quantity: int) -> dict[str, Any]:
         prefetched_supply_factor = calculate_supply_factor(fail_closed=True)
 
     with transaction.atomic():
-        manor_locked = Manor.objects.select_for_update().select_related("user").get(pk=manor.pk)
+        manor_locked = Manor.objects.select_for_update(of=self_lock_targets()).select_related("user").get(pk=manor.pk)
         _validate_bank_low_tier_daily_limit_locked(manor_locked, quantity)
         if prefetched_supply_factor is not None:
             cost_info = calculate_gold_bar_cost(

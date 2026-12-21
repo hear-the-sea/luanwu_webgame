@@ -53,17 +53,17 @@ def test_lock_guests_for_battle_locks_manor_before_guests(monkeypatch):
 
 
 def test_validate_locked_guest_statuses_raises_battle_preparation_error():
-    with pytest.raises(BattlePreparationError, match="正在战斗中"):
+    with pytest.raises(BattlePreparationError, match="正在战事中"):
         battle_services._validate_locked_guest_statuses([SimpleNamespace(display_name="甲", status="deployed")])
 
 
 def test_validate_locked_guest_statuses_rejects_arena_guest():
-    with pytest.raises(BattlePreparationError, match="正在竞技中"):
+    with pytest.raises(BattlePreparationError, match="正在演武竞技中"):
         battle_services._validate_locked_guest_statuses([SimpleNamespace(display_name="甲", status="arena")])
 
 
 def test_load_locked_battle_participants_raises_battle_preparation_error_when_missing():
-    with pytest.raises(BattlePreparationError, match="部分门客不存在，无法执行战斗"):
+    with pytest.raises(BattlePreparationError, match="部分门客已离开庄园或不存在，请重新选择阵容"):
         battle_locking.load_locked_battle_participants(
             [1, 2],
             primary_guest_ids=[1, 2],

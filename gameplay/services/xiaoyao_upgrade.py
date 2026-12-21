@@ -138,6 +138,6 @@ def upgrade_xiaoyao_with_cards(manor: Manor) -> dict[str, Any]:
         "capacity": new_level,
         "message": (
             f"已消耗 {required_cards} 张逍遥卡，逍遥山庄升至 {new_level} 级"
-            f"（归闲位置增至 {new_level} 位，下次升级需 {next_required_cards} 张逍遥卡）"
+            f"（归闲居所增至 {new_level} 处，下次升级需 {next_required_cards} 张逍遥卡）"
         ),
     }

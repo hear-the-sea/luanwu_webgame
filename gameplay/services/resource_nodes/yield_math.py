@@ -4,10 +4,11 @@ from __future__ import annotations
 
 import math
 import random
-from typing import Any, Mapping
+from typing import Any, Iterable, Mapping
 
 from core.utils.time_scale import scale_duration
 from gameplay.models.resource_nodes import POOL_PROGRESS_SCALE
+from gameplay.utils.travel import apply_rudolph_travel_time_discount
 
 from .config import GatheringMultiplierConfig, ResourceNodeRules
 
@@ -30,11 +31,17 @@ def calculate_gathering_multiplier_bp(
     return max(1000, int(round(multiplier * MULTIPLIER_BP_SCALE)))
 
 
-def compute_resource_node_travel_seconds(manor: Any, rules: ResourceNodeRules) -> int:
-    """标准单程30分钟行军时间，吃行军令(-20%)与全局 time_scale。"""
+def compute_resource_node_travel_seconds(
+    manor: Any,
+    rules: ResourceNodeRules,
+    *,
+    guests: Iterable[Any] | None = None,
+) -> int:
+    """标准单程30分钟行军时间，吃行军令(-20%)、鲁道夫「雪夜特急」(-15%)与全局 time_scale。"""
     base_seconds = int(rules.base_travel_time_seconds)
     if getattr(manor, "is_under_march_order", False):
         base_seconds = int(math.ceil(base_seconds * MARCH_ORDER_SPEED_FACTOR))
+    base_seconds = apply_rudolph_travel_time_discount(base_seconds, guests, minimum=1)
     return scale_duration(base_seconds, minimum=1)
 
 

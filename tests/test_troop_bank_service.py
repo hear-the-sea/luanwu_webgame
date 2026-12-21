@@ -173,5 +173,5 @@ def test_deposit_troops_to_bank_rejects_invalid_quantity(django_user_model):
     template = _create_troop_template("bank_invalid_qty", "钱庄异常数量")
     PlayerTroop.objects.create(manor=manor, troop_template=template, count=10)
 
-    with pytest.raises(TradeValidationError, match="正整数"):
+    with pytest.raises(TradeValidationError, match="大于 0 的整数"):
         deposit_troops_to_bank(manor, template.key, "bad")

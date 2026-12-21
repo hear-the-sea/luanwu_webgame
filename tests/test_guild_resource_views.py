@@ -77,9 +77,9 @@ def test_guild_detail_page_shows_red_ruby_and_troop_overview(guild_member_client
     content = response.content.decode("utf-8")
     assert "帮会资源" in content
     assert f"当前每天消耗银两 {silver}，粮食 {grain}" in content
-    assert "银两或粮食不足以生产下一件时，本轮后续道具将不再产出" in content
+    assert "若银两或粮食不足以结算某项科技，该科技本轮将跳过并保留冷却，其余资源充足的科技仍会继续产出" in content
     assert "护院" in content
-    assert "资源捐赠" in content
+    assert "捐献资源" in content
 
 
 @pytest.mark.django_db
@@ -231,7 +231,7 @@ def test_resource_logs_page_keeps_help_aligned_with_logged_actions(guild_member_
 
     assert response.status_code == 200
     body = response.content.decode("utf-8")
-    assert "成员捐赠资源" in body
+    assert "成员捐献资源" in body
     assert "升级帮会等级消耗资源" in body
     assert "升级帮会科技消耗资源" in body
     assert f'href="{reverse("guilds:exchange_logs")}"' in body

@@ -33,9 +33,9 @@ def format_ban_message(user: User, *, now: datetime | None = None) -> str:
     if user.ban_status == User.BanStatus.TEMPORARY and user.banned_until is not None:
         return (
             f"该账号已被临时封禁（{reason}），预计解封时间：{_format_local_datetime(user.banned_until)}。"
-            "如有异议请联系管理员申诉恢复。"
+            "如有异议，请提交申诉复核。"
         )
-    return f"该账号已被封禁（{reason}）。如有异议请联系管理员申诉恢复。"
+    return f"该账号已被封禁（{reason}）。如有异议，请提交申诉复核。"
 
 
 def expire_due_temporary_ban(user: User, *, now: datetime | None = None) -> bool:
@@ -386,10 +386,10 @@ def apply_first_offense_warning(
         action_desc = "封禁"
     reason = f"首次检测到超额小号（已{action_desc} {banned_count} 个超额小号），主号予以警告"
     notice_body = (
-        f"系统检测到您的关联环境下存在超过每人最多 {max_allowed} 个账号规则的活跃账号，"
+        f"系统检测到你的关联环境下存在超出「每人最多 {max_allowed} 个账号」上限的活跃账号，"
         f"已按规则自动对最晚注册的 {banned_count} 个超额小号执行{action_desc}，本次仅对主号予以警告。"
         f"请勿继续注册或登录第 {max_allowed + 1} 个及以上账号；如后续再次检测到超额小号，"
-        f"系统将永久封禁超额小号并对主号执行 {ban_days} 天起阶梯临时封禁。如有异议请联系管理员申诉恢复。"
+        f"系统将永久封禁超额小号，并对主号执行 {ban_days} 天起的临时封禁（再次违规时长将逐次递增）。如有异议，请提交申诉复核。"
     )
 
     with transaction.atomic():

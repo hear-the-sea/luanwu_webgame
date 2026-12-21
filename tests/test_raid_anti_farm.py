@@ -1178,7 +1178,7 @@ def test_same_run_capture_does_not_block_third_party_steal_and_hoists_captor_che
     _send_raid_battle_messages(run)
     attacker_mail = attacker.messages.order_by("-id").first()
     assert attacker_mail is not None
-    assert "本场不计声望与战斗回收" in attacker_mail.body
+    assert "本场不计声望、战斗回收、剧情进度与胜利忠诚度（掠夺与俘虏不受影响）" in attacker_mail.body
     assert "不计声望、掠夺与战斗回收" not in attacker_mail.body
 
 

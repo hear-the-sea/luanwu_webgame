@@ -53,7 +53,7 @@ def deduct_registration_silver_locked(locked_manor: Manor, *, silver_cost: int) 
     spend_resources_locked(
         locked_manor,
         {"silver": silver_cost},
-        note="竞技场共斗报名",
+        note="围攻光明顶报名",
         reason=ResourceEvent.Reason.UPGRADE_COST,
     )
 

@@ -88,7 +88,7 @@ def consume_action_points_for_mission(manor: Any, *, now: datetime | None = None
         manor,
         ACTION_POINT_MISSION_COST,
         now=now,
-        insufficient_message=f"行动力不足，发起任务需要 {ACTION_POINT_MISSION_COST} 点行动力",
+        insufficient_message=f"行动力不足，发起任务需要 {ACTION_POINT_MISSION_COST} 点行动力（每分钟恢复 1 点）",
     )
 
 

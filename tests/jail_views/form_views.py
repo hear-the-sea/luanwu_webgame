@@ -26,7 +26,7 @@ class TestJailAndOathViews:
         assert response.url == reverse("gameplay:jail")
         messages = message_objects(response)
         assert any(
-            message.level_tag == "warning" and "请求处理中，请稍候重试" in message.message for message in messages
+            message.level_tag == "warning" and "请求处理中，请稍后再试" in message.message for message in messages
         )
         assert called["count"] == 0
 
@@ -46,7 +46,7 @@ class TestJailAndOathViews:
         assert response.url == reverse("gameplay:jail")
         messages = message_objects(response)
         assert any(
-            message.level_tag == "warning" and "请求处理中，请稍候重试" in message.message for message in messages
+            message.level_tag == "warning" and "请求处理中，请稍后再试" in message.message for message in messages
         )
         assert called["count"] == 0
 
@@ -76,7 +76,7 @@ class TestJailAndOathViews:
         assert response.status_code == 302
         assert response.url == reverse("gameplay:jail")
         messages = response_messages(response)
-        assert any("操作失败，请稍后重试" in message for message in messages)
+        assert any("操作失败，请稍后再试" in message for message in messages)
 
     def test_add_oath_bond_view_database_error_does_not_500(self, manor_with_user, monkeypatch):
         _manor, client = manor_with_user
@@ -90,7 +90,7 @@ class TestJailAndOathViews:
         assert response.status_code == 302
         assert response.url == oath_url()
         messages = response_messages(response)
-        assert any("操作失败，请稍后重试" in message for message in messages)
+        assert any("操作失败，请稍后再试" in message for message in messages)
 
     def test_add_oath_bond_view_known_game_error_shows_message(self, manor_with_user, monkeypatch):
         _manor, client = manor_with_user

@@ -36,7 +36,7 @@
         <button type="submit" class="tw-btn-primary" data-login-submit data-submitting-text="登录中…">登录</button>
     </form>
     <p>忘记或需要修改密码？<a href="{% url 'accounts:password_reset_request' %}">通过邮箱修改密码</a></p>
-    <p>未收到验证邮件？<a href="{% url 'accounts:email_verification_recovery' %}">重新发送验证邮件</a></p>
+    <p>未收到验证邮件？<a href="{% url 'accounts:email_verification_recovery' %}">找回验证邮件</a></p>
     <p>还没有账号？<a href="{% url 'accounts:register' %}">立即注册</a></p>
 </section>
 {% endblock %}

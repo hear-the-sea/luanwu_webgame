@@ -192,7 +192,7 @@ troops:
 
   - key: jian_hao
     name: 剑豪
-    description: 剑意凛然，剑锋所指披靡无敌。
+    description: 剑意凛然，剑锋所指所向披靡。
     base_attack: 12
     base_defense: 5
     base_hp: 38
@@ -244,7 +244,7 @@ troops:
 
   - key: quan_ba
     name: 拳霸
-    description: 铁拳无敌，一拳破甲。
+    description: 拳风凛冽，疾击制敌。
     base_attack: 7
     base_defense: 3
     base_hp: 23
@@ -365,7 +365,7 @@ troops:
   - key: bloodthirsty_cavalry
     name: 嗜血铁骑
     avatar: shixuetieqi.png
-    description: 披甲执锐的帮会精骑，行动迅捷，可在先攻回合出击。研习铁骑冲阵后，有机会同时攻击两名敌人；场上仅剩一名敌人时，冲阵伤害提高。不参与刀、枪、剑、拳、弓之间的兵种克制。由帮会统一训练，成员可在帮会资产使用贡献兑换。
+    description: 披甲执锐的帮会精骑，行动迅捷，可在先攻回合出击。研习铁骑冲阵后，有机会同时攻击两名敌人；场上仅剩一名敌人时，冲阵伤害提高。不参与刀、枪、剑、拳、弓之间的兵种克制。由帮会统一训练，成员可在帮会仓库使用贡献兑换。
     base_attack: 17
     base_defense: 10
     base_hp: 72

@@ -14,15 +14,15 @@
         <div class="tw-panel-content">
             <div class="mb-6">
                 <div class="flex items-center gap-4 mb-2">
-                    <label class="font-bold min-w-[80px]">当前名称:</label>
+                    <label class="font-bold min-w-[80px]">当前名称：</label>
                     <span class="text-lg">{{ manor.display_name }}</span>
                 </div>
                 <div class="flex items-center gap-4 mb-2">
-                    <label class="font-bold min-w-[80px]">当前位置:</label>
+                    <label class="font-bold min-w-[80px]">当前位置：</label>
                     <span>{{ manor.location_display }}</span>
                 </div>
                 <div class="flex items-center gap-4">
-                    <label class="font-bold min-w-[80px]">账号:</label>
+                    <label class="font-bold min-w-[80px]">账号：</label>
                     <span>{{ user.username }}</span>
                 </div>
             </div>
@@ -35,7 +35,7 @@
             <form method="post" action="{% url 'gameplay:rename_manor' %}" class="max-w-md">
                 {% csrf_token %}
                 <div class="mb-4">
-                    <label for="new_name" class="block mb-2 font-medium">新名称:</label>
+                    <label for="new_name" class="block mb-2 font-medium">新名称：</label>
                     <input type="text"
                            id="new_name"
                            name="new_name"
@@ -49,21 +49,21 @@
                         确认更名
                     </button>
                     <span class="text-text-muted">
-                        (消耗1张庄园命名卡，当前拥有: <strong class="text-accent-green">{{ rename_card_count }}</strong> 张)
+                        （消耗 1 张庄园命名卡，当前拥有：<strong class="text-accent-green">{{ rename_card_count }}</strong> 张）
                     </span>
                 </div>
             </form>
             {% else %}
             <div class="p-4 bg-bg-secondary rounded text-text-muted">
-                <p class="m-0">您没有庄园命名卡，无法更名。</p>
+                <p class="m-0">你没有庄园命名卡，无法更名。</p>
                 <p class="mt-2 mb-0">可通过商铺购买或活动获取。</p>
             </div>
             {% endif %}
 
             <div class="mt-6 p-4 bg-bg-secondary rounded">
-                <h4 class="m-0 mb-2 text-text-secondary font-semibold">命名规则:</h4>
+                <h4 class="m-0 mb-2 text-text-secondary font-semibold">命名规则：</h4>
                 <ul class="m-0 pl-6 text-text-muted space-y-1">
-                    <li>名称长度: 2-12 个字符</li>
+                    <li>名称长度：2-12 个字符</li>
                     <li>仅支持中文、英文、数字和下划线</li>
                     <li>名称具有唯一性，不可与他人重复</li>
                     <li>不得包含敏感词或违规内容</li>
@@ -87,7 +87,7 @@
             <form method="post" action="{% url 'gameplay:relocate_manor' %}" class="max-w-md">
                 {% csrf_token %}
                 <div class="mb-4">
-                    <label for="new_region" class="block mb-2 font-medium">目标地区:</label>
+                    <label for="new_region" class="block mb-2 font-medium">目标地区：</label>
                     <select id="new_region" name="new_region" class="tw-input" required {% if relocation_block_reason %}disabled{% endif %}>
                         {% for region_key, region_name in relocation_regions %}
                         <option value="{{ region_key }}" {% if region_key == manor.region %}selected{% endif %}>
@@ -101,13 +101,13 @@
                         确认迁移
                     </button>
                     <span class="text-text-muted">
-                        (消耗{{ relocation_cost|default:1 }}个迁城令，当前拥有: <strong class="text-accent-green">{{ relocation_order_count }}</strong> 个)
+                        （消耗 {{ relocation_cost|default:1 }} 个迁城令，当前拥有：<strong class="text-accent-green">{{ relocation_order_count }}</strong> 个）
                     </span>
                 </div>
             </form>
             {% else %}
             <div class="p-4 bg-bg-secondary rounded text-text-muted">
-                <p class="m-0">您没有迁城令，无法迁移庄园。</p>
+                <p class="m-0">你没有迁城令，无法迁移庄园。</p>
                 <p class="mt-2 mb-0">
                     可前往 <a href="{% url 'gameplay:luanwu_shop' %}" class="underline font-medium">乱舞商城</a> 使用春秋币兑换迁城令。
                 </p>
@@ -115,7 +115,7 @@
             {% endif %}
 
             <div class="mt-6 p-4 bg-bg-secondary rounded">
-                <h4 class="m-0 mb-2 text-text-secondary font-semibold">迁移规则:</h4>
+                <h4 class="m-0 mb-2 text-text-secondary font-semibold">迁移规则：</h4>
                 <ul class="m-0 pl-6 text-text-muted space-y-1">
                     <li>每次迁移消耗 {{ relocation_cost|default:1 }} 个迁城令（乱舞商城兑换）</li>
                     <li>迁移后将在目标地区随机分配空闲坐标（支持跨区或同区重随坐标）</li>
@@ -131,7 +131,7 @@
         <div class="tw-panel-content">
             <div class="mb-4">
                 <div class="flex items-center gap-4 mb-2">
-                    <label class="font-bold min-w-[80px]">绑定邮箱:</label>
+                    <label class="font-bold min-w-[80px]">绑定邮箱：</label>
                     <span translate="no">{{ user.email|default:"未绑定" }}</span>
                 </div>
                 <p class="m-0 text-text-muted">通过验证当前绑定邮箱修改登录密码，修改成功后需使用新密码重新登录。</p>

@@ -303,9 +303,9 @@ def test_synthesize_equipment_with_blueprint_rejects_malformed_recipe_contract(d
 @pytest.mark.parametrize(
     "missing,expected_message",
     [
-        ("material_stock", "试炼铜矿不足"),
-        ("material_template", "所需材料不足"),
-        ("result_template", "图纸配置错误：产物不存在"),
+        ("material_stock", "试炼铜矿不足，需要 1 个（当前拥有 0 个）"),
+        ("material_template", "所需材料不足，需要 1 个（当前拥有 0 个）"),
+        ("result_template", "该图纸暂时无法合成，请联系管理员"),
     ],
 )
 def test_blueprint_missing_input_or_output_keeps_chinese_error_and_stock(

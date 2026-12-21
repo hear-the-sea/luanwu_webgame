@@ -71,7 +71,7 @@ def purchase_luanwu_shop_item_view(request: HttpRequest) -> HttpResponse:
     except InsufficientStockError as exc:
         messages.error(
             request,
-            "非绑定春秋币不足，本次兑换未扣款" if currency_mode == "unbound_only" else sanitize_error_message(exc),
+            "非绑定春秋币不足，本次未扣除春秋币" if currency_mode == "unbound_only" else sanitize_error_message(exc),
         )
     except GameError as exc:
         messages.error(request, sanitize_error_message(exc))
@@ -83,19 +83,19 @@ def purchase_luanwu_shop_item_view(request: HttpRequest) -> HttpResponse:
             product_key,
             quantity,
         )
-        messages.error(request, "商城暂时无法完成购买，请稍后再试")
+        messages.error(request, "商城暂时无法完成兑换，请稍后再试")
     else:
         bound_grants = cast(Mapping[str, int], result["bound_granted_items"])
         granted_item_names = cast(Mapping[str, str], result["granted_item_names"])
         binding_notice = ""
         if bound_grants:
             bound_summary = "、".join(
-                f"{granted_item_names.get(key, key)}×{amount}" for key, amount in bound_grants.items()
+                f"{granted_item_names.get(key, '未知物品')}×{amount}" for key, amount in bound_grants.items()
             )
             binding_notice = f"其中绑定物品：{bound_summary}。"
         messages.success(
             request,
-            f"购买成功：获得 {result['reward_summary']}，消耗春秋币 {result['total_cost']} 枚。{binding_notice}",
+            f"兑换成功：获得 {result['reward_summary']}，消耗春秋币 {result['total_cost']} 枚。{binding_notice}",
         )
 
     return redirect("gameplay:luanwu_shop")

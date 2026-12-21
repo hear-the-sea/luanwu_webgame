@@ -133,7 +133,7 @@ def test_home_page_shows_guild_mission_retreat_for_manage_member(client, django_
     assert reverse("guilds:mission_retreat") in body
     assert_home_return_form(body, reverse("guilds:mission_retreat"))
     assert f'value="{run.id}"' in body
-    assert ">撤回<" in body
+    assert ">撤退<" in body
 
 
 @pytest.mark.django_db

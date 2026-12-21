@@ -77,6 +77,9 @@
   let rnCountdownTimerId = null;
   let rnAutoRefreshInFlight = false;
   let isDisposed = false;
+  let lastFocusedBeforeModal = null;
+  let lockedScrollContainer = null;
+  let savedContainerScrollTop = 0;
   const rnAutoRefreshBackoff = new Map();
   let isListLoading = false;
   const SEARCH_TIMEOUT_MS = 10000;
@@ -142,6 +145,24 @@
     hint.className = className;
     hint.textContent = text;
     manorList.appendChild(hint);
+  }
+
+  function safeErrorMessage(raw, fallback) {
+    if (window.PlayerFacingCopy && typeof window.PlayerFacingCopy.browserErrorMessage === "function") {
+      return window.PlayerFacingCopy.browserErrorMessage(raw, fallback);
+    }
+    const text = raw && typeof raw.message === "string" ? raw.message : raw;
+    if (typeof text === "string") {
+      const trimmed = text.trim();
+      if (
+        trimmed &&
+        /[\u3400-\u9fff]/u.test(trimmed) &&
+        !/(?:^|[\s(])(?:TypeError|ReferenceError|SyntaxError|RangeError|URIError|EvalError|ValueError|KeyError|AttributeError|RuntimeError|NameError|ZeroDivisionError|IntegrityError|OperationalError|ValidationError|Traceback)\s*:/i.test(trimmed)
+      ) {
+        return trimmed;
+      }
+    }
+    return fallback;
   }
 
   function showToast(message, type) {
@@ -235,7 +256,7 @@
         return;
       }
 
-      showToast(`侦察失败: ${data.error}`, "error");
+      showToast(`侦察失败：${safeErrorMessage(data?.error, "请稍后重试")}`, "error");
     } catch (error) {
       console.error("Scout request failed:", error);
       showToast("请求失败，请稍后重试", "error");
@@ -324,7 +345,7 @@
       const y = Number(manor.coordinate_y);
       let locationText = `${regionDisplay} (${Number.isFinite(x) ? x : "-"}, ${Number.isFinite(y) ? y : "-"})`;
       if (manor.distance !== undefined && manor.distance !== null && Number.isFinite(Number(manor.distance))) {
-        locationText += ` | 距离: ${Number(manor.distance).toFixed(1)}`;
+        locationText += ` | 距离：${Number(manor.distance).toFixed(1)}`;
       }
       locationRow.textContent = locationText;
 
@@ -477,18 +498,72 @@
     }
   }
 
+  function isDeployModalOpen() {
+    return Boolean(
+      deployModal
+      && typeof deployModal.getAttribute === "function"
+      && deployModal.getAttribute("aria-hidden") === "false"
+    );
+  }
+
+  function lockBackgroundScroll() {
+    if (lockedScrollContainer || typeof page.closest !== "function") {
+      return;
+    }
+    const contentArea = page.closest(".content-area");
+    if (!contentArea || !contentArea.classList || typeof contentArea.classList.add !== "function") {
+      return;
+    }
+    savedContainerScrollTop = Number(contentArea.scrollTop) || 0;
+    contentArea.classList.add("is-rn-deploy-modal-open");
+    lockedScrollContainer = contentArea;
+  }
+
+  function unlockBackgroundScroll() {
+    if (!lockedScrollContainer) {
+      return;
+    }
+    const container = lockedScrollContainer;
+    const prevScrollTop = savedContainerScrollTop;
+    lockedScrollContainer = null;
+    savedContainerScrollTop = 0;
+    if (container.classList && typeof container.classList.remove === "function") {
+      container.classList.remove("is-rn-deploy-modal-open");
+    }
+    if (typeof container.scrollTop === "number" && container.scrollTop !== prevScrollTop) {
+      container.scrollTop = prevScrollTop;
+    }
+  }
+
   function closeDeployModal() {
+    const wasOpen = isDeployModalOpen();
     deployModalRequestId += 1;
     if (deployModalController) {
       deployModalController.abort();
       deployModalController = null;
     }
+    unlockBackgroundScroll();
     if (!deployModal) return;
     deployModal.style.display = "none";
     deployModal.setAttribute("aria-hidden", "true");
     if (deployModalBody) {
       deployModalBody.replaceChildren();
     }
+    if (!isPageDisposed()) {
+      if (wasOpen && isResourceNodeMode()) {
+        updateResourceNodeCountdowns();
+        startResourceNodeCountdownTicker();
+      }
+      if (
+        wasOpen
+        && lastFocusedBeforeModal
+        && lastFocusedBeforeModal.isConnected !== false
+        && typeof lastFocusedBeforeModal.focus === "function"
+      ) {
+        lastFocusedBeforeModal.focus();
+      }
+    }
+    lastFocusedBeforeModal = null;
   }
 
   async function openDeployModal(node) {
@@ -501,11 +576,20 @@
     const controller = new AbortController();
     deployModalController = controller;
 
+    if (!isDeployModalOpen() && document && document.activeElement) {
+      lastFocusedBeforeModal = document.activeElement;
+    }
+    lockBackgroundScroll();
+    stopResourceNodeCountdownTicker();
+
     if (deployModalTitle) {
       const actionVerb = node.is_reinforcement ? "增援资源点" : node.owner ? "抢夺资源点" : "占领资源点";
       deployModalTitle.textContent = `${actionVerb} · ${node.tier}级 ${node.name}`;
     }
     deployModalBody.replaceChildren();
+    if (typeof deployModalBody.scrollTop === "number") {
+      deployModalBody.scrollTop = 0;
+    }
     const loadingHint = document.createElement("p");
     loadingHint.className = "tw-loading-hint";
     loadingHint.textContent = "正在加载出征阵容与目标情报...";
@@ -530,7 +614,7 @@
           const payload = await response.json().catch(() => ({}));
           if (requestId !== deployModalRequestId || isPageDisposed()) return;
           closeDeployModal();
-          showToast(payload.error || "当前无法出征该资源点", "error");
+          showToast(safeErrorMessage(payload?.error, "当前无法出征该资源点"), "error");
           loadActiveView(currentPage);
           return;
         }
@@ -547,6 +631,9 @@
         throw new Error("Invalid deploy modal HTML fragment");
       }
       deployModalBody.replaceChildren(...Array.from(probe.childNodes));
+      if (typeof deployModalBody.scrollTop === "number") {
+        deployModalBody.scrollTop = 0;
+      }
       if (window.ResourceNodeDeploy && typeof window.ResourceNodeDeploy.initResourceNodeDeployPage === "function") {
         window.ResourceNodeDeploy.initResourceNodeDeployPage(deployModalBody, window, {
           onCancel: () => {
@@ -624,9 +711,9 @@
     return meter;
   }
 
-  async function confirmDialog(message, title) {
+  async function confirmDialog(message, title, extraOptions = {}) {
     if (typeof window.gameConfirm === "function") {
-      return window.gameConfirm(message, { title: title || "确认操作" });
+      return window.gameConfirm(message, { title: title || "确认操作", ...extraOptions });
     }
     return window.confirm(message);
   }
@@ -657,7 +744,7 @@
 
   async function triggerSilentResourceNodeRefresh(dueKey) {
     if (isPageDisposed() || rnAutoRefreshInFlight || !isResourceNodeMode()) return;
-    if (deployModal && deployModal.getAttribute("aria-hidden") === "false") return;
+    if (isDeployModalOpen()) return;
     const nowMs = Date.now();
     if (dueKey) {
       const existing = rnAutoRefreshBackoff.get(dueKey);
@@ -693,7 +780,7 @@
   }
 
   function updateResourceNodeCountdowns() {
-    if (isPageDisposed() || !isResourceNodeMode() || typeof page.querySelectorAll !== "function") {
+    if (isPageDisposed() || !isResourceNodeMode() || isDeployModalOpen() || typeof page.querySelectorAll !== "function") {
       stopResourceNodeCountdownTicker();
       return;
     }
@@ -738,7 +825,7 @@
   }
 
   function startResourceNodeCountdownTicker() {
-    if (isPageDisposed() || typeof page.querySelectorAll !== "function") {
+    if (isPageDisposed() || isDeployModalOpen() || typeof page.querySelectorAll !== "function") {
       stopResourceNodeCountdownTicker();
       return;
     }
@@ -776,7 +863,7 @@
         loadActiveView(currentPage);
         return;
       }
-      showToast(data.error || "操作失败", "error");
+      showToast(safeErrorMessage(data?.error, "操作失败，请稍后重试"), "error");
       if (response.status === 400 || response.status === 409) {
         loadActiveView(currentPage);
       }
@@ -902,9 +989,9 @@
       if (!occ.is_reinforcement) {
         metaList.appendChild(createAssetChip(`效率 ${occ.multiplier_percent}%`, ""));
       }
-      metaList.appendChild(createAssetChip(`${occ.guest_count}将 / ${occ.troop_count}护院`, ""));
+      metaList.appendChild(createAssetChip(`${occ.guest_count} 名门客 / ${occ.troop_count} 名护院`, ""));
       if (occ.status === "occupying" && occ.in_flight_guest_count > 0) {
-        metaList.appendChild(createAssetChip(`在途增援 +${occ.in_flight_guest_count}将`, "", "is-bonus"));
+        metaList.appendChild(createAssetChip(`在途增援 +${occ.in_flight_guest_count} 名门客`, "", "is-bonus"));
       }
       if (occ.next_state_at) {
         const rem = formatRemainingUntil(occ.next_state_at);
@@ -971,7 +1058,11 @@
         retreatBtn.className = "tw-btn-secondary";
         retreatBtn.textContent = "撤退";
         retreatBtn.addEventListener("click", async () => {
-          const ok = await confirmDialog("确定要中途撤退吗？部队将按已行军时间折返。", "确认撤退");
+          const ok = await confirmDialog(
+            "确定要中途撤退吗？部队将按已行军时间折返。",
+            "确认撤退",
+            { okText: "确认撤退", cancelText: "暂不撤退" },
+          );
           if (!ok) return;
           const url = `${resourceNodeOccupationUrlPrefix}${occ.id}/retreat/`;
           void postOccupationAction(url, {}, retreatBtn);
@@ -994,7 +1085,15 @@
           const promptText = occ.requires_flee_confirm
             ? `当前有敌军正在赶来抢夺！弃点撤军将遗落 ${robberyPct}% 未归队收益在点位上，确定弃点吗？${reinfNote}`
             : `确定要提前召回驻守部队吗？无敌情主动召回将带回 ${keepPct}% 当前已采收益（损耗 ${lossPct}%），且不触发采空隐士终极判定。${reinfNote}`;
-          const ok = await confirmDialog(promptText, occ.requires_flee_confirm ? "确认弃点撤军" : "确认提前召回");
+          const ok = await confirmDialog(
+            promptText,
+            occ.requires_flee_confirm ? "确认弃点撤军" : "确认提前召回",
+            {
+              okText: occ.requires_flee_confirm ? "确认弃点" : "确认召回",
+              cancelText: "暂不",
+              danger: Boolean(occ.requires_flee_confirm),
+            },
+          );
           if (!ok) return;
           const url = `${resourceNodeOccupationUrlPrefix}${occ.id}/recall/`;
           void postOccupationAction(url, { confirm_flee: Boolean(occ.requires_flee_confirm) }, recallBtn);
@@ -1139,7 +1238,7 @@
         const holdRem = formatRemainingUntil(node.owner.max_hold_until);
         const selfForcePart =
           isSelf && node.owner.guest_count !== undefined && node.owner.troop_count !== undefined
-            ? ` · ${node.owner.guest_count}将 / ${node.owner.troop_count}护院`
+            ? ` · ${node.owner.guest_count} 名门客 / ${node.owner.troop_count} 名护院`
             : "";
         ownerSpan.appendChild(
           document.createTextNode(`${selfForcePart} · 效率 ${node.owner.multiplier_percent}%`)

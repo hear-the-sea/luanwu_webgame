@@ -121,7 +121,7 @@ def validate_guest_item_use(
         .first()
     )
     if not guest:
-        raise GuestOwnershipError(message="门客不存在或不属于您的庄园")
+        raise GuestOwnershipError(message="门客不存在或不属于你的庄园")
     eligible_statuses = set(allowed_statuses) if allowed_statuses is not None else {GuestStatus.IDLE}
     if guest.status not in eligible_statuses:
         raise GuestNotIdleError(guest, message=f"{guest.display_name} 当前非空闲状态，无法执行该操作")
@@ -349,9 +349,11 @@ def _get_or_create_rarity_conversion_template(guest: Guest, *, target_rarity: st
 
 def get_rarity_conversion_block_reason(guest: Guest) -> str | None:
     if guest.rarity_pill_used or guest.template.key.startswith(RARITY_CONVERSION_TEMPLATE_KEY_PREFIX):
-        return "该门客已使用过升阶丸子，每名门客只能使用一次绿转蓝或蓝转紫丸子"
-    if not guest.template.recruitable or guest.template.is_world_unique:
-        return "该门客为非招募门客，无法使用绿转蓝或蓝转紫丸子"
+        return "该门客已使用过升阶丹药，每名门客仅限使用一次"
+    if guest.template.is_world_unique:
+        return "唯一门客无法使用升阶丹药"
+    if not guest.template.recruitable:
+        return "非招募门客无法使用升阶丹药"
     return None
 
 

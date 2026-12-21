@@ -69,7 +69,7 @@ def _candidate_is_non_repeatable(candidate: RecruitmentCandidate) -> bool:
 
 def ensure_candidate_template_available(manor: Manor, candidate: RecruitmentCandidate) -> None:
     if not candidate.template.recruitable:
-        raise RecruitmentCandidateStateError(message="该门客仅可通过专属途径获得，无法普通招募")
+        raise RecruitmentCandidateStateError(message="该门客仅可通过专属途径获得，无法通过普通招募获取")
     if not _candidate_is_non_repeatable(candidate):
         return
     if candidate.template_id in _get_owned_template_ids_for_finalization(manor):

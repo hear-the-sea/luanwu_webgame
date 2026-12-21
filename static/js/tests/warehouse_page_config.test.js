@@ -12,7 +12,7 @@ test("xisuidan modal shows the current qualification hint", () => {
 
   assert.match(
     source,
-    /xisuidan:\s*\{[\s\S]*hint:\s*"洗髓丹能提升门客的资质，但成长方向可能发生某些未知改变哦~仅满级门客能够使用"[\s\S]*\}/
+    /xisuidan:\s*\{[\s\S]*hint:\s*"洗髓丹可重塑100级门客的成长点数，总成长保底不低于当前水准（未达上限有机会提升，已达上限仅重新分配四维方向）；普通门客最多可使用 10 次。"[\s\S]*\}/
   );
 });
 

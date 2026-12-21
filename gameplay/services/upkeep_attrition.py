@@ -308,7 +308,7 @@ def _send_silver_attrition_message(
         return
     body = (
         f"因庄园银两已归零且产银不足以支付钱庄护院保管费（{BANK_TROOP_SILVER_COST_PER_DAY}银两/名/天），"
-        f"本次累计触发 {batches} 批欠费裁减（每 6 小时裁减未付清名额的 25%），"
+        f"本次累计触发 {batches} 批欠费裁减（每 6 小时游戏内时间裁减未付清名额的 25%，向上取整且至少 1 名），"
         f"已按低阶优先原则从钱庄裁减护院共 {total} 名：\n"
         f"{_format_troop_lines(bank_records)}\n\n"
         "提示：请及时补充银两或从钱庄取出部分护院，以免继续产生裁减。"
@@ -343,9 +343,9 @@ def _send_grain_attrition_message(
         sections.append(f"钱庄护院：\n{_format_troop_lines(bank_records)}")
     details = "\n".join(sections)
     body = (
-        f"因庄园粮食已归零且产粮不足以维持当前护院耗粮，"
-        f"本次累计触发 {batches} 批缺粮裁减（每 6 小时裁减未付清名额的 25%），"
-        f"已按「先庄园后钱庄、低阶优先」原则裁减护院共 {total} 名：\n"
+        f"因庄园粮食已归零且产粮扣除门客与家丁耗粮后不足以维持当前护院耗粮，"
+        f"本次累计触发 {batches} 批缺粮裁减（每 6 小时游戏内时间裁减未付清名额的 25%，向上取整且至少 1 名），"
+        f"已按「先庄园后钱庄、低阶优先」原则裁减护院共 {total} 名（本次不会裁减门客与家丁）：\n"
         f"{details}\n\n"
         "提示：请及时补充粮食或调整护院规模，以免继续产生裁减。"
     )

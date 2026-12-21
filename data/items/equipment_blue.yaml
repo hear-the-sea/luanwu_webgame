@@ -584,7 +584,7 @@ items:
 
   - key: equip_pojunxue
     name: 破军靴
-    description: 破军星位所铸，是一套破军战甲的配套之一。
+    description: 破军星位所铸，是一套破军战甲的配套之一（无额外套装加成）。
     effect_type: equip_shoes
     category: equipment
     subcategory: equip_shoes
@@ -603,7 +603,7 @@ items:
 
   - key: equip_yingxingxue
     name: 影行靴
-    description: 刺客组织"影楼"的秘制战靴，穿上后行走无声。
+    description: 刺客组织“影楼”的秘制战靴，穿上后行走无声。
     effect_type: equip_shoes
     category: equipment
     subcategory: equip_shoes
@@ -680,7 +680,7 @@ items:
       intellect: 30
       agility: 14
       set_key: nichang_set
-      set_description: 霓裳
+      set_description: 霓裳套装
       set_bonus:
         pieces: 3
         bonus:
@@ -831,7 +831,7 @@ items:
 
   - key: equip_duanhunbian
     name: 断魂鞭
-    description: 江湖暗杀组织"断魂谷"的标志性兵器，来历神秘。
+    description: 江湖暗杀组织“断魂谷”的标志性兵器，来历神秘。
     effect_type: equip_weapon
     category: equipment
     subcategory: equip_weapon
@@ -1205,7 +1205,7 @@ items:
 
   - key: equip_qingji
     name: 庆忌
-    description: 庆忌者，其状若人，其长四寸，衣黄衣，冠黄冠，戴黄盖，乘小马，好急驰。
+    description: 庆忌者，其状若人，其长四寸，衣黄衣，冠黄冠，戴黄盖，乘小马，好疾驰。
     effect_type: equip_device
     category: equipment
     subcategory: equip_device

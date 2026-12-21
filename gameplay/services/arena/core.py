@@ -260,7 +260,7 @@ def _register_arena_entry_locked(
             ArenaTournament.Status.RUNNING,
         ],
     ).exists():
-        raise ArenaEntryStateError("您已有进行中的竞技场报名，请等待本场结束")
+        raise ArenaEntryStateError("你已有进行中的竞技场报名，请等待本场结束")
 
     selected_guests = load_selected_registration_guests_locked(locked_manor, selected_guest_ids)
     deduct_registration_silver_locked(locked_manor, silver_cost=ARENA_REGISTRATION_SILVER_COST)

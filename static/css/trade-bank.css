@@ -295,6 +295,9 @@
   max-height: min(65vh, 34rem);
   gap: 0.4rem;
   overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  -webkit-overflow-scrolling: touch;
   padding: 0.08rem 0.25rem 0.08rem 0.02rem;
   scrollbar-color: #b99868 transparent;
   scrollbar-width: thin;

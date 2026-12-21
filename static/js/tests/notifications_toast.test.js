@@ -326,7 +326,7 @@ test("canonical data fields drive specialized notification toasts", () => {
         body: "",
         data: { mission_key: "patrol", mission_name: "边境巡逻" },
       },
-      expectedBody: "边境巡逻 已完成",
+      expectedBody: "边境巡逻 战报已生成",
     },
     {
       payload: {
@@ -346,7 +346,7 @@ test("canonical data fields drive specialized notification toasts", () => {
         body: "",
         data: { item_name: "青铜剑", new_price: 99 },
       },
-      expectedBody: "青铜剑，当前最低中标价 99 金条",
+      expectedBody: "青铜剑 的出价已被超过，当前最低中标价 99 金条",
     },
   ];
 

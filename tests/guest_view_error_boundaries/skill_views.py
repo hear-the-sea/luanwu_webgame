@@ -23,7 +23,7 @@ def test_learn_skill_view_database_error_degrades_with_message(django_user_model
 
     assert response.status_code == 302
     assert response.url == reverse("guests:detail", args=[guest.pk])
-    assert "操作失败，请稍后重试" in messages(response)
+    assert "操作失败，请稍后再试" in messages(response)
 
 
 @pytest.mark.django_db
@@ -72,7 +72,7 @@ def test_forget_skill_view_database_error_degrades_with_message(django_user_mode
 
     assert response.status_code == 302
     assert response.url == reverse("guests:detail", args=[guest.pk])
-    assert "操作失败，请稍后重试" in messages(response)
+    assert "操作失败，请稍后再试" in messages(response)
 
 
 @pytest.mark.django_db

@@ -4,7 +4,7 @@
     {% if guests %}
     {% if sort_options %}
     <nav class="guest-roster-sort-bar" aria-label="门客排序">
-        <span class="guest-roster-sort-label">排序（共{{ guests|length }}人）：</span>
+        <span class="guest-roster-sort-label">排序（共{{ guests|length }}名）：</span>
         <div class="guest-roster-sort-chips">
             {% for opt in sort_options %}
             <a
@@ -68,7 +68,7 @@
                         </a>
                     </td>
                     <td class="guest-col-level">
-                        <div class="guest-level">等级 {{ guest.level }}</div>
+                        <div class="guest-level">{{ guest.level }}级</div>
                         <div class="tw-muted guest-status" data-guest-id="{{ guest.id }}">{{ guest.get_status_display }}</div>
                     </td>
                     <td class="guest-col-loyalty">
@@ -78,7 +78,7 @@
                         </div>
                     </td>
                     <td class="guest-col-salary">
-                        <span class="guest-mobile-inline-label">工资:</span>
+                        <span class="guest-mobile-inline-label">工资：</span>
                         {% if item.paid_today %}
                         <span style="color: #4ADE80;">✓ 已支付</span>
                         {% else %}
@@ -102,6 +102,8 @@
                             title="完成时间 {{ guest.training_complete_at|date:'Y-m-d H:i:s' }}">计算中</span>
                         {% elif guest.training_is_paused %}
                         <span class="tw-muted" title="门客恢复空闲后继续训练">已暂停</span>
+                        {% elif max_guest_level and guest.level >= max_guest_level %}
+                        <span class="tw-muted">已满级</span>
                         {% else %}
                         <span class="tw-muted">自动升级</span>
                         {% endif %}
@@ -125,6 +127,6 @@
         </table>
     </div>
     {% else %}
-    <p class="tw-muted">暂无门客，先进行一次招募。</p>
+    <p class="tw-muted">庄中尚无门客，可前往聚贤庄招募。</p>
     {% endif %}
 </section>

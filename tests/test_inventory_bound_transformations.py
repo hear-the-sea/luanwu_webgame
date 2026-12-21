@@ -260,7 +260,7 @@ def test_troop_recruitment_uses_only_non_bound_equipment(django_user_model, monk
         equipment.refresh_from_db()
         assert (equipment.quantity, equipment.bound_quantity) == (3, 3)
     else:
-        with pytest.raises(TroopRecruitmentError, match="装备不足"):
+        with pytest.raises(TroopRecruitmentError, match="不足（需非绑定 2 件，当前可用 0 件；绑定装备不可用于募兵）"):
             recruitment_service.start_troop_recruitment(manor, troop["key"], quantity=2)
         equipment.refresh_from_db()
         assert (equipment.quantity, equipment.bound_quantity) == (3, 3)

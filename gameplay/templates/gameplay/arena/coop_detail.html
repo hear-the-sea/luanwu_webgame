@@ -17,7 +17,7 @@
 
         {% if virtual_contribution_rows %}
         <div class="mt-5 text-sm">
-            <p class="font-semibold mb-2">伤害记录</p>
+            <p class="font-semibold mb-2">同场协战记录（不参与排名与发奖）</p>
             <div class="space-y-1 text-text-muted">
                 {% for row in virtual_contribution_rows %}
                 <p>{{ row.manor_name }}：总伤害 {{ row.total_damage }}，首领伤害 {{ row.boss_damage }}</p>
@@ -31,7 +31,7 @@
                 <thead>
                     <tr class="text-text-muted border-b border-border-light">
                         <th class="py-2 text-left">排名</th>
-                        <th class="py-2 text-left">玩家</th>
+                        <th class="py-2 text-left">庄园</th>
                         <th class="py-2 text-right">总伤害</th>
                         <th class="py-2 text-right">首领伤害</th>
                         <th class="py-2 text-right">奖励</th>

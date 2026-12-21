@@ -48,14 +48,14 @@ def validate_attacker_guest_ownership(manor, guests: list[Guest]) -> None:
 
         parsed_guest_manor_id = _coerce_positive_id(guest_manor_id, contract_name="battle attacker guest manor id")
         if parsed_guest_manor_id != parsed_manor_pk:
-            raise BattlePreparationError("攻击方门客必须属于当前庄园")
+            raise BattlePreparationError("所选门客并非本庄园门客，请重新选派")
 
     if not unresolved_ids:
         return
 
     owned_ids = set(Guest.objects.filter(id__in=unresolved_ids, manor_id=parsed_manor_pk).values_list("id", flat=True))
     if len(owned_ids) != len(set(unresolved_ids)):
-        raise BattlePreparationError("攻击方门客必须属于当前庄园")
+        raise BattlePreparationError("所选门客并非本庄园门客，请重新选派")
 
 
 def select_default_attacker_guests(manor, limit: int) -> list[Guest]:
@@ -67,8 +67,17 @@ def select_default_attacker_guests(manor, limit: int) -> list[Guest]:
     if guest_qs.exists():
         injured_count = guest_qs.filter(status=GuestStatus.INJURED).count()
         if injured_count > 0:
-            raise BattlePreparationError(f"有{injured_count}名门客处于重伤状态，请使用药品治疗后再出征")
-        raise BattlePreparationError("仅空闲门客可出征，请先让门客空闲后再尝试战斗")
+            total_count = guest_qs.count()
+            other_count = total_count - injured_count
+            if other_count > 0:
+                raise BattlePreparationError(
+                    f"暂无空闲门客可出征（其中{injured_count}名重伤，可服药加速治疗或静待自然恢复至20%生命后解除重伤；"
+                    f"其余{other_count}名处于非空闲状态）"
+                )
+            raise BattlePreparationError(
+                f"暂无空闲门客可出征（{injured_count}名处于重伤状态，可服药加速治疗或静待自然恢复至20%生命后解除重伤）"
+            )
+        raise BattlePreparationError("当前无空闲门客可出征，请待门客归队或结束差事后再试")
     raise BattlePreparationError("请先招募门客后再尝试战斗")
 
 

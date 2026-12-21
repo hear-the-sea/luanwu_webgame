@@ -62,7 +62,7 @@ def test_use_medicine_item_view_database_error_returns_generic_json(django_user_
     )
 
     assert response.status_code == 500
-    assert response.json()["error"] == "操作失败，请稍后重试"
+    assert response.json()["error"] == "操作失败，请稍后再试"
 
 
 @pytest.mark.django_db
@@ -179,7 +179,7 @@ def test_check_training_view_deleted_guest_during_finalize_returns_404_json(djan
     )
 
     assert response.status_code == 404
-    assert response.json()["error"] == "门客不存在或不属于您的庄园"
+    assert response.json()["error"] == "门客不存在或不属于你的庄园"
 
 
 @pytest.mark.django_db
@@ -200,7 +200,7 @@ def test_check_training_view_transferred_guest_returns_404_json(django_user_mode
     )
 
     assert response.status_code == 404
-    assert response.json()["error"] == "门客不存在或不属于您的庄园"
+    assert response.json()["error"] == "门客不存在或不属于你的庄园"
 
 
 @pytest.mark.django_db
@@ -220,7 +220,7 @@ def test_check_training_view_infrastructure_error_returns_generic_json(django_us
     )
 
     assert response.status_code == 500
-    assert response.json()["error"] == "操作失败，请稍后重试"
+    assert response.json()["error"] == "操作失败，请稍后再试"
 
 
 @pytest.mark.django_db
@@ -263,7 +263,7 @@ def test_use_experience_item_view_database_error_returns_generic_json(django_use
     )
 
     assert response.status_code == 500
-    assert response.json()["error"] == "操作失败，请稍后重试"
+    assert response.json()["error"] == "操作失败，请稍后再试"
 
 
 @pytest.mark.django_db
@@ -289,7 +289,7 @@ def test_use_experience_item_view_known_game_error_returns_business_json(django_
     )
 
     assert response.status_code == 400
-    assert response.json()["error"] == "道具不存在或不属于您的庄园"
+    assert response.json()["error"] == "道具不存在或不属于你的庄园"
 
 
 @pytest.mark.django_db
@@ -426,7 +426,7 @@ def test_allocate_points_view_database_error_returns_generic_json(django_user_mo
     )
 
     assert response.status_code == 500
-    assert response.json()["error"] == "操作失败，请稍后重试"
+    assert response.json()["error"] == "操作失败，请稍后再试"
 
 
 @pytest.mark.django_db

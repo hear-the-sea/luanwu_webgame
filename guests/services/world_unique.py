@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from datetime import timedelta
 from typing import Any, Iterable
 
@@ -13,6 +14,8 @@ from gameplay.models import ItemTemplate, JailPrisoner, Manor, OathBond, RaidRun
 
 from ..models import Guest, GuestTemplate, RecruitmentCandidate, WorldUniqueGuest
 from . import equipment as equipment_service
+
+logger = logging.getLogger(__name__)
 
 WORLD_UNIQUE_LUBU_TEMPLATE_KEY = "hist_sljnbc_0013"
 WORLD_UNIQUE_LUBU_SCROLL_ITEM_KEY = "lvbu_guest_scroll"
@@ -142,7 +145,7 @@ def _build_serving_anomaly_status(state: WorldUniqueGuest) -> dict[str, Any]:
         "guest_name": state.template.name,
         "status": WorldUniqueGuest.Status.SERVING,
         "status_display": WorldUniqueGuest.Status.SERVING.label,
-        "summary": "仕官（状态异常）",
+        "summary": "仕官（归属状态异常）",
         "owner_manor_id": None,
         "owner_name": "",
         "owner_location": "",
@@ -156,9 +159,9 @@ def _status_payload_from_state(state: WorldUniqueGuest) -> dict[str, Any]:
         prisoner = getattr(state, "owner_prisoner", None)
         is_pending_return = getattr(prisoner, "status", None) == JailPrisoner.Status.PENDING_RETURN
         if is_pending_return:
-            summary = f"待归还（{owner.display_name}）" if owner else "待归还（状态异常）"
+            summary = f"待归还（原关押方：{owner.display_name}）" if owner else "待归还（归属状态异常）"
         else:
-            summary = f"被俘（{owner.display_name}，坐标{owner.location_display}）" if owner else "被俘（状态异常）"
+            summary = f"被俘（{owner.display_name}，坐标{owner.location_display}）" if owner else "被俘（归属状态异常）"
         return {
             "template_key": state.template.key,
             "guest_name": state.template.name,
@@ -226,7 +229,13 @@ def get_world_unique_guest_statuses(template_keys: Iterable[str]) -> dict[str, d
         if state is not None:
             results[key] = _status_payload_from_state(state)
             continue
-        guest_name = names_by_key.get(key) or (WORLD_UNIQUE_LUBU_NAME if key == WORLD_UNIQUE_LUBU_TEMPLATE_KEY else key)
+        guest_name = names_by_key.get(key)
+        if not guest_name:
+            if key == WORLD_UNIQUE_LUBU_TEMPLATE_KEY:
+                guest_name = WORLD_UNIQUE_LUBU_NAME
+            else:
+                logger.warning("Missing guest template name for world unique key: %s", key)
+                guest_name = "未知唯一门客"
         results[key] = _build_wild_status(template_key=key, guest_name=guest_name)
     return results
 
@@ -272,22 +281,22 @@ def _get_or_create_locked_state(
 def _get_locked_state(template: GuestTemplate) -> WorldUniqueGuest:
     locked, _skipped = _get_or_create_locked_state(template, skip_locked=False)
     if locked is None:
-        raise WorldUniqueGuestError(message=f"{template.name}的唯一状态异常，请联系管理员")
+        raise WorldUniqueGuestError(message=f"{template.name}的全服唯一归属状态异常，请联系管理员")
     return locked
 
 
 def _validate_state_consistency(state: WorldUniqueGuest) -> None:
     has_owner = any((state.owner_manor_id, state.owner_guest_id, state.owner_prisoner_id))
     if state.status == WorldUniqueGuest.Status.WILD and has_owner:
-        raise WorldUniqueGuestError(message=f"{state.template.name}的唯一状态异常，请联系管理员")
+        raise WorldUniqueGuestError(message=f"{state.template.name}的全服唯一归属状态异常，请联系管理员")
     if state.status == WorldUniqueGuest.Status.SERVING and (
         state.owner_manor_id is None or state.owner_guest_id is None or state.owner_prisoner_id is not None
     ):
-        raise WorldUniqueGuestError(message=f"{state.template.name}的唯一状态异常，请联系管理员")
+        raise WorldUniqueGuestError(message=f"{state.template.name}的全服唯一归属状态异常，请联系管理员")
     if state.status == WorldUniqueGuest.Status.CAPTURED and (
         state.owner_manor_id is None or state.owner_guest_id is not None or state.owner_prisoner_id is None
     ):
-        raise WorldUniqueGuestError(message=f"{state.template.name}的唯一状态异常，请联系管理员")
+        raise WorldUniqueGuestError(message=f"{state.template.name}的全服唯一归属状态异常，请联系管理员")
 
 
 def capture_world_unique_guest(guest: Guest, prisoner: Any) -> None:
@@ -301,7 +310,7 @@ def capture_world_unique_guest(guest: Guest, prisoner: Any) -> None:
     if state.status != WorldUniqueGuest.Status.SERVING or (
         state.owner_guest_id != guest.pk or state.owner_manor_id != guest.manor_id
     ):
-        raise WorldUniqueGuestError(message="唯一门客归属状态异常，无法俘虏")
+        raise WorldUniqueGuestError(message="全服唯一门客归属状态异常，无法俘虏，请联系管理员")
     state.status = WorldUniqueGuest.Status.CAPTURED
     state.owner_guest = None
     state.owner_manor_id = prisoner.captor_id
@@ -319,7 +328,7 @@ def lock_world_unique_prisoner(prisoner: Any) -> WorldUniqueGuest | None:
     if state.status != WorldUniqueGuest.Status.CAPTURED or (
         state.owner_prisoner_id != prisoner.pk or state.owner_manor_id != prisoner.captor_id
     ):
-        raise WorldUniqueGuestError(message="唯一门客归属状态异常，无法收编")
+        raise WorldUniqueGuestError(message="全服唯一门客归属状态异常，无法收编，请联系管理员")
     return state
 
 
@@ -370,13 +379,13 @@ def claim_world_unique_guest_from_scroll(
     """用已授权的专属道具兑换唯一门客，并原子写入全局归属。"""
     source_name = ItemTemplate.objects.filter(key=item_template_key).values_list("name", flat=True).first()
     source_name = source_name or {
-        WORLD_UNIQUE_LUBU_SCROLL_ITEM_KEY: "吕布召唤卷轴",
+        WORLD_UNIQUE_LUBU_SCROLL_ITEM_KEY: "吕布招募卷轴",
         "chiyou_card": "蚩尤卡",
-    }.get(item_template_key, item_template_key)
+    }.get(item_template_key, "该道具")
     if not is_world_unique_summon_source(item_template_key, template.key):
         raise WorldUniqueGuestError(message=f"{source_name}无法兑换全服唯一门客{template.name}")
     if not is_world_unique_template(template):
-        raise WorldUniqueGuestError(message=f"{template.name}模板未配置为全服唯一门客")
+        raise WorldUniqueGuestError(message=f"{template.name}不是全服唯一门客，无法通过此方式兑换")
 
     locked_manor = Manor.objects.select_for_update().get(pk=manor.pk)
     cleared_peace_shield = False
@@ -391,7 +400,7 @@ def claim_world_unique_guest_from_scroll(
         owner_summary = _status_payload_from_state(state)["summary"]
         raise GuestAlreadyOwnedError(
             template,
-            message=f"{template.name}{owner_summary}，当前无法使用{source_name}兑换",
+            message=f"{template.name}当前状态为「{owner_summary}」，暂无法使用「{source_name}」兑换",
         )
 
     if locked_manor.active_guest_count >= locked_manor.guest_capacity:
@@ -492,7 +501,7 @@ def claim_recruitable_world_unique_guest_locked(
 ) -> Guest | None:
     """在已持有 Manor 锁的事务内原子占坑一名可招募全服唯一门客；已被占用或锁冲突时返回 None。"""
     if not is_recruitable_world_unique_template(template):
-        raise WorldUniqueGuestError(message=f"{template.name}不可通过常规招募获取")
+        raise WorldUniqueGuestError(message=f"{template.name}不可通过普通招募获取")
 
     locked_state, was_skipped_due_to_lock = _get_or_create_locked_state(
         template,
@@ -658,7 +667,7 @@ def _release_world_unique_guest(
         .first()
     )
     if guest is None or guest.template_id != state.template_id:
-        raise WorldUniqueGuestError(message="唯一门客归属状态异常，无法结算释放")
+        raise WorldUniqueGuestError(message="全服唯一门客归属状态异常，无法结算释放，请联系管理员")
 
     guest_name = guest.display_name
     resolved_template_key = state.template.key

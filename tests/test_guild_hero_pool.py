@@ -85,7 +85,7 @@ def test_replace_has_30_minute_cooldown(django_user_model):
     base_time = timezone.now()
     hero_pool_service.submit_hero_pool_entry(leader_member, guest_id=guest_a.id, slot_index=1, now=base_time)
 
-    with pytest.raises(GuildValidationError, match="替换冷却中"):
+    with pytest.raises(GuildValidationError, match="冷却中（无法清空或替换）"):
         hero_pool_service.submit_hero_pool_entry(
             leader_member,
             guest_id=guest_b.id,
@@ -113,7 +113,7 @@ def test_remove_slot_also_respects_replace_cooldown(django_user_model):
     guest = _create_guest(manor=leader_manor, template=template, name="门客甲")
     hero_pool_service.submit_hero_pool_entry(leader_member, guest_id=guest.id, slot_index=1)
 
-    with pytest.raises(GuildValidationError, match="替换冷却中"):
+    with pytest.raises(GuildValidationError, match="冷却中（无法清空或替换）"):
         hero_pool_service.remove_hero_pool_entry(leader_member, slot_index=1)
 
 

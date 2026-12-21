@@ -404,7 +404,10 @@ def test_arena_trial_biweekly_settlement_excludes_bots_and_is_idempotent(manor_f
     # 页面排行榜同样仅展示通关第 30 层及以上的真人玩家，29 层与 Bot 不上榜
     page_ctx = get_arena_trial_page_context(real_below, now=now)
     assert page_ctx["ranking_min_floor"] == 30
-    assert [row["username"] for row in page_ctx["leaderboard_rows"]] == ["trial_real_1", "trial_real_2"]
+    assert [row["display_name"] for row in page_ctx["leaderboard_rows"]] == [
+        real_top.display_name,
+        real_second.display_name,
+    ]
     assert all(tier["min_floor"] == 30 for tier in page_ctx["ranking_tiers"])
 
     cycle.ends_at = now - timedelta(minutes=5)

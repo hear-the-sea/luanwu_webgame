@@ -8,7 +8,7 @@
             {% csrf_token %}
             <input type="hidden" name="binding_mode" value="{{ entry.binding_mode }}">
             <div class="tw-modal-body">
-                <p class="tw-modal-hint">每次消耗{{ entry.player_choice_cost }}张{{ entry.template.name }}，仓库共{{ entry.quantity }}张。请查看介绍并选择一位门客。</p>
+                <p class="tw-modal-hint">每次消耗{{ entry.player_choice_cost }}张{{ entry.template.name }}，仓库共{{ entry.quantity }}张。请查看介绍并选择一名门客。</p>
                 <fieldset class="tw-player-choice-list">
                     <legend class="tw-muted text-sm">请选择兑换门客</legend>
                     {% for choice in entry.player_choice_options %}
@@ -19,7 +19,7 @@
                                 {% if choice.avatar_url %}<img src="{{ choice.avatar_url }}" alt="{{ choice.name }}" class="tw-player-choice-avatar" loading="lazy" decoding="async">{% endif %}
                                 <span>
                                     <strong class="rarity-text-{{ choice.rarity }}">{{ choice.name }}</strong>
-                                    <span class="tw-player-choice-meta">{{ choice.rarity_label }}色门客{% if choice.is_world_unique %} · 全服唯一{% endif %}</span>
+                                    <span class="tw-player-choice-meta">{% if choice.rarity_label %}{{ choice.rarity_label }}色门客{% else %}门客{% endif %}{% if choice.is_world_unique %} · 全服唯一{% endif %}</span>
                                     <span class="tw-player-choice-meta">{{ choice.status_summary }}{% if choice.growth_range %} · 成长{{ choice.growth_range|join:'—' }}{% endif %}</span>
                                 </span>
                             </span>

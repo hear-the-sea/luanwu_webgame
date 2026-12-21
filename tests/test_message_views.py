@@ -442,7 +442,7 @@ class TestMessageViews:
         assert payload["success"] is False
         assert payload["message_id"] == message.pk
         assert payload["unread_count"] == 0
-        assert "操作失败，请稍后重试" in payload["error"]
+        assert "操作失败，请稍后再试" in payload["error"]
 
     def test_claim_attachment_json_error_unread_count_programming_error_bubbles_up(self, manor_with_user, monkeypatch):
         manor, client = manor_with_user
@@ -504,7 +504,7 @@ class TestMessageViews:
         assert response.status_code == 302
         assert response.url == reverse("gameplay:view_message", kwargs={"pk": message.pk})
         messages = [str(m) for m in get_messages(response.wsgi_request)]
-        assert any("操作失败，请稍后重试" in m for m in messages)
+        assert any("操作失败，请稍后再试" in m for m in messages)
 
     def test_claim_attachment_programming_error_bubbles_up(self, manor_with_user, monkeypatch):
         manor, client = manor_with_user
@@ -537,7 +537,7 @@ class TestMessageViews:
         assert header_buttons == [
             (reverse("gameplay:mark_all_messages_read"), "全部已读"),
             (reverse("gameplay:claim_all_attachments"), "全部领取"),
-            (reverse("gameplay:delete_all_messages"), "清空全部"),
+            (reverse("gameplay:delete_all_messages"), "清空全部（跳过未领附件）"),
         ]
 
     def test_claim_all_attachments_html_empty_and_success(self, manor_with_user):
@@ -611,7 +611,7 @@ class TestMessageViews:
         )
         html_resp = client.post(reverse("gameplay:claim_all_attachments"))
         assert html_resp.status_code == 302
-        assert any("操作失败，请稍后重试" in str(m) for m in get_messages(html_resp.wsgi_request))
+        assert any("操作失败，请稍后再试" in str(m) for m in get_messages(html_resp.wsgi_request))
 
         json_resp = client.post(reverse("gameplay:claim_all_attachments"), HTTP_ACCEPT="application/json")
         assert json_resp.status_code == 500

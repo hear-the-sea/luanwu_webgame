@@ -10,7 +10,7 @@
                     {% elif is_robbery_target %}
                     <span class="tw-rn-status-badge is-occupied">抢夺目标</span>
                     {% else %}
-                    <span class="tw-rn-status-badge is-open">无主点位</span>
+                    <span class="tw-rn-status-badge is-open">无主之地</span>
                     {% endif %}
                     {% if node_is_active_hermit %}
                     <span class="tw-rn-hermit-badge">隐士现踪</span>
@@ -36,7 +36,7 @@
                 <span class="tw-rn-deploy-info-label">{% if is_reinforcement %}当前驻守与增援编额{% elif is_robbery_target %}当前占领者{% else %}驻守守军{% endif %}</span>
                 <div class="tw-rn-deploy-info-value">
                     {% if is_reinforcement %}
-                    <strong>已驻守 {{ occupied_guest_count }}将 / {{ occupied_troop_count }}护院</strong>{% if in_flight_guest_count %} · 在途增援 {{ in_flight_guest_count }}将{% endif %} · 悠嘻宝塔上限 {{ tower_max_squad_size }}人（可增援 {{ max_squad_size }}人）
+                    <strong>已驻守 {{ occupied_guest_count }} 名门客 / {{ occupied_troop_count }} 名护院</strong>{% if in_flight_guest_count %} · 在途增援 {{ in_flight_guest_count }} 名门客{% endif %} · 悠嘻宝塔上限 {{ tower_max_squad_size }} 名（还可增援 {{ max_squad_size }} 名）
                     {% elif is_robbery_target %}
                     <strong>{{ current_owner_name }}</strong>{% if current_owner_guild %} <span class="tw-rn-guild-tag">[{{ current_owner_guild }}]</span>{% endif %}
                     {% else %}
@@ -62,7 +62,7 @@
                     {% endif %}
                     {% if is_robbery_target and owner_robbable_labels %}
                     {% for entry in owner_robbable_labels %}
-                    <span class="tw-rn-asset-chip is-rob">对方已采 {{ entry.label }}（胜抢70%）</span>
+                    <span class="tw-rn-asset-chip is-rob">对方已采 {{ entry.label }}（胜抢{{ robbery_percent|default_if_none:70 }}%）</span>
                     {% endfor %}
                     {% endif %}
                 </div>
@@ -240,7 +240,7 @@
                     </span>
                     <span class="tw-raid-summary-stat">
                         <small>{% if is_reinforcement %}合流后采速倍率{% else %}采集速度倍率{% endif %}</small>
-                        <strong data-rn-summary-multiplier>60.0%</strong>
+                        <strong data-rn-summary-multiplier>--</strong>
                     </span>
                     <span class="tw-raid-summary-stat">
                         <small>{% if is_reinforcement %}合流后预计采空{% else %}预计采空耗时{% endif %}</small>

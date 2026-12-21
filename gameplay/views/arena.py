@@ -287,12 +287,12 @@ def arena_register_view(request: HttpRequest) -> HttpResponse:
         if result.auto_started:
             messages.success(
                 request,
-                f"报名成功！消耗银两 {_get_registration_silver_cost()}。本场已满 {result.entry_count} 人，竞技场已自动开赛。",
+                f"报名成功！消耗银两 {_get_registration_silver_cost():,}。本场已满 {result.entry_count} 人，天下布武已自动开赛。",
             )
         else:
             messages.success(
                 request,
-                f"报名成功！消耗银两 {_get_registration_silver_cost()}。当前已报名 {result.entry_count}/{result.tournament.player_limit} 人。",
+                f"报名成功！消耗银两 {_get_registration_silver_cost():,}。当前已报名 {result.entry_count}/{result.tournament.player_limit} 人。",
             )
     except GameError as exc:
         _handle_known_arena_error(request, exc)
@@ -317,10 +317,10 @@ def arena_cancel_view(request: HttpRequest) -> HttpResponse:
     manor = get_manor(request.user)
     redirect_target = _resolve_safe_next_url(request, default_view_name="gameplay:arena")
     try:
-        canceled_count = arena_core.cancel_arena_entry(manor)
+        arena_core.cancel_arena_entry(manor)
         messages.success(
             request,
-            f"已撤销报名（{canceled_count} 条），可重新报名（报名费 {_get_registration_silver_cost()} 银两不返还）。",
+            f"已撤销本次天下布武报名，可重新报名（报名费 {_get_registration_silver_cost():,} 银两不返还）。",
         )
     except GameError as exc:
         _handle_known_arena_error(request, exc)
@@ -348,9 +348,11 @@ def arena_coop_register_view(request: HttpRequest) -> HttpResponse:
         guest_ids = _parse_guest_ids(request.POST.getlist("guest_ids"))
         result = arena_coop_core.register_arena_coop_entry(manor, guest_ids)
         if result.moved_to_preparing:
-            messages.success(request, "报名成功！共斗人数已满，已进入开战准备期。")
+            messages.success(request, "报名成功！围攻光明顶人数已满，已进入开战准备期。")
         else:
-            messages.success(request, f"报名成功！当前共斗人数 {result.entry_count}/{result.event.player_limit}。")
+            messages.success(
+                request, f"报名成功！当前围攻光明顶人数 {result.entry_count}/{result.event.player_limit}。"
+            )
     except GameError as exc:
         _handle_known_arena_error(request, exc)
     except DatabaseError as exc:
@@ -370,8 +372,8 @@ def arena_coop_cancel_view(request: HttpRequest) -> HttpResponse:
     manor = get_manor(request.user)
     redirect_target = _resolve_safe_next_url(request, default_view_name="gameplay:arena")
     try:
-        canceled_count = arena_coop_core.cancel_arena_coop_entry(manor)
-        messages.success(request, f"已撤销共斗报名（{canceled_count} 条），可重新报名。")
+        arena_coop_core.cancel_arena_coop_entry(manor)
+        messages.success(request, "已撤销本次围攻光明顶报名，可重新报名。")
     except GameError as exc:
         _handle_known_arena_error(request, exc)
     except DatabaseError as exc:
@@ -394,9 +396,13 @@ def arena_wheel_register_view(request: HttpRequest) -> HttpResponse:
         guest_ids = _parse_guest_ids(request.POST.getlist("guest_ids"))
         result = arena_wheel_core.register_arena_wheel_entry(manor, guest_ids)
         if result.moved_to_preparing:
-            messages.success(request, "报名成功！车轮战已满 6 人，进入 2 分钟准备期。")
+            prepare_minutes = max(1, arena_wheel_core.ARENA_WHEEL_PREPARE_DURATION_SECONDS // 60)
+            messages.success(
+                request,
+                f"报名成功！金羽擂台已满 {arena_wheel_core.ARENA_WHEEL_PLAYER_LIMIT} 人，进入 {prepare_minutes} 分钟准备期。",
+            )
         else:
-            messages.success(request, f"报名成功！当前车轮战人数 {result.entry_count}/{result.event.player_limit}。")
+            messages.success(request, f"报名成功！当前金羽擂台人数 {result.entry_count}/{result.event.player_limit}。")
     except GameError as exc:
         _handle_known_arena_error(request, exc)
     except DatabaseError as exc:
@@ -417,7 +423,7 @@ def arena_wheel_cancel_view(request: HttpRequest) -> HttpResponse:
     redirect_target = _resolve_safe_next_url(request, default_view_name="gameplay:arena")
     try:
         arena_wheel_core.cancel_arena_wheel_entry(manor)
-        messages.success(request, "已撤销车轮战报名，报名费不返还。")
+        messages.success(request, "已撤销本次金羽擂台报名，可重新报名（报名费不返还）。")
     except GameError as exc:
         _handle_known_arena_error(request, exc)
     except DatabaseError as exc:
@@ -440,7 +446,7 @@ def arena_exchange_view(request: HttpRequest) -> HttpResponse:
     quantity = safe_positive_int(request.POST.get("quantity"), default=None)
 
     if not reward_key:
-        messages.error(request, "兑换项不能为空")
+        messages.error(request, "请选择要兑换的奖励")
         return redirect(redirect_target)
     if quantity is None:
         messages.error(request, "兑换数量无效")
@@ -459,7 +465,7 @@ def arena_exchange_view(request: HttpRequest) -> HttpResponse:
             random_draw_summary = f" 本次抽到：{'、'.join(parts)}。"
         messages.success(
             request,
-            f"兑换成功：{result.reward.name} ×{result.quantity}，消耗角斗币 {result.total_cost}。{random_draw_summary}",
+            f"兑换成功：{result.reward.name} ×{result.quantity}，消耗 {result.total_cost} 枚角斗币。{random_draw_summary}",
         )
     except GameError as exc:
         _handle_known_arena_error(request, exc)

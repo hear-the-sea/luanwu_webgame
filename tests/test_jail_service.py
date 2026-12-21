@@ -182,7 +182,7 @@ def test_release_prisoner_raises_when_not_found():
     with patch.object(jail_service.JailPrisoner, "objects") as mock_qs:
         mock_qs.select_for_update.return_value.filter.return_value.first.return_value = None
 
-        with pytest.raises(jail_service.PrisonerUnavailableError, match="囚徒不存在或已处理"):
+        with pytest.raises(jail_service.PrisonerUnavailableError, match="俘虏不存在或已处理"):
             jail_service.release_prisoner(manor, prisoner_id=999)
 
 
@@ -222,7 +222,7 @@ def test_execute_prisoner_raises_when_not_found(django_user_model):
     from gameplay.services.manor.core import ensure_manor
 
     captor = ensure_manor(django_user_model.objects.create_user(username="exec_missing_captor"))
-    with pytest.raises(jail_service.PrisonerUnavailableError, match="囚徒不存在或已处理"):
+    with pytest.raises(jail_service.PrisonerUnavailableError, match="俘虏不存在或已处理"):
         jail_service.execute_prisoner(captor, prisoner_id=999999)
 
 
@@ -326,7 +326,7 @@ def test_execute_prisoner_auto_releases_expired_prisoner_silently(django_user_mo
     )
     jail_service.JailPrisoner.objects.filter(pk=prisoner.pk).update(captured_at=timezone.now() - JAIL_MAX_HOLD_DURATION)
 
-    with pytest.raises(jail_service.JailError, match="满30天"):
+    with pytest.raises(jail_service.JailError, match="满 30 天"):
         jail_service.execute_prisoner(captor, prisoner_id=prisoner.pk)
 
     prisoner.refresh_from_db()
@@ -419,7 +419,7 @@ def test_recruit_prisoner_raises_when_not_found(mock_manor_model):
     with patch.object(jail_service.JailPrisoner, "objects") as mock_qs:
         mock_qs.select_for_update.return_value.select_related.return_value.filter.return_value.first.return_value = None
 
-        with pytest.raises(jail_service.PrisonerNotFoundError, match="囚徒不存在"):
+        with pytest.raises(jail_service.PrisonerNotFoundError, match="俘虏不存在"):
             jail_service.recruit_prisoner(manor, prisoner_id=999)
 
 
@@ -437,7 +437,7 @@ def test_recruit_prisoner_raises_when_already_processed(mock_manor_model):
             prisoner
         )
 
-        with pytest.raises(jail_service.PrisonerAlreadyHandledError, match="囚徒已处理"):
+        with pytest.raises(jail_service.PrisonerAlreadyHandledError, match="俘虏已处理"):
             jail_service.recruit_prisoner(manor, prisoner_id=1)
 
 
@@ -456,7 +456,7 @@ def test_recruit_prisoner_raises_when_loyalty_too_high(mock_manor_model):
             prisoner
         )
 
-        with pytest.raises(jail_service.JailError, match="忠诚度过高"):
+        with pytest.raises(jail_service.JailError, match="心防过高"):
             jail_service.recruit_prisoner(manor, prisoner_id=1)
 
 

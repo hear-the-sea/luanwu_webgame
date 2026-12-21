@@ -51,6 +51,10 @@ def test_arena_population_adapter_does_not_depend_on_population_runtime() -> Non
 
 
 BOT_PROFILE_DIRECT_IMPORTS = {
+    "accounts/anti_alt/detector.py": "read-only BotProfile user ID exclusion in anti-alt scan (fail-closed)",
+    "accounts/anti_alt/enforcer.py": "read-only BotProfile user ID exclusion during circuit breaker and lock checks",
+    "accounts/anti_alt/sanctions.py": "read-only BotProfile guard preventing sanctions against virtual players",
+    "accounts/anti_alt/telemetry.py": "read-only BotProfile check excluding virtual players from monitoring and registration limits",
     "gameplay/admin/bots.py": "read-only display, filters, and Admin type metadata",
     "gameplay/management/commands/audit_virtual_player_baseline.py": "read-only deterministic baseline sampling",
     "gameplay/management/commands/repair_virtual_player_cultivation_state.py": "idempotent cultivation repair selection, row lock, and last_strength_increase_at refresh",

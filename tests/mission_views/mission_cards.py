@@ -44,7 +44,7 @@ class TestMissionCardView:
 
         response = client.post(reverse("gameplay:use_mission_card"), {"mission_key": mission.key})
         assert_redirect(response, f"{reverse('gameplay:tasks')}?mission={mission.key}")
-        assert any("任务请求处理中，请稍候重试" in message for message in response_messages(response))
+        assert any("任务请求处理中，请稍后再试" in message for message in response_messages(response))
         assert called["count"] == 0
 
     def test_use_mission_card_database_error_does_not_500(self, manor_with_user, monkeypatch):
@@ -61,7 +61,7 @@ class TestMissionCardView:
 
         response = client.post(reverse("gameplay:use_mission_card"), {"mission_key": mission.key})
         assert_redirect(response, f"{reverse('gameplay:tasks')}?mission={mission.key}")
-        assert any("操作失败，请稍后重试" in message for message in response_messages(response))
+        assert any("操作失败，请稍后再试" in message for message in response_messages(response))
 
     def test_use_mission_card_programming_error_bubbles_up(self, manor_with_user, monkeypatch):
         manor, client = manor_with_user

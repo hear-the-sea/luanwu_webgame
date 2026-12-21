@@ -36,7 +36,7 @@ def lock_manage_member(*, guild: Guild, operator, permission_label: str) -> Guil
         .first()
     )
     if not membership:
-        raise GuildMembershipError("您不在帮会中")
+        raise GuildMembershipError("你不在帮会中")
     if not membership.can_manage:
         raise GuildPermissionError(f"只有管理员/帮主可以{permission_label}")
     return membership

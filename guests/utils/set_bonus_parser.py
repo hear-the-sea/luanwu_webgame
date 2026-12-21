@@ -51,6 +51,14 @@ def iter_set_bonus_stat_pairs(raw_bonus: Any) -> list[tuple[int | None, dict[str
     return [(entry.get("pieces"), entry["bonus"]) for entry in parse_set_bonus_entries(raw_bonus)]
 
 
+def format_signed_stat_text(label: str, value: Any) -> str:
+    """Format a stat bonus label/value pair without producing '+-' for negative values."""
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        return f"{label}+{value}" if value >= 0 else f"{label}{value}"
+    text = str(value)
+    return f"{label}{text}" if text.startswith(("-", "+")) else f"{label}+{text}"
+
+
 def format_set_bonus_entry_texts(
     entry: dict[str, Any],
     *,
@@ -65,7 +73,7 @@ def format_set_bonus_entry_texts(
                 continue
             if value is None or value == 0:
                 continue
-            parts.append(f"{stat_labels.get(key, '未知属性')}+{value}")
+            parts.append(format_signed_stat_text(stat_labels.get(key, "未知属性"), value))
     effect_description = entry.get("effect_description")
     if isinstance(effect_description, str) and effect_description.strip():
         parts.append(effect_description.strip())

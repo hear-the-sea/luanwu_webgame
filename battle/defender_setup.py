@@ -56,7 +56,7 @@ def build_defender_guest_and_loadout(
 
     if defender_guests is not None:
         if len(defender_guests) > defender_limit:
-            raise BattlePreparationError(f"最多只能派出 {defender_limit} 名门客出征")
+            raise BattlePreparationError(f"防守阵容最多只能上阵 {defender_limit} 名门客")
         if recover_live_guest_hp:
             from guests.services.health import recover_guest_hp as default_recover_guest_hp
             from guests.services.health import recover_guests_hp_batch

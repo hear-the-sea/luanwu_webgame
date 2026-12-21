@@ -60,13 +60,23 @@ def test_equalization_template_migration_matches_catalog():
             defaults={"name": "旧道具", "description": "旧说明", "effect_payload": {"action": "old_action"}},
         )
     migration.update_equalization_cards(apps, SimpleNamespace(connection=connection))
+    expected_catalog_descriptions = {
+        "guild_grain_boost_card": (
+            "“你的粮仓太满，我帮你分担点！”对可攻击目标使用，将双方现有粮食合起来平分"
+            "（若己方存量高于对方则会反将差额分予对方，余数舍去，超出己方粮仓上限的部分会遗失；同一庄园1小时内至多中招1次）。"
+        ),
+        "guild_silver_boost_card": (
+            "江湖劫富济己经典款！对可攻击目标使用，将双方现有银两合起来平分"
+            "（若己方存量高于对方则会反将差额分予对方，余数舍去，超出己方银库上限的部分会遗失；同一庄园1小时内至多中招1次）。"
+        ),
+    }
     for resource in ("grain", "silver"):
         key = f"guild_{resource}_boost_card"
         template = ItemTemplate.objects.get(key=key)
         entry = next(item for item in catalog["items"] if item["key"] == key)
         assert template.effect_payload == entry["effect_payload"]
         assert template.description == polish_376.ITEM_DESCRIPTION_UPDATES[key][0]
-        assert entry["description"] == polish_376.ITEM_DESCRIPTION_UPDATES[key][1]
+        assert entry["description"] == expected_catalog_descriptions[key]
 
 
 @pytest.mark.django_db

@@ -341,7 +341,7 @@ templates:
       tong: 35
     hourly_item_pools:
       - key: black_craft
-        label: 黑阶木石工具
+        label: 黑阶木工材具
         rate_per_hour: 5.0
         items: [shuiqumu, paozi, zaozi]
 
@@ -396,7 +396,7 @@ templates:
       copper_essence: 0.56
     hourly_item_pools:
       - key: black_craft
-        label: 黑阶木石工具
+        label: 黑阶木工材具
         rate_per_hour: 5.0
         items: [shuiqumu, paozi, zaozi]
 
@@ -437,7 +437,7 @@ templates:
     hourly_item_pools: []
 
   - key: t3_essence_grove
-    name: 灵木铜菁林
+    name: 灵木铜精林
     tier: 3
     node_kind: material
     weight: 28
@@ -495,7 +495,7 @@ templates:
     hourly_item_pools: []
 
   - key: t4_red_furnace_valley
-    name: 赤炉铜元素谷
+    name: 赤炉铁蕴元素谷
     tier: 4
     node_kind: material
     weight: 29

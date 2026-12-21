@@ -112,7 +112,7 @@ items:
 
   - key: mid_autumn_mooncake
     name: 月饼
-    description: 广寒宫出炉的桂花大月饼，掰开不仅满口生香，馅里还藏着银粮伤药与各式江湖惊喜——运气好的话，连神兵秘笈都能咬出来。
+    description: 广寒宫出炉的桂花大月饼，掰开不仅满口生香，馅里还藏着银粮伤药与各式江湖惊喜——运气好的话，连神兵秘术都能咬出来。
     effect_type: loot_box
     category: chest_supply
     subcategory: mission_chest
@@ -233,7 +233,7 @@ items:
 
   - key: civil_skill_book_box
     name: 文系技能宝箱
-    description: 从蛮族营帐里翻出的古旧书匣，里头藏着他们没看懂的文修秘卷。打开可随机得一本精妙文系秘术。
+    description: 从蛮族营帐里翻出的古旧书匣，里头藏着他们没看懂的武学抄卷。打开可随机得一本精妙文系或敏系秘术（含《红莲之舞》）。
     effect_type: loot_box
     category: chest_supply
     subcategory: mission_chest
@@ -329,7 +329,7 @@ items:
 
   - key: work_chest_small
     name: 打工宝箱（小）
-    description: 辛苦做工换来的小木箱，分量不大却沉甸甸的——拆开有工钱银两打底，还可能夹着边角料、兵器或几页秘籍。
+    description: 辛苦做工换来的小木箱，分量不大却沉甸甸的——拆开有工钱银两打底，还可能夹着边角料、兵器或几页秘术。
     effect_type: loot_box
     category: chest_supply
     subcategory: guild_work_chest
@@ -1405,7 +1405,7 @@ items:
 
   - key: guild_boss_relic_chest
     name: 黑风秘藏匣
-    description: 踏平黑风寨后抬回来的功勋铁匣，满是绿林豪客攒下的家底。开箱可得珍稀奇材，更有机会直接摸出传说橙装。
+    description: 征讨帮会首领（黑风关等）所得的功勋铁匣，满是绿林豪客攒下的家底。开箱可得珍稀奇材，更有机会直接摸出传说橙装。
     effect_type: loot_box
     category: chest_supply
     subcategory: mission_chest

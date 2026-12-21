@@ -108,7 +108,7 @@
             <div class="jail-dialogue-entry{% if forloop.first %} jail-dialogue-entry--latest{% endif %}">
               <div class="jail-dialogue-head">
                 <span class="jail-dialogue-badge jail-dialogue-badge--{{ item.outcome }}">{{ item.method_label }} · {{ item.outcome_label }}</span>
-                <span class="jail-dialogue-delta">心防 {% if item.heart_delta > 0 %}+{% endif %}{{ item.heart_delta }} · 归心 {% if item.affinity_delta > 0 %}+{% endif %}{{ item.affinity_delta }}{% if item.speaker_loyalty_delta %} · {{ item.speaker_name }}忠诚 {{ item.speaker_loyalty_delta }}{% endif %}</span>
+                <span class="jail-dialogue-delta">心防 {% if item.heart_delta > 0 %}+{% endif %}{{ item.heart_delta }} · 归心 {% if item.affinity_delta > 0 %}+{% endif %}{{ item.affinity_delta }}{% if item.speaker_loyalty_delta %} · {{ item.speaker_name }}忠诚 {% if item.speaker_loyalty_delta > 0 %}+{% endif %}{{ item.speaker_loyalty_delta }}{% endif %}</span>
               </div>
               <p class="jail-dialogue-text">{{ item.text }}</p>
             </div>
@@ -288,7 +288,7 @@
         <section class="jail-subsection jail-recruitment" aria-labelledby="recruitment-{{ p.id }}">
           <div class="jail-section-title">
             <h3 id="recruitment-{{ p.id }}">归附决断</h3>
-            <span data-jail-recruitment-subtitle>按归附方式继承起步等级与属性择优{% if p.recruitment_attempted_today %} · 今日已尝试{% endif %}</span>
+            <span data-jail-recruitment-subtitle>起步等级与属性按所选归附方式结算{% if p.recruitment_attempted_today %} · 今日已尝试{% endif %}</span>
           </div>
           <div class="jail-offer-grid">
             <button
@@ -333,7 +333,7 @@
         <div class="jail-history-data" data-jail-history-data hidden aria-hidden="true">
           {% for item in p.history %}
           <div data-jail-history-item>
-            {{ item.text }}｜心防 {% if item.heart_delta > 0 %}+{% endif %}{{ item.heart_delta }} · 归心 {% if item.affinity_delta > 0 %}+{% endif %}{{ item.affinity_delta }}{% if item.speaker_loyalty_delta %} · {{ item.speaker_name }}忠诚 {{ item.speaker_loyalty_delta }}{% endif %}
+            {{ item.text }}｜心防 {% if item.heart_delta > 0 %}+{% endif %}{{ item.heart_delta }} · 归心 {% if item.affinity_delta > 0 %}+{% endif %}{{ item.affinity_delta }}{% if item.speaker_loyalty_delta %} · {{ item.speaker_name }}忠诚 {% if item.speaker_loyalty_delta > 0 %}+{% endif %}{{ item.speaker_loyalty_delta }}{% endif %}
           </div>
           {% endfor %}
         </div>
@@ -349,7 +349,7 @@
     </div>
     <div class="production-panel-body jail-empty-state">
       <span class="jail-empty-mark" aria-hidden="true">牢</span>
-      <p>当前没有在押门客，踢馆获胜后可能俘获对方出战门客。</p>
+      <p>当前没有在押门客；踢馆获胜后可能俘获对方出战或归闲门客（亦有机会夺取第三方俘虏）。</p>
     </div>
   </section>
 </section>

@@ -82,7 +82,7 @@
                                     </form>
                                     <form method="post" action="{% url 'guilds:kick_member' m.id %}" class="kick-form" data-name="{{ m.user.manor.display_name }}">
                                         {% csrf_token %}
-                                        <button type="submit" class="tw-btn-danger tw-btn-sm">辞退</button>
+                                        <button type="submit" class="tw-btn-danger tw-btn-sm">移出帮会</button>
                                     </form>
                                 {% endif %}
                             {% elif member.is_admin and not m.is_leader and not m.is_admin %}

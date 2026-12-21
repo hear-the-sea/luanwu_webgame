@@ -755,7 +755,7 @@ class TestTaskBoardPage:
         assert body.count('class="tw-mission-name-col">任务名称</th>') == 5
         assert body.count('class="tw-mission-meta-col text-center">类型</th>') == 5
         assert body.count('class="tw-mission-meta-col text-center">今日剩余</th>') == 4
-        assert body.count('class="tw-mission-action-col text-center">操作</th>') == 4
+        assert body.count('class="tw-mission-action-col text-center">操作</th>') == 5
         for key, name, _difficulty in missions:
             pattern = (
                 rf'<td class="tw-mission-name-col">\s*'

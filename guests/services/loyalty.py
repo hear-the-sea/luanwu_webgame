@@ -179,10 +179,10 @@ def build_defection_message_payload(
     return {
         "manor": guest.manor,
         "kind": "system",
-        "title": "【门客叛逃】门客离开了庄园",
+        "title": f"【门客叛逃】{guest.display_name}离开了庄园",
         "body": (
-            f"由于长期未支付工资，您的门客 {guest.display_name}（等级{guest.level}）"
-            f"对您失去了信任，已经离开了庄园。\n\n"
+            f"因忠诚度过低（低于30，可能因重伤扣减或未发工资）且昨日未支付工资，"
+            f"你的门客「{guest.display_name}」（{guest.level}级）已经叛逃离开了庄园。\n\n"
             f"门客信息：\n"
             f"- 名称：{guest.display_name}\n"
             f"- 等级：{guest.level}\n"
@@ -190,7 +190,7 @@ def build_defection_message_payload(
             f"- 叛逃时忠诚度：{guest.loyalty}"
             f"{unique_note}"
             f"{gear_note}\n\n"
-            f"提示：请及时支付门客工资以保持他们的忠诚。"
+            f"提示：请及时支付门客工资并医治重伤门客，以免忠诚度持续下滑。"
         ),
     }
 

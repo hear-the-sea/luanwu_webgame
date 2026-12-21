@@ -14,7 +14,7 @@ from core.game_data.item_catalog import load_item_templates_payload
 from gameplay.models import InventoryItem, ItemTemplate
 from gameplay.services.inventory.use import use_inventory_item
 from guests.models import Guest, GuestTemplate, WorldUniqueGuest
-from tests.test_player_facing_copy import WUHU_CHEST_DESCRIPTION
+from tests.test_player_facing_copy import CURRENT_ITEM_COPY_OVERRIDES
 
 rules = import_module("gameplay.migrations.0221_chiyou_rewards_and_unique_guests")
 equipment_rules = import_module("gameplay.migrations.0222_zhaoyun_equipment_rewards")
@@ -63,7 +63,7 @@ def test_reward_migration_freezes_current_equipment_and_recipe():
                 **armor_luck_rules.EQUIPMENT_PAYLOAD_OVERRIDES[key],
             }
         if key == "mission_chest_v3_zhanlong_wuhu_shizhen":
-            final_defaults["description"] = WUHU_CHEST_DESCRIPTION
+            final_defaults["description"] = CURRENT_ITEM_COPY_OVERRIDES[key]
         token_key = progression_token_rules.CHEST_TOKENS.get(key)
         if token_key:
             payload = {
@@ -102,6 +102,11 @@ def test_reward_migration_freezes_current_equipment_and_recipe():
         price_fixes_383 = import_module("gameplay.migrations.0383_sync_item_sell_price_fixes")
         if key in price_fixes_383.ITEM_PRICE_UPDATES:
             final_defaults["price"] = price_fixes_383.ITEM_PRICE_UPDATES[key][1]
+        if key == "equip_chiyoujia":
+            # 现行 YAML 文案已将「七曜星甲」润色为「北斗七星甲」。
+            final_defaults["description"] = (
+                "熔铸北斗七星甲与九黎战意的兵主重甲，厚甲承锋而不损攻势，兼具顶尖的护身与破阵之力。"
+            )
         if key.startswith("mission_chest_v3_"):
             for field in ("name", "effect_type", "rarity", "tradeable", "is_usable", "storage_space", "image"):
                 assert final_defaults[field] == expected[field]

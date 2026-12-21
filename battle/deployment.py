@@ -87,7 +87,7 @@ def acquire_battle_deployment_leases(
             exc_info=True,
         )
         release_battle_deployment_leases(acquired)
-        raise BattlePreparationError("战斗锁服务暂时不可用，请稍后再试") from exc
+        raise BattlePreparationError("战事繁忙，暂无法发起出征，请稍后再试") from exc
     return acquired
 
 

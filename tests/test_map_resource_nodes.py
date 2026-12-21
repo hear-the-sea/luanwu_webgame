@@ -1411,7 +1411,7 @@ class TestResourceNodeViewsAndApis:
         assert overdue_summary["occupations"][0]["can_recall"] is False
         _u3, late_manor = _make_user_and_manor("late_attacker")
         l_guest = _make_guest(late_manor, key="late_g", name="迟到将")
-        with pytest.raises(GameError, match="即将采空消失"):
+        with pytest.raises(GameError, match="正在结算驻守，暂无法出征"):
             deploy_to_resource_node(late_manor, node.pk, [l_guest.pk], {}, now=overdue_time)
 
     def test_expired_hermit_mail_shows_expired_badge_and_allows_deletion(self, client):

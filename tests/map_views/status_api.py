@@ -253,7 +253,7 @@ class TestMapStatusAPI:
         assert response.status_code == 409
         payload = response.json()
         assert payload["success"] is False
-        assert "请求处理中，请稍候重试" in payload["error"]
+        assert "请求处理中，请稍后再试" in payload["error"]
         assert called["refresh"] == 0
 
     def test_refresh_raid_activity_api_legacy_value_error_bubbles_up(self, manor_with_user, monkeypatch):

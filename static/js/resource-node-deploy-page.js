@@ -81,6 +81,25 @@
     return "";
   }
 
+  function safeBrowserErrorMessage(scope, raw, fallback) {
+    const api = (scope && scope.PlayerFacingCopy) || (typeof globalThis !== "undefined" ? globalThis.PlayerFacingCopy : null);
+    if (api && typeof api.browserErrorMessage === "function") {
+      return api.browserErrorMessage(raw, fallback);
+    }
+    const text = raw && typeof raw.message === "string" ? raw.message : raw;
+    if (typeof text === "string") {
+      const trimmed = text.trim();
+      if (
+        trimmed &&
+        /[\u3400-\u9fff]/u.test(trimmed) &&
+        !/(?:^|[\s(])(?:TypeError|ReferenceError|SyntaxError|RangeError|URIError|EvalError|ValueError|KeyError|AttributeError|RuntimeError|NameError|ZeroDivisionError|IntegrityError|OperationalError|ValidationError|Traceback)\s*:/i.test(trimmed)
+      ) {
+        return trimmed;
+      }
+    }
+    return fallback;
+  }
+
   function notify(scope, message, kind) {
     if (typeof scope.showGameToast === "function") {
       scope.showGameToast({ body: message, kind: kind || "info", duration: 4000 });
@@ -212,9 +231,9 @@
           summaryYield.textContent = formatEstimatedDepleteSummary(configData, multiplier);
         }
         if (overCapacity) {
-          capacityStatus.textContent = `护院总数 (${totalTroops}) 超出带兵上限 (${capacity})，请适当减少`;
+          capacityStatus.textContent = `护院总数（${totalTroops}）超出带兵上限（${capacity}），请适当减少`;
         } else if (isReinforcement) {
-          capacityStatus.textContent = `本队已配护院 ${totalTroops} / ${capacity}（合流后总计 ${mergedGuests}将 / ${mergedTroops}护院，效率 ${(multiplier * 100).toFixed(1)}%）`;
+          capacityStatus.textContent = `本队已配护院 ${totalTroops} / ${capacity}（合流后总计 ${mergedGuests} 名门客 / ${mergedTroops} 名护院，效率 ${(multiplier * 100).toFixed(1)}%）`;
         } else {
           capacityStatus.textContent = `已配护院 ${totalTroops} / ${capacity}（当前采集效率 ${(multiplier * 100).toFixed(1)}%）`;
         }
@@ -398,7 +417,7 @@
           }
           return;
         }
-        notify(scope, data.error || "出征失败，请稍后重试", "error");
+        notify(scope, safeBrowserErrorMessage(scope, data?.error, "出征失败，请稍后重试"), "error");
       } catch (err) {
         console.error("Resource node deploy failed:", err);
         notify(scope, "网络请求失败，请稍后重试", "error");

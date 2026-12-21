@@ -176,7 +176,7 @@ def finalize_tournament_locked(
             continue
         Manor.objects.filter(pk=entry.manor_id).update(arena_coins=F("arena_coins") + entry.coin_reward)
         title = "竞技场结算奖励"
-        body = f"本场排名第 {entry.final_rank}，获得角斗币 {entry.coin_reward}。"
+        body = f"本场排名第 {entry.final_rank} 名，获得角斗币 {entry.coin_reward}。"
 
         def _send_settlement_message(
             *,

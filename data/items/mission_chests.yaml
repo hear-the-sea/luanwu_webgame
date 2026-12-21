@@ -500,13 +500,6 @@ items:
           weight: 1
         - item_key: equip_qingcongma
           weight: 1
-      - label: 木甲犀图纸
-        chance: 0.25
-        min_quantity: 1
-        max_quantity: 1
-        choices:
-        - item_key: blueprint_mujiaxi
-          weight: 1
 
   - key: mission_chest_v3_wulongshan
     name: 乌龙山宝箱
@@ -784,6 +777,165 @@ items:
         choices:
         - item_key: buxuedan
           weight: 1
+      - label: fangdajing
+        chance: 0.2
+        min_quantity: 1
+        max_quantity: 2
+        choices:
+        - item_key: fangdajing
+          weight: 1
+      - label: recruitment_speedup_card
+        chance: 0.1
+        min_quantity: 1
+        max_quantity: 1
+        choices:
+        - item_key: recruitment_speedup_card
+          weight: 1
+
+  - key: mission_chest_v3_xueye_hongpaoke_t1
+    name: 雪夜踏雪礼匣
+    description: 声望 < 500 档位「踏雪初访」的红袍谢礼，必出 2~4 个瑞雪铃铛，并有概率开出绿色智力「圣诞礼装」散件。
+    effect_type: loot_box
+    category: chest_supply
+    subcategory: mission_chest
+    rarity: green
+    tradeable: false
+    price: 0
+    storage_space: 5
+    is_usable: true
+    image: mission_chest_v1.png
+    effect_payload:
+      mission_reward_version: 1
+      item_rewards:
+      - item_key: ruixue_bell
+        min_quantity: 2
+        max_quantity: 4
+      random_item_groups:
+      - label: 圣诞礼装
+        chance: 0.12
+        min_quantity: 1
+        max_quantity: 1
+        choices:
+        - {item_key: equip_christmas_hat, weight: 1}
+        - {item_key: equip_christmas_coat, weight: 1}
+        - {item_key: equip_christmas_boots, weight: 1}
+        - {item_key: equip_christmas_whip, weight: 1}
+
+  - key: mission_chest_v3_xueye_hongpaoke_t2
+    name: 雪夜铃音礼匣
+    description: 声望 500~1,999 档位「铃音惊夜」的红袍谢礼，必出 3~5 个瑞雪铃铛，并有概率开出绿色智力「圣诞礼装」散件。
+    effect_type: loot_box
+    category: chest_supply
+    subcategory: mission_chest
+    rarity: green
+    tradeable: false
+    price: 0
+    storage_space: 5
+    is_usable: true
+    image: mission_chest_v1.png
+    effect_payload:
+      mission_reward_version: 1
+      item_rewards:
+      - item_key: ruixue_bell
+        min_quantity: 3
+        max_quantity: 5
+      random_item_groups:
+      - label: 圣诞礼装
+        chance: 0.15
+        min_quantity: 1
+        max_quantity: 1
+        choices:
+        - {item_key: equip_christmas_hat, weight: 1}
+        - {item_key: equip_christmas_coat, weight: 1}
+        - {item_key: equip_christmas_boots, weight: 1}
+        - {item_key: equip_christmas_whip, weight: 1}
+
+  - key: mission_chest_v3_xueye_hongpaoke_t3
+    name: 雪夜炉火礼匣
+    description: 声望 2,000~7,999 档位「炉火守岁」的红袍谢礼，必出 4~6 个瑞雪铃铛，并有概率开出绿色智力「圣诞礼装」散件。
+    effect_type: loot_box
+    category: chest_supply
+    subcategory: mission_chest
+    rarity: blue
+    tradeable: false
+    price: 0
+    storage_space: 5
+    is_usable: true
+    image: mission_chest_v1.png
+    effect_payload:
+      mission_reward_version: 1
+      item_rewards:
+      - item_key: ruixue_bell
+        min_quantity: 4
+        max_quantity: 6
+      random_item_groups:
+      - label: 圣诞礼装
+        chance: 0.18
+        min_quantity: 1
+        max_quantity: 1
+        choices:
+        - {item_key: equip_christmas_hat, weight: 1}
+        - {item_key: equip_christmas_coat, weight: 1}
+        - {item_key: equip_christmas_boots, weight: 1}
+        - {item_key: equip_christmas_whip, weight: 1}
+
+  - key: mission_chest_v3_xueye_hongpaoke_t4
+    name: 雪夜寒宵礼匣
+    description: 声望 8,000~29,999 档位「寒宵试礼」的红袍谢礼，必出 5~8 个瑞雪铃铛，并有概率开出绿色智力「圣诞礼装」散件。
+    effect_type: loot_box
+    category: chest_supply
+    subcategory: mission_chest
+    rarity: blue
+    tradeable: false
+    price: 0
+    storage_space: 5
+    is_usable: true
+    image: mission_chest_v1.png
+    effect_payload:
+      mission_reward_version: 1
+      item_rewards:
+      - item_key: ruixue_bell
+        min_quantity: 5
+        max_quantity: 8
+      random_item_groups:
+      - label: 圣诞礼装
+        chance: 0.22
+        min_quantity: 1
+        max_quantity: 1
+        choices:
+        - {item_key: equip_christmas_hat, weight: 1}
+        - {item_key: equip_christmas_coat, weight: 1}
+        - {item_key: equip_christmas_boots, weight: 1}
+        - {item_key: equip_christmas_whip, weight: 1}
+
+  - key: mission_chest_v3_xueye_hongpaoke_t5
+    name: 雪夜极光礼匣
+    description: 声望 ≥ 30,000 档位「极光踏雪」的红袍谢礼，必出 7~10 个瑞雪铃铛，并有概率开出绿色智力「圣诞礼装」散件。
+    effect_type: loot_box
+    category: chest_supply
+    subcategory: mission_chest
+    rarity: purple
+    tradeable: false
+    price: 0
+    storage_space: 5
+    is_usable: true
+    image: mission_chest_v1.png
+    effect_payload:
+      mission_reward_version: 1
+      item_rewards:
+      - item_key: ruixue_bell
+        min_quantity: 7
+        max_quantity: 10
+      random_item_groups:
+      - label: 圣诞礼装
+        chance: 0.25
+        min_quantity: 1
+        max_quantity: 1
+        choices:
+        - {item_key: equip_christmas_hat, weight: 1}
+        - {item_key: equip_christmas_coat, weight: 1}
+        - {item_key: equip_christmas_boots, weight: 1}
+        - {item_key: equip_christmas_whip, weight: 1}
 
   - key: mission_chest_v3_shizipo_heidian
     name: 十字坡黑店宝箱
@@ -1537,7 +1689,7 @@ items:
         choices:
         - item_key: experience_pineapple
           weight: 1
-      - label: 蓝阶文系秘术
+      - label: 蓝阶文/敏系秘术
         chance: 0.3
         min_quantity: 1
         max_quantity: 1
@@ -2058,7 +2210,7 @@ items:
 
   - key: mission_chest_v3_guandu_zhizhan
     name: 官渡之战宝箱
-    description: 曹军的压箱底，这回不用借东风也能拿。
+    description: 官渡一战破袁军大营所得的遗库铁匣，沉甸甸尽是河北精锐攒下的军资奇珍。
     effect_type: loot_box
     category: chest_supply
     subcategory: mission_chest
@@ -2210,7 +2362,7 @@ items:
 
   - key: mission_chest_v3_zhanlong_yanshan_shizi
     name: 燕山识龙宝箱
-    description: 燕山雪道上并肩退匪后的谢礼，白袍小将顺手塞了些行军干粮，箱底还可能藏着意想不到的好货。
+    description: 燕山雪道上并肩退匪后的谢礼，白袍小将顺手塞了些伤药锻材，箱底还可能藏着意想不到的好货。
     effect_type: loot_box
     category: chest_supply
     subcategory: mission_chest
@@ -2458,7 +2610,7 @@ items:
 
   - key: mission_chest_v3_zhanlong_wuhu_shizhen
     name: 五虎演武宝箱
-    description: 五虎齐聚营前奉上的演武大礼！拆开有丰厚补给，更有机会收获珍稀名器、奇巧图纸，乃至常山赵云招募卷轴。
+    description: 五虎齐聚营前奉上的演武大礼！拆开有丰厚补给，更有机会收获珍稀名器、奇巧图纸，乃至赵云招募卷轴。
     effect_type: loot_box
     category: chest_supply
     subcategory: mission_chest
@@ -2823,7 +2975,7 @@ items:
 
   - key: mission_chest_v3_yaolu_hujing
     name: 药庐护经宝箱
-    description: 山间药庐以草绳捆扎的护经木盒，隐有药香。里头必藏易筋经卷，运气好还能顺带摸出灵丹异果或江湖秘籍。
+    description: 山间药庐以草绳捆扎的护经木盒，隐有药香。里头必藏易筋经卷，运气好还能顺带摸出灵丹异果或江湖秘术。
     effect_type: loot_box
     category: chest_supply
     subcategory: mission_chest
@@ -3059,7 +3211,7 @@ items:
 
   - key: mission_chest_v3_kunlun_fengtian_tan
     name: 昆仑封天宝箱
-    description: 破开昆仑太古圣阵请出的至高仙匣，霞光隐现，气象万千。开启自有珍贵灵丹与古币，更有机会收获瑞兽神驹、镇世至宝与稀世秘笈！
+    description: 破开昆仑太古圣阵请出的至高仙匣，霞光隐现，气象万千。开启自有珍贵灵丹与古币，更有机会收获瑞兽神驹、镇世至宝与稀世秘术！
     effect_type: loot_box
     category: chest_supply
     subcategory: mission_chest

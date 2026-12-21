@@ -39,7 +39,7 @@
     },
     "kunlun_fengtian_tan": {
       "value": 128,
-      "label": "双皇冠",
+      "label": "2个皇冠",
       "summary": "4颗星＝1个月亮，4个月亮＝1个太阳，4个太阳＝1个皇冠。评级来自战斗模拟，阵容与技能搭配会影响实战。",
       "profile": 11,
       "win_rate": 0.475,
@@ -87,7 +87,7 @@
     },
     "jingyanggang": {
       "value": 1,
-      "label": "一星",
+      "label": "1颗星",
       "summary": "4颗星＝1个月亮，4个月亮＝1个太阳，4个太阳＝1个皇冠。评级来自战斗模拟，阵容与技能搭配会影响实战。",
       "profile": 1,
       "win_rate": 0.925,
@@ -339,6 +339,14 @@
       "summary": "4颗星＝1个月亮，4个月亮＝1个太阳，4个太阳＝1个皇冠。评级来自战斗模拟，阵容与技能搭配会影响实战。",
       "profile": 4,
       "win_rate": 0.725,
+      "ceiling_exceeded": false
+    },
+    "xueye_hongpaoke": {
+      "value": 1,
+      "label": "1颗星（随声望浮动）",
+      "summary": "任务难度随庄园声望自动分5档浮动，一重·踏雪初访适合第二天新人门客挑战，高声望档位显著提升难度与瑞雪铃铛掉落。",
+      "profile": 1,
+      "win_rate": 0.9,
       "ceiling_exceeded": false
     },
     "xisui_yougu": {

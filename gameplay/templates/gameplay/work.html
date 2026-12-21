@@ -12,7 +12,7 @@
     <div class="tw-section-header tw-work-section-header">
         <div>
             <h1>打工</h1>
-            <p class="caption">派遣门客前往各处打工赚取银两，当前银两：<strong>{{ manor.silver }}</strong></p>
+                <p class="caption">派遣门客前往各处打工赚取银两与宝箱，当前银两：<strong>{{ manor.silver }}</strong></p>
             <div class="ux-work-summary-bar">
                 <span class="tw-chip">打工名额 {{ active_working_count|default:0 }}/{{ max_concurrent_workers|default:3 }}</span>
                 <span class="tw-chip">当前行动力 {{ manor.action_points }}/1000</span>
@@ -149,7 +149,7 @@
                                     {% if work.eligible_guest_options %}
                                     <optgroup label="可派遣">
                                         {% for option in work.eligible_guest_options %}
-                                        <option value="{{ option.guest_id }}">{{ option.guest.display_name }} (等级 {{ option.guest.level }}{% for requirement in option.relevant_requirements %} · {{ requirement.label }} {{ requirement.actual }}{% endfor %})</option>
+                                        <option value="{{ option.guest_id }}">{{ option.guest.display_name }}（等级 {{ option.guest.level }}{% for requirement in option.relevant_requirements %} · {{ requirement.label }} {{ requirement.actual }}{% endfor %}）</option>
                                         {% endfor %}
                                     </optgroup>
                                     {% endif %}

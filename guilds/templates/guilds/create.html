@@ -18,14 +18,14 @@
             {% csrf_token %}
             <div class="tw-form-field">
                 <label for="name">帮会名称 *</label>
-                <input type="text" id="name" name="name" required maxlength="20" placeholder="请输入帮会名称（2-20字）" class="tw-input">
+                <input type="text" id="name" name="name" required maxlength="12" placeholder="请输入帮会名称（2–12 个字符，仅限中英文、数字、下划线）" class="tw-input">
                 <small class="tw-muted">帮会名称将显示在帮会列表和成员界面中</small>
             </div>
 
             <div class="tw-form-field mt-4">
                 <label for="description">帮会简介</label>
                 <textarea id="description" name="description" rows="4" maxlength="200" placeholder="介绍一下你的帮会吧..." class="tw-input"></textarea>
-                <small class="tw-muted">简介将显示在帮会详情页面（选填，最多200字）</small>
+                <small class="tw-muted">简介将显示在帮会详情页面（选填，最多 200 个字符）</small>
             </div>
 
             <div class="tw-form-field mt-4">
@@ -48,13 +48,13 @@
                         <dd class="tw-guild-cost-value tw-guild-cost-large">{{ creation_cost.gold_bar }}</dd>
                     </div>
                     <div>
-                        <dt>当前拥有</dt>
+                        <dt>当前可用</dt>
                         <dd class="tw-guild-cost-large {% if gold_bar_count >= creation_cost.gold_bar %}text-accent-green{% else %}text-accent-red{% endif %}">
                             {{ gold_bar_count }}
                         </dd>
                     </div>
                 </dl>
-                <p class="tw-muted mt-2">创建帮会后，您将自动成为帮主，初始成员容量为10人</p>
+                <p class="tw-muted mt-2">创建帮会可使用绑定金条，但不可使用拍卖行冻结的金条；创建后你将自动成为帮主，初始成员容量为 10 人。</p>
             </div>
 
             <div class="flex gap-2 tw-guild-section-spacing">

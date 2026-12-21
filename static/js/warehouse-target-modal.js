@@ -4,6 +4,24 @@
     searchGeneration: 0,
   };
 
+  const safeBrowserErrorMessage = (raw, fallback) => {
+    if (window.PlayerFacingCopy && typeof window.PlayerFacingCopy.browserErrorMessage === "function") {
+      return window.PlayerFacingCopy.browserErrorMessage(raw, fallback);
+    }
+    const text = raw && typeof raw.message === "string" ? raw.message : raw;
+    if (typeof text === "string") {
+      const trimmed = text.trim();
+      if (
+        trimmed &&
+        /[\u3400-\u9fff]/u.test(trimmed) &&
+        !/(?:^|[\s(])(?:TypeError|ReferenceError|SyntaxError|RangeError|URIError|EvalError|ValueError|KeyError|AttributeError|RuntimeError|NameError|ZeroDivisionError|IntegrityError|OperationalError|ValidationError|Traceback)\s*:/i.test(trimmed)
+      ) {
+        return trimmed;
+      }
+    }
+    return fallback;
+  };
+
   const showTargetSearchError = (message, title = "查找目标庄园") => {
     if (window.gameDialog?.error) {
       return window.gameDialog.error(message, { title });
@@ -136,7 +154,7 @@
             return;
           }
           if (status) status.textContent = "庄园搜索失败，请稍后重试。";
-          await showTargetSearchError(error instanceof Error ? error.message : "目标庄园搜索失败", "查找目标庄园");
+          await showTargetSearchError(safeBrowserErrorMessage(error, "目标庄园搜索失败"), "查找目标庄园");
         } finally {
           if (searchGeneration === targetManorModalState.searchGeneration) {
             searchButton.disabled = false;
@@ -184,7 +202,11 @@
     if (bindingMode) bindingMode.value = triggerElement.dataset.bindingMode || "";
     if (title) title.textContent = `选择目标庄园 · ${itemName}`;
     if (hint) {
-      hint.textContent = `选择要使用「${itemName}」的庄园。目标需符合攻击保护规则，同类道具对同一庄园有1小时冷却。`;
+      const cooldownLabel = (triggerElement.dataset.cooldownLabel || "").trim();
+      const cooldownText = cooldownLabel
+        ? `同类道具对同一庄园有${cooldownLabel}冷却。`
+        : "同类道具对同一庄园有冷却时间，具体以道具说明为准。";
+      hint.textContent = `选择要使用「${itemName}」的庄园。目标需符合攻击保护规则，${cooldownText}`;
     }
     targetManorModalState.lastTriggerElement = triggerElement;
     modal.style.display = "flex";

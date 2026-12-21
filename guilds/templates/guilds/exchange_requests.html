@@ -11,12 +11,12 @@
             <p class="caption">
                 {{ guild.name }} · 待审批：{{ pending_count }}
                 {% if not member.can_manage %}
-                    · 审核通过后将自动扣除贡献并发放至庄园
+                    · 审核通过后将自动扣除贡献度并发放至庄园
                 {% endif %}
             </p>
         </div>
         <div class="flex gap-2">
-            <a href="{% url 'guilds:warehouse' %}" class="tw-btn-secondary">返回帮会资产</a>
+            <a href="{% url 'guilds:warehouse' %}" class="tw-btn-secondary">返回帮会仓库</a>
             <a href="{% url 'guilds:exchange_logs' %}" class="tw-btn-secondary">兑换记录</a>
         </div>
     </div>
@@ -96,8 +96,8 @@
             </div>
         {% else %}
             <div class="tw-guild-empty-state">
-                <strong>{% if member.can_manage %}暂无待审批的领用申请{% else %}您暂无待审批的领用申请{% endif %}</strong>
-                <p>成员在帮会资产提交兑换申请后，会显示在这里等待帮主或管理员审核。</p>
+                <strong>{% if member.can_manage %}暂无待审批的领用申请{% else %}你暂无待审批的领用申请{% endif %}</strong>
+                <p>成员在帮会仓库提交兑换申请后，会显示在这里等待帮主或管理员审核。</p>
             </div>
         {% endif %}
     </section>
@@ -180,7 +180,7 @@
         {% else %}
             <div class="tw-guild-empty-state">
                 <strong>暂未配置免审批白名单</strong>
-                <p>当前所有帮会资产领用均需审批；您可从上方目录提前添加，或在帮会资产卡片中一键开启。</p>
+                <p>当前所有帮会仓库领用均需审批；你可从上方目录提前添加，或在帮会仓库卡片中一键开启。</p>
             </div>
         {% endif %}
     </section>
@@ -226,7 +226,7 @@
                             </td>
                             <td>
                                 {% if req.reviewed_by %}
-                                    {{ req.reviewed_by.manor.display_name|default:req.reviewed_by.username }}
+                                    {{ req.reviewed_by.manor.display_name|default:"未知庄园" }}
                                 {% else %}
                                     <span class="tw-muted">-</span>
                                 {% endif %}
@@ -269,8 +269,8 @@
                 {% csrf_token %}
                 <p id="reject-target" class="mb-4 font-bold"></p>
                 <div class="tw-form-field">
-                    <label for="note">驳回原因（选填）</label>
-                    <textarea id="note" name="note" rows="3" maxlength="200" placeholder="可说明暂缓或驳回原因..." class="tw-input"></textarea>
+                    <label for="note">拒绝原因（选填）</label>
+                    <textarea id="note" name="note" rows="3" maxlength="200" placeholder="可说明暂缓或拒绝原因..." class="tw-input"></textarea>
                 </div>
                 <div class="flex justify-end gap-2 mt-4">
                     <button type="submit" class="tw-btn-primary">确认拒绝</button>

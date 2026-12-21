@@ -540,14 +540,14 @@ def _format_rescue_description(rescue_payload: Any) -> str:
     if not name:
         return ""
     level = safe_positive_int(rescue_payload.get("level", 0), 0)
-    level_suffix = f"（Lv.{level}）" if level > 0 else ""
+    level_suffix = f"（{level}级）" if level > 0 else ""
     destination = str(rescue_payload.get("destination") or "").strip()
     if destination == "manor":
         return f"{name}{level_suffix}（已成功解救，保留原等级与技能归入聚贤庄）"
     if destination == "xiaoyao":
         return f"{name}{level_suffix}（已成功解救，保留原等级与技能归入逍遥山庄）"
     if destination == "mail":
-        return f"{name}{level_suffix}（已成功解救，因庄园已满，已发往邮件附件保留24小时）"
+        return f"{name}{level_suffix}（已成功解救，因门客居所已满，已发往消息附件保留 {int(PVPConstants.JAIL_RETURN_ATTACHMENT_HOLD_HOURS)} 小时）"
     return f"{name}{level_suffix}（已从敌方监牢解救）"
 
 
@@ -563,8 +563,8 @@ def _format_capture_description(capture_payload: Any) -> str:
         return f"{name}（从战败方监牢夺取，已转移至胜利方监牢）"
     returned_gear_count = safe_positive_int(capture_payload.get("returned_gear_count", 0), 0)
     if returned_gear_count > 0:
-        return f"{name}（已押入监牢，原装备已归还仓库（{returned_gear_count}件））"
-    return f"{name}（已押入监牢，原装备已归还仓库）"
+        return f"{name}（已押入监牢，原穿戴 {returned_gear_count} 件装备已归还仓库）"
+    return f"{name}（已押入监牢，未穿戴装备）"
 
 
 def _format_unique_guest_loss_description(unique_guest_payload: Any) -> str:
@@ -574,7 +574,7 @@ def _format_unique_guest_loss_description(unique_guest_payload: Any) -> str:
     if not name:
         return ""
     returned_gear_count = safe_positive_int(unique_guest_payload.get("returned_gear_count", 0), 0)
-    gear_text = f"原装备已归还仓库（{returned_gear_count}件）" if returned_gear_count else "原装备已归还仓库"
+    gear_text = f"原穿戴 {returned_gear_count} 件装备已归还仓库" if returned_gear_count else "未穿戴装备"
     return f"{name}（战败后回归在野，{gear_text}）"
 
 

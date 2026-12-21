@@ -28,7 +28,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.debug import sensitive_post_parameters
 from django.views.generic import CreateView, TemplateView, View
 
-from core.config import SECURITY
+from core.config import ANTI_ALT, SECURITY
 from core.utils.cache_lock import release_cache_key_if_owner
 from core.utils.rate_limit import rate_limit_redirect
 from gameplay.models import Manor
@@ -60,6 +60,7 @@ from .email_quota import (
 from .email_verification import (
     build_email_verification_resend_token,
     build_email_verification_token,
+    get_email_verification_ttl_label,
     get_user_from_email_verification_resend_token,
     get_user_from_email_verification_token,
     verification_url,
@@ -80,13 +81,13 @@ from .tasks import schedule_email_verification_delivery_after_commit
 REGISTRATION_IP_LIMIT = SECURITY.REGISTRATION_IP_LIMIT
 REGISTRATION_EMAIL_LIMIT = SECURITY.REGISTRATION_EMAIL_LIMIT
 REGISTRATION_RATE_WINDOW = SECURITY.REGISTRATION_RATE_WINDOW
-EMAIL_QUOTA_EXHAUSTED_MESSAGE = "本月注册验证邮件额度已用尽，注册暂时关闭，请下月再试。"
+EMAIL_QUOTA_EXHAUSTED_MESSAGE = "本月验证邮件额度已用尽，注册暂时关闭，请下月再试。"
 EMAIL_DAILY_QUOTA_EXHAUSTED_MESSAGE = "今日验证邮件额度已用尽，注册暂时关闭，请明日再试。"
 EMAIL_PROVIDER_UNAVAILABLE_MESSAGE = "验证邮件服务暂时不可用，请稍后再试。"
 EMAIL_VERIFICATION_RESEND_COOLDOWN_MESSAGE = "验证邮件刚刚发送过，请稍后再试。"
 EMAIL_VERIFICATION_RECOVERY_ERROR_MESSAGE = "系统繁忙，请稍后再试。"
 EMAIL_VERIFICATION_RECOVERY_QUOTA_MESSAGE = "本月验证邮件额度已用尽，暂时无法发送，请下月再试。"
-EMAIL_VERIFICATION_RESEND_QUOTA_MESSAGE = "本月注册验证邮件额度已用尽，暂时无法重新发送，请下月再试。"
+EMAIL_VERIFICATION_RESEND_QUOTA_MESSAGE = "本月验证邮件额度已用尽，暂时无法重新发送，请下月再试。"
 EMAIL_VERIFICATION_RESEND_SESSION_KEY = "pending_email_verification_user_id"
 EMAIL_VERIFICATION_RESEND_COOLDOWN_SECONDS = max(
     1,
@@ -144,7 +145,7 @@ class LoginView(DjangoLoginView):
         raw_identifier = getattr(user, "username", "") or form.cleaned_data.get("username", "")
         throttle_username = resolve_login_throttle_username(raw_identifier)
         clear_login_attempts(self.request, throttle_username, clear_ip=False)
-        messages.success(self.request, "欢迎回来，领主大人！")
+        messages.success(self.request, "欢迎回来，庄主大人！")
         return super().form_valid(form)
 
     def form_invalid(self, form):
@@ -160,7 +161,7 @@ class LoginView(DjangoLoginView):
                             messages.error(
                                 self.request,
                                 format_html(
-                                    '{}（处罚单号 #{}）<a href="{}" class="underline">提交自助申诉</a>',
+                                    '{}（处罚单号 #{}）<a href="{}" class="underline">点击提交自助申诉</a>。',
                                     str(error.message),
                                     int(sanction_id),
                                     appeal_url,
@@ -170,7 +171,7 @@ class LoginView(DjangoLoginView):
                             messages.error(
                                 self.request,
                                 format_html(
-                                    '{} <a href="{}" class="underline">提交自助申诉</a>',
+                                    '{} <a href="{}" class="underline">点击提交自助申诉</a>。',
                                     str(error.message),
                                     appeal_url,
                                 ),
@@ -184,11 +185,10 @@ class LoginView(DjangoLoginView):
         throttle_username = resolve_login_throttle_username(raw_identifier)
         record_failed_attempt(self.request, throttle_username)
         is_locked, _remaining = check_login_attempts(self.request, throttle_username)
-        if not is_locked:
-            messages.warning(self.request, "用户名或密码错误，请重试")
-        else:
-            # 安全修复：使用模糊的提示信息
+        if is_locked:
+            # 安全修复：触发锁定时只提示限流信息，避免与 invalid_login 表单错误冲突。
             messages.error(self.request, "登录尝试次数过多，请稍后再试")
+            return render(self.request, self.template_name, {"form": self.form_class()})
         return super().form_invalid(form)
 
 
@@ -236,6 +236,7 @@ def _email_verification_pending_context(user: User, **extra) -> dict[str, object
         "email": user.email,
         "resend_available": True,
         "resend_cooldown_seconds": EMAIL_VERIFICATION_RESEND_COOLDOWN_SECONDS,
+        "verification_ttl_label": get_email_verification_ttl_label(),
     }
     context.update(extra)
     return context
@@ -285,7 +286,7 @@ def _email_quota_exception_message(
         return EMAIL_DAILY_QUOTA_EXHAUSTED_MESSAGE
     if recovery:
         return "今日验证邮件额度已用尽，暂时无法发送，请明日再试。"
-    return "今日注册验证邮件额度已用尽，暂时无法重新发送，请明日再试。"
+    return "今日验证邮件额度已用尽，暂时无法重新发送，请明日再试。"
 
 
 def _remember_email_verification_provider(user: User, provider: str) -> None:
@@ -449,6 +450,8 @@ class RegisterView(CreateView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
+        max_allowed = max(1, int(getattr(settings, "ANTI_ALT_MAX_ALLOWED_ACCOUNTS", ANTI_ALT.MAX_ALLOWED_ACCOUNTS)))
+        context["anti_alt_max_allowed_accounts"] = max_allowed
         exhausted, quota_message = _resolve_email_quota_state(registration=True)
         context["registration_email_quota_exhausted"] = exhausted
         context["registration_email_quota_message"] = quota_message
@@ -506,10 +509,10 @@ class RegisterView(CreateView):
                 check_device_hash,
                 local_token_hash=fp_payload.local_token_hash,
             ):
-                max_allowed = int(getattr(settings, "ANTI_ALT_MAX_ALLOWED_ACCOUNTS", 2))
+                max_allowed = int(getattr(settings, "ANTI_ALT_MAX_ALLOWED_ACCOUNTS", ANTI_ALT.MAX_ALLOWED_ACCOUNTS))
                 form.add_error(
                     None,
-                    f"当前设备已达每人最多 {max_allowed} 个账号的限制，无法继续注册新账号。",
+                    f"当前设备关联的活跃账号已达上限（最多 {max_allowed} 个），暂无法继续注册。如属家人或室友共用设备，请联系管理员协助核实。",
                 )
                 return self.form_invalid(form)
 
@@ -527,7 +530,7 @@ class RegisterView(CreateView):
             try:
                 canonical_lock_claimed = bool(cache.add(canonical_lock_key, candidate_token, timeout=15))
                 if not canonical_lock_claimed:
-                    form.add_error("email", "该邮箱正在处理中，请稍后重试")
+                    form.add_error("email", "该邮箱正在处理中，请稍后再试")
                     return self.form_invalid(form)
                 canonical_lock_token = candidate_token
             except LOGIN_CACHE_INFRASTRUCTURE_EXCEPTIONS:
@@ -574,7 +577,7 @@ class RegisterView(CreateView):
             return self.form_invalid(form)
         except DatabaseError:
             logger.error("Failed to create pending email-verified user", exc_info=True)
-            form.add_error(None, "注册失败，请稍后重试。")
+            form.add_error(None, "注册失败，请稍后再试。")
             return self.form_invalid(form)
         finally:
             if canonical_lock_claimed and canonical_lock_key:
@@ -744,8 +747,8 @@ class ResendEmailVerificationView(View):
         pending_user = _get_pending_email_verification_user(request, token=token)
         if pending_user is None:
             request.session.pop(EMAIL_VERIFICATION_RESEND_SESSION_KEY, None)
-            messages.info(request, "验证信息已失效，请重新注册。")
-            return redirect("accounts:register")
+            messages.info(request, "验证会话已失效，请通过注册邮箱重新找回验证邮件。")
+            return redirect("accounts:email_verification_recovery")
 
         request.session[EMAIL_VERIFICATION_RESEND_SESSION_KEY] = pending_user.pk
         cooldown_claimed = _claim_email_verification_resend_cooldown(pending_user.pk)
@@ -805,7 +808,7 @@ class ResendEmailVerificationView(View):
                 "accounts/email_verification_pending.html",
                 _email_verification_pending_context(
                     pending_user,
-                    resend_error="发送验证邮件失败，请稍后重试。",
+                    resend_error="发送验证邮件失败，请稍后再试。",
                     resend_token=token,
                 ),
                 status=503,
@@ -836,6 +839,7 @@ class VerifyEmailView(View):
                     "resend_user": resend_user,
                     "resend_token": token if resend_user is not None else None,
                     "resend_cooldown_seconds": EMAIL_VERIFICATION_RESEND_COOLDOWN_SECONDS,
+                    "verification_ttl_label": get_email_verification_ttl_label(),
                 },
                 status=400,
             )
@@ -846,7 +850,7 @@ class VerifyEmailView(View):
             return render(
                 request,
                 "accounts/email_verification_result.html",
-                {"verified": False},
+                {"verified": False, "verification_ttl_label": get_email_verification_ttl_label()},
                 status=400,
             )
 
@@ -874,6 +878,7 @@ class VerifyEmailView(View):
                     "resend_user": resend_user,
                     "resend_token": token if resend_user is not None else None,
                     "resend_cooldown_seconds": EMAIL_VERIFICATION_RESEND_COOLDOWN_SECONDS,
+                    "verification_ttl_label": get_email_verification_ttl_label(),
                 },
                 status=400,
             )
@@ -886,7 +891,7 @@ class VerifyEmailView(View):
                     return render(
                         request,
                         "accounts/email_verification_result.html",
-                        {"verified": False},
+                        {"verified": False, "verification_ttl_label": get_email_verification_ttl_label()},
                         status=400,
                     )
                 if verified_user.email_verified:
@@ -902,7 +907,7 @@ class VerifyEmailView(View):
             return render(
                 request,
                 "accounts/email_verification_result.html",
-                {"verified": False},
+                {"verified": False, "verification_ttl_label": get_email_verification_ttl_label()},
                 status=400,
             )
 
@@ -913,7 +918,45 @@ class VerifyEmailView(View):
             event_type=UserAccessEvent.EventType.VERIFY_EMAIL,
         )
         if not verified_user.is_staff and not verified_user.is_superuser and verified_user.is_currently_banned():
-            messages.error(request, format_ban_message(verified_user))
+            from .anti_alt.appeals import issue_appeal_token
+
+            sanction_id = (
+                AccountSanction.objects.filter(
+                    user_id=verified_user.pk,
+                    status=AccountSanction.Status.ACTIVE,
+                    action_type__in=(
+                        AccountSanction.ActionType.ALT_BAN,
+                        AccountSanction.ActionType.MAIN_TEMP_BAN,
+                        AccountSanction.ActionType.MANUAL_BAN,
+                    ),
+                )
+                .order_by("-starts_at", "-id")
+                .values_list("pk", flat=True)
+                .first()
+            )
+            resolved_sanction_id = int(sanction_id) if sanction_id is not None else None
+            appeal_token = issue_appeal_token(int(verified_user.pk), sanction_id=resolved_sanction_id)
+            appeal_url = f"{reverse('accounts:appeal')}?token={appeal_token}"
+            ban_message = format_ban_message(verified_user)
+            if resolved_sanction_id is not None:
+                messages.error(
+                    request,
+                    format_html(
+                        '{}（处罚单号 #{}）<a href="{}" class="underline">点击提交自助申诉</a>。',
+                        ban_message,
+                        resolved_sanction_id,
+                        appeal_url,
+                    ),
+                )
+            else:
+                messages.error(
+                    request,
+                    format_html(
+                        '{} <a href="{}" class="underline">点击提交自助申诉</a>。',
+                        ban_message,
+                        appeal_url,
+                    ),
+                )
             return redirect("accounts:login")
         configured_backends = getattr(settings, "AUTHENTICATION_BACKENDS", ())
         auth_backend = configured_backends[0] if configured_backends else "django.contrib.auth.backends.ModelBackend"
@@ -999,13 +1042,6 @@ class AppealView(View):
             .order_by("-created_at", "-id")
             .first()
         )
-        rule_version = ""
-        if sanction is not None and isinstance(sanction.evidence_snapshot, dict):
-            rule_version = str(sanction.evidence_snapshot.get("rule_version") or "")
-        if not rule_version and sanction is not None and sanction.cluster_id and sanction.cluster is not None:
-            summary = sanction.cluster.evidence_summary
-            if isinstance(summary, dict):
-                rule_version = str(summary.get("rule_version") or "")
         return {
             "token_valid": True,
             "appeal_token": token,
@@ -1014,10 +1050,9 @@ class AppealView(View):
             "ban_reason": user.ban_reason or "违反游戏多账号管理规则",
             "banned_until": user.banned_until,
             "sanction": sanction,
-            "rule_version": rule_version,
             "pending_appeal": pending_appeal,
             "reason_choices": AccountBanAppeal.ReasonCategory.choices,
-            "selected_category": selected_category or AccountBanAppeal.ReasonCategory.FAMILY_WIFI,
+            "selected_category": selected_category,
             "player_note": player_note,
             "error_message": error_message,
             "success_message": success_message,
@@ -1083,13 +1118,27 @@ class AppealView(View):
         if rl_status == "unavailable":
             return self._render_page(
                 request,
-                {"token_valid": False, "error_message": "申诉服务暂时不可用，请稍后再试。"},
+                self._build_context(
+                    token=token,
+                    user=user,
+                    sanction=sanction,
+                    error_message="申诉服务暂时不可用，请稍后再试。",
+                    selected_category=(request.POST.get("reason_category") or "").strip(),
+                    player_note=(request.POST.get("player_note") or "").strip(),
+                ),
                 status=503,
             )
         if rl_status != "ok":
             return self._render_page(
                 request,
-                {"token_valid": False, "error_message": "申诉提交过于频繁，请稍后再试。"},
+                self._build_context(
+                    token=token,
+                    user=user,
+                    sanction=sanction,
+                    error_message="申诉提交过于频繁，请稍后再试。",
+                    selected_category=(request.POST.get("reason_category") or "").strip(),
+                    player_note=(request.POST.get("player_note") or "").strip(),
+                ),
                 status=429,
             )
 
@@ -1117,9 +1166,9 @@ class AppealView(View):
             )
 
         success_message = (
-            f"申诉已提交（申诉单号 #{appeal.pk}），管理员将结合检测证据尽快复核。"
+            f"申诉已提交（申诉单号 #{appeal.pk}），管理员将结合相关记录尽快复核。"
             if created
-            else f"您已有待处理的申诉（申诉单号 #{appeal.pk}），请耐心等待复核。"
+            else f"你已有待处理的申诉（申诉单号 #{appeal.pk}），请耐心等待复核。"
         )
         return self._render_page(
             request,

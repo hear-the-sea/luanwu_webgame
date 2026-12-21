@@ -262,9 +262,10 @@
 
     if (kind === "system" && field("building_key")) {
       updateUnreadCount(1);
+      const level = field("level");
       showToast({
         title: field("title") || "建筑升级完成",
-        body: `当前等级 ${field("level") ?? "?"}`,
+        body: level != null && String(level).trim() !== "" ? `当前等级 ${level}` : "点击前往查看详情",
         kind: "system",
         url: targetUrl,
       });
@@ -272,9 +273,10 @@
     }
     if (kind === "system" && field("tech_key")) {
       updateUnreadCount(1);
+      const level = field("level");
       showToast({
-        title: field("title") || "技术研究完成",
-        body: `当前等级 ${field("level") ?? "?"}`,
+        title: field("title") || "科技研究完成",
+        body: level != null && String(level).trim() !== "" ? `当前等级 ${level}` : "点击前往查看详情",
         kind: "system",
         url: targetUrl,
       });
@@ -282,10 +284,23 @@
     }
     if (kind === "battle" || kind === "mission") {
       updateUnreadCount(1);
-      const missionLabel = field("mission_name") || field("title") || field("mission_key") || "";
+      const missionName = String(field("mission_name") || "").trim();
+      const rawTitle = String(field("title") || "").trim();
+      const rawBody = String(field("body") || "").trim();
+      let toastTitle;
+      let toastBody;
+      if (kind === "mission") {
+        toastTitle = rawTitle || "任务战报";
+        toastBody = missionName
+          ? `${missionName} 已完成`
+          : rawBody || "个人任务已完成，点击查看详情";
+      } else {
+        toastTitle = rawTitle || "战报更新";
+        toastBody = rawBody || (missionName ? `${missionName} 战报已生成` : "新战报已生成，点击查看详情");
+      }
       showToast({
-        title: field("title") || "战报更新",
-        body: missionLabel ? `${missionLabel} 已完成` : "战斗结果已生成",
+        title: toastTitle,
+        body: toastBody,
         kind: "battle",
         url: targetUrl,
       });
@@ -303,7 +318,7 @@
         auctionBody = `${itemName}${quantityText}${priceText}`;
       } else if (!field("body")) {
         const price = field("new_price");
-        auctionBody = `${itemName}${price != null ? `，当前最低中标价 ${price} 金条` : ""}`;
+        auctionBody = `${itemName} 的出价已被超过${price != null ? `，当前最低中标价 ${price} 金条` : ""}`;
       }
       showToast({
         title: field("title") || "拍卖动态",

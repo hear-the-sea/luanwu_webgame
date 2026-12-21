@@ -141,7 +141,7 @@ skills:
   - key: gl_top_cold_blood_swoop
     name: 蝠影掠命
     rarity: purple
-    description: 韦一笑化作残影扑杀后排，专噬低血。
+    description: 韦一笑化作残影突袭一名敌人。
     kind: active
     damage_formula:
       base: 1680

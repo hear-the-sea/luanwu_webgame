@@ -123,7 +123,7 @@ def format_technology_effect_label(tech: Dict[str, Any], level: int) -> str:
         effective_pct = _format_percent_number(
             V14_GONG_MELEE_BASE_DAMAGE_RATIO * 100.0 * (1.0 + normalized_level * per_level)
         )
-        return f"普通回合近战攻击 {effective_pct}%"
+        return f"普通回合近战伤害 {effective_pct}%"
 
     if effect_type:
         return f"+{pct_str}%"
@@ -201,7 +201,7 @@ def group_martial_technology_entries(
             class_info = troop_classes.get(troop_class, {})
             grouped[troop_class] = {
                 "class_key": troop_class,
-                "class_name": class_info.get("name", troop_class),
+                "class_name": class_info.get("name", "其他"),
                 "technologies": [],
             }
         grouped[troop_class]["technologies"].append(tech)
@@ -246,9 +246,11 @@ def schedule_technology_completion_task(
 
 
 def build_technology_upgrade_response(*, template_name: str, duration: int) -> Dict[str, Any]:
+    from gameplay.selectors.recruitment import _format_duration_cn
+
     return {
         "success": True,
-        "message": f"{template_name} 开始升级，预计 {duration} 秒后完成",
+        "message": f"{template_name} 开始升级，预计 {_format_duration_cn(duration)} 后完成",
         "duration": duration,
     }
 

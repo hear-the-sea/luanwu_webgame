@@ -62,8 +62,8 @@ class TestCoreViews:
             form = re.search(r'<form[^>]*action="' + re.escape(cancel_url) + r'"[^>]*>(.*?)</form>', body, re.S)
             assert form is not None
             assert f'name="next" value="{reverse("home")}"' in form.group(1)
-        assert "将退还 80% 已消耗资源（不退行动力、不产生声望）" in body
-        assert "将退还 80% 已消耗资源且不产生声望" in body
+        assert "将退还 80% 已消耗资源（向下取整，受银库/粮仓上限封顶，超出部分将丢失；不退行动力、不产生声望）" in body
+        assert "将退还 80% 已消耗银两（向下取整，受银库上限封顶，超出部分将丢失；不产生声望）" in body
         assert "/static/js/production-cancel.js" in body
 
     def test_home_page_syncs_resources_before_loading_context(self, authenticated_client, monkeypatch):
@@ -475,11 +475,11 @@ class TestCoreViews:
 
         dashboard_response = client.get(reverse("gameplay:dashboard"))
         assert dashboard_response.status_code == 200
-        assert "<title>春秋乱世庄园主</title>" in dashboard_response.content.decode("utf-8")
+        assert "<title>资源生产 - 庄园建筑</title>" in dashboard_response.content.decode("utf-8")
 
         home_response = client.get(reverse("home"))
         assert home_response.status_code == 200
-        assert "<title>春秋乱世庄园主</title>" in home_response.content.decode("utf-8")
+        assert "<title>庄园总览</title>" in home_response.content.decode("utf-8")
 
     def test_guest_layout_uses_shared_class_instead_of_inline_style(self, client):
         response = client.get(reverse("accounts:login"))
@@ -685,7 +685,7 @@ class TestCoreViews:
         assert "行动位 2 / 5" in html_both
         assert "资源点占领：1级 青石银矿" in html_both
         assert "占领采集中" in html_both
-        assert "在途增援 +1将" in html_both
+        assert "在途增援 +1名门客" in html_both
         assert "资源点增援：1级 青石银矿" in html_both
         assert "增援行军中" in html_both
         assert 'data-rn-home-action="recall"' in html_both
@@ -770,7 +770,7 @@ class TestCoreViews:
         assert reverse("gameplay:refresh_building_upgrades_api") in body
         assert 'data-refresh-method="post"' in body
         assert 'data-format="hours-minutes"' in body
-        assert "0小时5分钟" in body
+        assert "5分钟" in body
 
     def test_dashboard_max_level_building_shows_maxed_state(self, manor_with_user):
         """达到建筑等级上限时，页面应显示满级、禁用升级按钮，并将升级消耗显示为 /。"""
@@ -849,7 +849,7 @@ class TestCoreViews:
         assert response.status_code == 302
         assert response.url == reverse("gameplay:settings")
         messages = [str(m) for m in get_messages(response.wsgi_request)]
-        assert any("操作失败，请稍后重试" in m for m in messages)
+        assert any("操作失败，请稍后再试" in m for m in messages)
 
     def test_rename_manor_programming_error_bubbles_up(self, manor_with_user, monkeypatch):
         _manor, client = manor_with_user
@@ -868,7 +868,8 @@ class TestCoreViews:
         assert response.status_code == 200
         assert "ranking" in response.context
         body = response.content.decode("utf-8")
-        assert "声望" not in body
+        assert "当前声望：" in body
+        assert "暂无庄园上榜，快来拔得头筹吧！" in body
         assert "刷新" not in body
         assert "声望进度" not in body
         assert "排行榜" not in body

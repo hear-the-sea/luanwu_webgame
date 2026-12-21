@@ -87,7 +87,9 @@ def test_debugger_web_report_shows_followup_attack_dodge_and_status():
                 "damage": 5000,
                 "kills": 5,
                 "status_inflicted": ["流血"],
-                "additional_targets": [{"target": "援军", "damage": 100, "kills": 1}],
+                "additional_targets": [
+                    {"target": "援军", "damage": 100, "kills": 1, "target_state": {"kind": "troop"}}
+                ],
             },
         ],
     }

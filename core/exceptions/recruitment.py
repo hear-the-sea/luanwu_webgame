@@ -43,7 +43,7 @@ class RecruitmentItemOwnershipError(RecruitmentError):
     """招募相关道具不存在或不属于当前庄园"""
 
     error_code = "RECRUITMENT_ITEM_OWNERSHIP_ERROR"
-    default_message = "道具不存在或不属于您的庄园"
+    default_message = "道具不存在或不属于你的庄园"
 
 
 class RecruitmentCandidateStateError(RecruitmentError):

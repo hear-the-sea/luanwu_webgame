@@ -100,7 +100,7 @@ class TestJailAndOathAPI:
         assert response.status_code == 409
         payload = response.json()
         assert payload["success"] is False
-        assert "请求处理中，请稍候重试" in payload["error"]
+        assert "请求处理中，请稍后再试" in payload["error"]
         assert called["count"] == 0
 
     def test_draw_pie_api_rejects_when_action_lock_conflicts(self, manor_with_user, monkeypatch):
@@ -118,7 +118,7 @@ class TestJailAndOathAPI:
         assert response.status_code == 409
         payload = response.json()
         assert payload["success"] is False
-        assert "请求处理中，请稍候重试" in payload["error"]
+        assert "请求处理中，请稍后再试" in payload["error"]
         assert called["count"] == 0
 
     def test_release_prisoner_api_rejects_when_action_lock_conflicts(self, manor_with_user, monkeypatch):
@@ -136,7 +136,7 @@ class TestJailAndOathAPI:
         assert response.status_code == 409
         payload = response.json()
         assert payload["success"] is False
-        assert "请求处理中，请稍候重试" in payload["error"]
+        assert "请求处理中，请稍后再试" in payload["error"]
         assert called["count"] == 0
 
     def test_execute_prisoner_api_rejects_when_action_lock_conflicts(self, manor_with_user, monkeypatch):
@@ -154,7 +154,7 @@ class TestJailAndOathAPI:
         assert response.status_code == 409
         payload = response.json()
         assert payload["success"] is False
-        assert "请求处理中，请稍候重试" in payload["error"]
+        assert "请求处理中，请稍后再试" in payload["error"]
         assert called["count"] == 0
 
     def test_execute_prisoner_api_known_game_error_returns_400(self, manor_with_user, monkeypatch):
@@ -183,7 +183,7 @@ class TestJailAndOathAPI:
         assert response.status_code == 500
         payload = response.json()
         assert payload["success"] is False
-        assert "操作失败，请稍后重试" in payload["error"]
+        assert "操作失败，请稍后再试" in payload["error"]
 
     def test_add_oath_bond_api_rejects_when_action_lock_conflicts(self, manor_with_user, monkeypatch):
         _manor, client = manor_with_user
@@ -204,7 +204,7 @@ class TestJailAndOathAPI:
         assert response.status_code == 409
         payload = response.json()
         assert payload["success"] is False
-        assert "请求处理中，请稍候重试" in payload["error"]
+        assert "请求处理中，请稍后再试" in payload["error"]
         assert called["count"] == 0
 
     def test_remove_oath_bond_api_rejects_when_action_lock_conflicts(self, manor_with_user, monkeypatch):
@@ -226,7 +226,7 @@ class TestJailAndOathAPI:
         assert response.status_code == 409
         payload = response.json()
         assert payload["success"] is False
-        assert "请求处理中，请稍候重试" in payload["error"]
+        assert "请求处理中，请稍后再试" in payload["error"]
         assert called["count"] == 0
 
     def test_recruit_prisoner_api_database_error_returns_500(self, manor_with_user, monkeypatch):
@@ -241,7 +241,7 @@ class TestJailAndOathAPI:
         assert response.status_code == 500
         payload = response.json()
         assert payload["success"] is False
-        assert "操作失败，请稍后重试" in payload["error"]
+        assert "操作失败，请稍后再试" in payload["error"]
 
     def test_recruit_prisoner_api_known_game_error_returns_400(self, manor_with_user, monkeypatch):
         _manor, client = manor_with_user

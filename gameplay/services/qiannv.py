@@ -58,7 +58,9 @@ def start_rescue(run):
     if progress.rescue_run_id:
         raise MissionGuestSelectionError("已有队伍正在抢亲")
     if progress.energy < ENERGY_TARGET:
-        raise MissionGuestSelectionError("浩然正气不足200，暂时无法抢亲")
+        raise MissionGuestSelectionError(
+            f"浩然正气不足 {ENERGY_TARGET}（当前 {progress.energy}/{ENERGY_TARGET}），派宁采臣出战发动「浩然正气」可积攒"
+        )
     progress.energy = 0
     progress.rescue_run = run
     progress.save(update_fields=["energy", "rescue_run"])
@@ -101,7 +103,7 @@ def settle_story(run, report, progress, survivors):
         if granted:
             events.append(f"{name}已入庄")
         elif getattr(progress, f"{role}_pending"):
-            events.append(f"聚贤庄已满，已发送邮件请前往消息中心领取{name}")
+            events.append(f"聚贤庄已满，已发送消息，请前往消息中心领取{name}")
         else:
             events.append(f"{name}已在庄园中")
 
@@ -113,7 +115,7 @@ def settle_story(run, report, progress, survivors):
             events.append("主动撤退，抢亲失败，正气归零")
         elif not report:
             progress.energy = ENERGY_TARGET
-            events.append("战报异常，已返还200正气及本次挑战次数")
+            events.append(f"战报异常，已返还 {ENERGY_TARGET} 正气及本次挑战次数")
         elif not won:
             events.append("抢亲失败，正气归零")
         elif any(g["template_key"] == NING_KEY and g["guest_id"] in survivors for g in run.guest_snapshots):
@@ -134,7 +136,10 @@ def settle_story(run, report, progress, survivors):
 
     if events:
         fields.append("last_event")
-        progress.last_event = "。".join(events)
+        joined_parts = [
+            part if part.endswith(("。", "！", "？", "！」", "。」", "？」")) else f"{part}。" for part in events
+        ]
+        progress.last_event = "".join(joined_parts)
         run.story_result = progress.last_event
     if fields:
         progress.save(update_fields=fields)

@@ -60,7 +60,12 @@ from trade.services.auction.gold_bars import consume_available_gold_bars_locked
 
 from ..models import BotProfile, JailInteractionLog, JailPrisoner, Manor, Message, OathBond
 from .inventory.core import get_item_quantity
-from .jail_expiration import JAIL_MAX_HOLD_DURATION, jail_expiration_cutoff, release_expired_prisoner_if_needed
+from .jail_expiration import (
+    JAIL_MAX_HOLD_DAYS,
+    JAIL_MAX_HOLD_DURATION,
+    jail_expiration_cutoff,
+    release_expired_prisoner_if_needed,
+)
 from .jail_persuasion.eligibility import (
     RECRUIT_NEGOTIATED,
     RECRUIT_STANDARD,
@@ -560,7 +565,7 @@ def _send_executed_prisoner_notice(prisoner: JailPrisoner) -> Message | None:
     captor_name = getattr(getattr(prisoner, "captor", None), "display_name", "对手")
     level = max(1, int(prisoner.original_level or 1))
     is_unique = is_world_unique_template(prisoner.guest_template)
-    suffix = "现已重归在野。" if is_unique else "未能归队。"
+    suffix = "现已重归在野。" if is_unique else "已身陨，无法归队。"
     return create_message(
         manor=prisoner.original_manor,
         kind=Message.Kind.SYSTEM,
@@ -575,7 +580,7 @@ def execute_prisoner(manor: Manor, prisoner_id: int) -> JailPrisoner:
     """
     prisoner = _execute_prisoner(manor, prisoner_id)
     if prisoner is None:
-        raise JailError("囚徒已关押满30天，已自动释放")
+        raise JailError(f"俘虏已关押满 {JAIL_MAX_HOLD_DAYS} 天，已自动释放")
     _send_executed_prisoner_notice(prisoner)
     return prisoner
 
@@ -626,7 +631,7 @@ def recruit_prisoner(
 ) -> RecruitmentResult:
     result = _recruit_prisoner(manor, prisoner_id, mode=mode, rng=rng)
     if result is None:
-        raise JailError("囚徒已关押满30天，已自动释放")
+        raise JailError(f"俘虏已关押满 {JAIL_MAX_HOLD_DAYS} 天，已自动释放")
     return result
 
 
@@ -662,10 +667,12 @@ def _recruit_prisoner(
     offer = recruitment_offer(prisoner, mode)
     if not offer.eligible:
         if offer.mode == RECRUIT_STANDARD:
-            raise JailError("忠诚度过高，无法招募")
+            if int(prisoner.loyalty) > offer.heart_max:
+                raise JailError(f"心防过高，需降至 {offer.heart_max} 以下方可招募")
+            raise JailError(f"归心不足，需达到 {offer.affinity_min} 以上方可招募")
         if offer.mode == RECRUIT_NEGOTIATED:
-            raise JailError("尚未满足权宜归附条件")
-        raise JailError("尚未满足心悦诚服条件")
+            raise JailError(f"尚未满足权宜归附条件（需心防≤{offer.heart_max}且归心≥{offer.affinity_min}）")
+        raise JailError(f"尚未满足心悦诚服条件（需心防≤{offer.heart_max}且归心≥{offer.affinity_min}）")
 
     # 使用锁定后的 manor 对象检查容量
     capacity = locked_manor.guest_capacity
@@ -684,7 +691,7 @@ def _recruit_prisoner(
             get_owned_non_repeatable_template_ids(locked_manor.id)
             & get_non_repeatable_family_template_ids((template.id,))
         ):
-            raise JailError(f"庄园已拥有门客「{template.name}」，不可重复招募")
+            raise JailError(f"庄园已拥有「{template.name}」或其同系门客，不可重复招募")
 
     usage_date = timezone.localdate()
     if JailInteractionLog.objects.filter(
@@ -693,7 +700,7 @@ def _recruit_prisoner(
         usage_date=usage_date,
         attempt_scope="recruitment",
     ).exists():
-        raise JailError("该囚徒今日已尝试归附")
+        raise JailError("该俘虏今日已尝试归附，明日可再试")
 
     cost = int(offer.gold_cost)
     if cost > 0:
@@ -701,7 +708,7 @@ def _recruit_prisoner(
             consume_available_gold_bars_locked(locked_manor, cost)
         except (ItemInsufficientError, ItemNotFoundError) as exc:
             have = exc.context.get("available", get_item_quantity(locked_manor, GOLD_BAR_ITEM_KEY))
-            raise JailError(f"金条不足，需要 {cost} 个（当前 {have} 个）")
+            raise JailError(f"金条不足，需要 {cost} 根（当前 {have} 根）")
 
     if rng is None:
         rng = random.Random()

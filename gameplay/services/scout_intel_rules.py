@@ -9,7 +9,7 @@ from core.utils import safe_non_negative_int
 SCOUT_INTEL_SCHEMA_VERSION = 2
 SCOUT_INTEL_MILESTONES = (
     (50, "护院详情", "每种护院的名称与准确数量"),
-    (100, "门客详情", "防守门客的名字、品质与等级"),
+    (100, "门客详情", "防守门客的名字、稀有度与等级"),
     (150, "资产详情", "银两、仓库粮食与可掠夺物资概况"),
     (200, "防守详情", "门客属性与技能、护院武艺及城防等级"),
 )

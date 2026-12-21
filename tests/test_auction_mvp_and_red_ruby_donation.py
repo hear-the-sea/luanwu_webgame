@@ -499,7 +499,7 @@ def test_auction_trade_context_splits_showcase_and_includes_history(django_user_
 def test_guild_red_ruby_donation_flow_limits_and_binding(django_user_model, client):
     guild, member, manor = _make_guild_member(django_user_model, "ruby_donor_1")
     inv = _grant_warehouse_item(manor, "red_ruby", 15, bound_quantity=3)
-    assert inv.warehouse_use_hint == "请在帮会页面捐赠"
+    assert inv.warehouse_use_hint == "请在帮会页面捐献"
 
     donate_resource(member, "red_ruby", 4)
     member.refresh_from_db()

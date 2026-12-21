@@ -73,17 +73,17 @@ def send_purchase_notifications(
     buyer_mail_sent = safe_create_message(
         manor=buyer,
         kind="system",
-        title="【交易成功】您购买的物品已送达",
+        title="【交易成功】你购买的物品已送达",
         body=(
-            f"恭喜！您成功购买了 {listing.item_template.name} ×{quantity}，"
+            f"恭喜！你成功购买了 {listing.item_template.name} ×{quantity}，"
             f"花费 {total_price:,} 银两。\n\n"
-            f"物品已直接存入您的仓库，请前往查看。\n\n"
+            f"物品已直接存入你的仓库，请前往查看。\n\n"
             f"交易详情：\n"
             f"- 物品：{listing.item_template.name}\n"
             f"- 数量：{quantity}\n"
             f"- 单价：{listing.unit_price:,} 银两\n"
             f"- 总价：{total_price:,} 银两\n"
-            f"- 卖家：匿名商户\n"
+            f"- 卖家：匿名卖家\n"
             f"- 成交时间：{timezone.localtime(sold_at).strftime('%Y-%m-%d %H:%M:%S')}"
         ),
     )
@@ -95,9 +95,9 @@ def send_purchase_notifications(
         seller_mail_sent = safe_create_message(
             manor=listing.seller,
             kind="system",
-            title="【交易成功】您的物品已售出",
+            title="【交易成功】你的物品已售出",
             body=(
-                f"恭喜！您上架的 {listing.item_template.name} ×{quantity} 已成功售出！\n\n"
+                f"恭喜！你上架的 {listing.item_template.name} ×{quantity} 已成功售出！\n\n"
                 f"成交收入已按银库容量存入，实际到账 {seller_received:,} 银两。\n\n"
                 f"交易详情：\n"
                 f"- 物品：{listing.item_template.name}\n"
@@ -115,7 +115,7 @@ def send_purchase_notifications(
             listing.seller.user_id,
             {
                 "kind": "market_sold",
-                "title": "【交易成功】您的物品已售出",
+                "title": "【交易成功】你的物品已售出",
                 "item_name": listing.item_template.name,
                 "item_key": listing.item_template.key,
                 "quantity": quantity,

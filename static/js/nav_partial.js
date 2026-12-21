@@ -509,7 +509,8 @@
   }
 
   function updatePageMeta(nextDocument) {
-    document.title = DEFAULT_PAGE_TITLE;
+    const nextTitle = typeof nextDocument.title === "string" ? nextDocument.title.trim() : "";
+    document.title = nextTitle || DEFAULT_PAGE_TITLE;
 
     const nextCsrfMeta = nextDocument.querySelector('meta[name="csrf-token"]');
     const currentCsrfMeta = document.querySelector('meta[name="csrf-token"]');
@@ -842,7 +843,7 @@
           window.history.pushState({ partialNav: true }, "", currentRenderedHref);
         }
         if (window.gameDialog && typeof window.gameDialog.alert === "function") {
-          window.gameDialog.alert("操作过于频繁，请稍后再试。", { title: "请求限流" });
+          window.gameDialog.alert("操作过于频繁，请稍后再试。", { title: "操作过快" });
         } else if (typeof window.alert === "function") {
           window.alert("操作过于频繁，请稍后再试。");
         }

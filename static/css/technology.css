@@ -97,10 +97,14 @@
   inset: 0;
   width: min(480px, calc(100vw - 28px));
   max-width: calc(100vw - 28px);
+  max-height: calc(100vh - 40px);
   max-height: calc(100dvh - 40px);
   margin: auto;
   padding: 0;
   overflow: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  -webkit-overflow-scrolling: touch;
   border: 1px solid var(--border-primary);
   border-radius: .5rem;
   color: var(--text-primary);

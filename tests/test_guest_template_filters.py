@@ -72,7 +72,7 @@ def test_gear_tooltip_renders_lines_for_stats_and_set_members():
     assert "运势 +3" in html
     assert "套装：青龙套装" in html
     assert "weapon·青龙剑" in html
-    assert "套装属性：" in html
+    assert "<div>套装：</div>" in html
     assert "攻击+8" in html
     assert "运势+2" in html
 
@@ -98,10 +98,10 @@ def test_gear_tooltip_renders_multi_tier_set_bonus_lines():
 
     html = str(guest_extras.gear_tooltip(template, set_map))
 
-    assert "2件套属性：" in html
+    assert "2件套：" in html
     assert "攻击+40" in html
     assert "防御+30" in html
-    assert "4件套属性：" in html
+    assert "4件套：" in html
     assert "生命+600" in html
     assert "敏捷+25" in html
     assert "运势+20" in html

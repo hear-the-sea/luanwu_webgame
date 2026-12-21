@@ -258,7 +258,7 @@ def test_inventory_backed_replacement_without_item_template_rolls_back(django_us
     )
     guest_force_before = guest.force
 
-    with pytest.raises(ItemNotFoundError, match="找不到对应的装备模板"):
+    with pytest.raises(ItemNotFoundError, match="该装备数据异常，暂时无法退回仓库，请联系管理员"):
         with transaction.atomic():
             locked_manor = Manor.objects.select_for_update().get(pk=manor.pk)
             locked_guest = Guest.objects.select_for_update().get(pk=guest.pk)

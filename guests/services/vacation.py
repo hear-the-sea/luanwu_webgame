@@ -48,7 +48,7 @@ def move_guest_to_xiaoyao(manor: Manor, guest_id: int) -> str:
             raise WorldUniqueGuestError(message=f"{guest.display_name}为全服唯一门客，不能归闲")
         occupied = locked_manor.guests.filter(status=GuestStatus.VACATION).count()
         if occupied >= locked_manor.xiaoyao_capacity:
-            raise GameError("逍遥山庄位置已满，请先升级建筑")
+            raise GameError("逍遥山庄席位已满，请先升级逍遥山庄")
         persist_guest_status_transition(guest, GuestStatus.VACATION, source="xiaoyao_check_in")
         return guest.display_name
 

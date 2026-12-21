@@ -25,7 +25,7 @@ class TestInventoryRosterActions:
         )
         assert response.status_code == 302
         messages = [str(m) for m in get_messages(response.wsgi_request)]
-        assert any("参数错误" in m for m in messages)
+        assert any("门客信息有误" in m for m in messages)
 
     def test_unequip_view_rejects_invalid_gear_ids(self, manor_with_user):
         manor, client = manor_with_user

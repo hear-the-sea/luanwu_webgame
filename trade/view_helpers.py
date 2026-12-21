@@ -185,7 +185,7 @@ def parse_trade_item_quantity_form(
     item_key = parse_required_post_text_or_redirect(
         request,
         "item_key",
-        "请选择商品",
+        "请选择物品",
         tab=tab,
         view=view,
         troop_category=troop_category,

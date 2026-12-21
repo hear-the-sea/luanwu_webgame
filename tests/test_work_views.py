@@ -531,7 +531,7 @@ class TestWorkViews:
         assert response.status_code == 302
         assert response.url == reverse("gameplay:work")
         messages = [str(m) for m in get_messages(response.wsgi_request)]
-        assert any("操作失败，请稍后重试" in m for m in messages)
+        assert any("操作失败，请稍后再试" in m for m in messages)
 
     def test_assign_work_programming_error_bubbles_up(self, manor_with_user, monkeypatch):
         manor, client = manor_with_user
@@ -565,7 +565,7 @@ class TestWorkViews:
         assert response.status_code == 302
         assert response.url == reverse("gameplay:work")
         messages = [str(m) for m in get_messages(response.wsgi_request)]
-        assert any("参数错误" in m for m in messages)
+        assert any("请选择门客与打工地点" in m for m in messages)
         assert called["count"] == 0
 
     def test_recall_work_database_error_does_not_500(self, manor_with_user, monkeypatch):
@@ -588,7 +588,7 @@ class TestWorkViews:
         assert response.status_code == 302
         assert response.url == reverse("gameplay:work")
         messages = [str(m) for m in get_messages(response.wsgi_request)]
-        assert any("操作失败，请稍后重试" in m for m in messages)
+        assert any("操作失败，请稍后再试" in m for m in messages)
 
     def test_claim_work_reward_database_error_does_not_500(self, manor_with_user, monkeypatch):
         manor, client = manor_with_user
@@ -610,4 +610,4 @@ class TestWorkViews:
         assert response.status_code == 302
         assert response.url == reverse("gameplay:work")
         messages = [str(m) for m in get_messages(response.wsgi_request)]
-        assert any("操作失败，请稍后重试" in m for m in messages)
+        assert any("操作失败，请稍后再试" in m for m in messages)

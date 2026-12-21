@@ -115,7 +115,7 @@
                                   data-route-reset-form
                                   data-route-name="{{ route.title }}">
                                 {% csrf_token %}
-                                <button type="submit" class="tw-tech-route-reset-button" aria-label="取消{{ route.title }}路线" title="取消并重置此路线">
+                                <button type="submit" class="tw-tech-route-reset-button" aria-label="取消{{ route.title }}路线" title="重置此路线（清零等级，仅返还 50% 已投入资源，向下取整）">
                                     <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
                                         <path d="M20 7v5h-5M4 17v-5h5" />
                                         <path d="M5.6 9a7 7 0 0 1 12-2l2.4 2M4 15l2.4 2a7 7 0 0 0 12-2" />
@@ -138,7 +138,7 @@
                     </div>
                 </header>
 
-                <div class="tw-tech-tree-scroll" tabindex="0" aria-label="{{ route.title }}天赋树，可横向滚动查看">
+                <div class="tw-tech-tree-scroll" tabindex="0" aria-label="{{ route.title }}科技树，可横向滚动查看">
                     <div class="tw-tech-tree" data-tech-tree data-route-key="{{ route.key }}" aria-label="{{ route.title }}科技树">
                         <svg class="tw-tech-edges" aria-hidden="true" focusable="false"></svg>
                         {% for node in route.nodes %}
@@ -174,7 +174,7 @@
                             {% else %}<span class="tw-tech-node-caption">等待中</span>{% endif %}
                         </button>
                         {% empty %}
-                        <div class="tw-guild-empty-state"><strong>此路线暂无可研究的天赋</strong><p>请稍后再来查看。</p></div>
+                        <div class="tw-guild-empty-state"><strong>此路线暂无可研究的科技</strong><p>请稍后再来查看。</p></div>
                         {% endfor %}
                     </div>
                 </div>
@@ -189,7 +189,7 @@
             <div class="tw-tech-route-confirm-body">
                 <span class="tw-tech-eyebrow">路线开启确认</span>
                 <h2 id="tw-tech-route-confirm-title">确认开启<span data-route-confirm-name></span>吗？</h2>
-                <p>开启后，帮会将专注研究这条路线；本系已开放天赋全部研究完成后，可开启下一条路线。暂未开放的节点不计入完成条件。</p>
+                <p>开启后，帮会将专注研究这条路线；本系已开放科技全部研究完成后，可开启下一条路线。暂未开放的节点不计入完成条件。</p>
                 <div class="tw-tech-route-confirm-actions">
                     <button type="button" class="tw-btn-secondary" data-route-confirm-cancel>返回</button>
                     <button type="button" class="tw-btn-primary" data-route-confirm-submit>确认开启</button>

@@ -199,7 +199,7 @@ def test_whitelist_direct_claim_enforces_reserved_contribution_and_limits(whitel
         "guilds.services.warehouse.get_weekly_personal_limit", lambda key: 1 if key == "wl_item_a" else 0
     )
     submit_exchange_request(member, "wl_item_a", 1)
-    with pytest.raises(GuildWarehouseError, match="本周该物品兑换次数已达上限"):
+    with pytest.raises(GuildWarehouseError, match="本周该物品兑换数量已达上限"):
         submit_exchange_request(member, "wl_item_a", 1)
 
 
@@ -344,7 +344,7 @@ def test_whitelist_views_templates_and_catalog_ui(whitelist_world):
     assert resp_forbidden.status_code == 302
     assert not GuildExchangeWhitelist.objects.filter(guild=guild, item_key="wl_item_a").exists()
 
-    # 2. 帮主在资产页一键设置白名单，保留页码返回；资产页不包含禁用文案“帮会仓库”
+    # 2. 帮主在仓库页一键设置白名单，保留页码返回；仓库页文案已统一为“帮会仓库”
     resp_add = leader_client.post(
         reverse("guilds:add_exchange_whitelist"),
         {"item_key": "wl_item_a", "next": "warehouse", "page": "2"},
@@ -369,14 +369,16 @@ def test_whitelist_views_templates_and_catalog_ui(whitelist_world):
     assert by_key["wl_item_b"].is_whitelisted is False
 
     leader_wh_html = leader_client.get(reverse("guilds:warehouse")).content.decode("utf-8")
-    assert "帮会仓库" not in leader_wh_html
+    assert "帮会仓库" in leader_wh_html
+    assert "帮会资产" not in leader_wh_html
     assert "免审批" in leader_wh_html
     assert "立即兑换" in leader_wh_html
     assert "移出免审白名单" in leader_wh_html
     assert "设为免审批" in leader_wh_html
 
     member_wh_html = member_client.get(reverse("guilds:warehouse")).content.decode("utf-8")
-    assert "帮会仓库" not in member_wh_html
+    assert "帮会仓库" in member_wh_html
+    assert "帮会资产" not in member_wh_html
     assert "立即兑换" in member_wh_html
     assert "移出免审白名单" not in member_wh_html
     assert "设为免审批" not in member_wh_html

@@ -181,10 +181,31 @@ def build_task_board_context(request: HttpRequest) -> dict[str, Any]:
     mission_time_scale = float(get_time_scale().multiplier)
 
     max_squad = 5
+    selected_scaling_preview: dict[str, Any] | None = None
+    selected_enemy_guests: list[Any] = []
     if selected_mission is not None:
         selected_mission = MissionTemplate.objects.filter(pk=selected_mission.pk).first() or selected_mission
         max_squad = getattr(manor, "max_squad_size", 5)
+        from gameplay.services.missions_impl.prestige_scaling import build_mission_scaling_preview
+
+        selected_scaling_preview = build_mission_scaling_preview(selected_mission, manor)
+        if selected_scaling_preview is not None:
+            current_tier = selected_scaling_preview["current"]
+            selected_enemy_guests = list(current_tier.get("enemy_guests") or [])
+        else:
+            selected_enemy_guests = list(selected_mission.enemy_guests or [])
         enemy_keys, troop_keys, drop_keys = mission_helpers.collect_mission_asset_keys([selected_mission])
+        if selected_scaling_preview is not None:
+            for entry in selected_enemy_guests:
+                if isinstance(entry, dict) and entry.get("key"):
+                    enemy_keys.add(str(entry["key"]))
+                elif isinstance(entry, str) and entry:
+                    enemy_keys.add(entry)
+            for drop_key in selected_scaling_preview["current"].get("drop_table") or {}:
+                drop_keys.add(str(drop_key))
+            for tier_row in (selected_mission.prestige_scaling or {}).get("tiers") or []:
+                for drop_key in tier_row.get("drop_table") or {}:
+                    drop_keys.add(str(drop_key))
         if enemy_keys:
             guest_templates = {
                 tpl.key: tpl
@@ -200,9 +221,10 @@ def build_task_board_context(request: HttpRequest) -> dict[str, Any]:
             book_labels = {book.key: book.name for book in SkillBook.objects.filter(key__in=drop_keys)}
             loot_labels.update(book_labels)
 
-        available_guests = (
+        available_guests = list(
             manor.guests.filter(status=GuestStatus.IDLE)
             .select_related("template")
+            .prefetch_related("skills")
             .only(
                 "id",
                 "manor_id",
@@ -227,6 +249,10 @@ def build_task_board_context(request: HttpRequest) -> dict[str, Any]:
                 "template__base_hp",
             )
         )
+        from gameplay.utils.travel import squad_has_rudolph_sleigh_express
+
+        for guest in available_guests:
+            guest.has_rudolph_sleigh_express = squad_has_rudolph_sleigh_express((guest,))
         mission_card_count = get_item_quantity(manor, mission_helpers.MISSION_CARD_KEY)
         selected_mission_card_uses = extra_attempts.get(selected_mission.key, 0)
         mission_card_daily_limit = get_mission_card_daily_limit(selected_mission)
@@ -258,6 +284,8 @@ def build_task_board_context(request: HttpRequest) -> dict[str, Any]:
         "guild_personal_mission_data": guild_personal_mission_data,
         "guild_personal_mission_status": guild_personal_status,
         "selected_mission": selected_mission,
+        "selected_scaling_preview": selected_scaling_preview,
+        "selected_enemy_guests": selected_enemy_guests,
         "selected_enemy_troop_rows": (
             mission_helpers.build_enemy_troop_display_rows(selected_mission) if selected_mission is not None else []
         ),
@@ -312,8 +340,14 @@ def build_task_board_context(request: HttpRequest) -> dict[str, Any]:
             ):
                 status = get_world_unique_guest_status(template_key=template_key)
                 context["chiyou_unique_guest_statuses"].append({**status, "guest_name": guest_name})
+        effective_mission_for_drops = selected_mission
+        if selected_scaling_preview is not None and selected_scaling_preview["current"].get("drop_table"):
+            from copy import copy as _shallow_copy
+
+            effective_mission_for_drops = _shallow_copy(selected_mission)
+            effective_mission_for_drops.drop_table = dict(selected_scaling_preview["current"]["drop_table"])
         guaranteed_drops, probability_drops = mission_helpers.build_drop_lists(
-            selected_mission,
+            effective_mission_for_drops,
             drop_labels,
             item_templates,
             book_labels,

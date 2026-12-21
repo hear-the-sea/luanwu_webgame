@@ -48,7 +48,7 @@
     });
   };
 
-  const bindConfirmationForms = (selector, message, title) => {
+  const bindConfirmationForms = (selector, message, title, dialogOptions = {}) => {
     document.querySelectorAll(selector).forEach((form) => {
       if (!bindOnce(form, "guildConfirmBound")) {
         return;
@@ -57,7 +57,7 @@
         event.preventDefault();
         try {
           const name = form.dataset.name || "该成员";
-          const confirmed = await confirmDanger(message(name), { title });
+          const confirmed = await confirmDanger(message(name), { title, ...dialogOptions });
           if (confirmed) {
             HTMLFormElement.prototype.submit.call(form);
           }
@@ -73,11 +73,13 @@
       ".transfer-form",
       (name) => `确认将帮主之位传给 ${name} 吗？`,
       "转让帮主",
+      { okText: "确认转让", cancelText: "暂不转让" },
     );
     bindConfirmationForms(
       ".kick-form",
-      (name) => `确认辞退 ${name} 吗？`,
-      "辞退成员",
+      (name) => `确认将 ${name} 移出帮会吗？`,
+      "移出帮会",
+      { okText: "确认移出", cancelText: "暂不移出" },
     );
   };
 
@@ -112,9 +114,16 @@
         troopQuantityInput.value = String(Math.min(Math.max(1, currentQuantity), maxQuantity));
       }
       if (troopContributionPreview) {
-        troopContributionPreview.textContent = maxQuantity > 0
-          ? `每名 ${rate} 贡献，本次最多可捐 ${maxQuantity} 名`
-          : "今日护院贡献额度不足";
+        const availableCount = Number.parseInt(selected?.dataset.available || "", 10);
+        if (maxQuantity > 0) {
+          troopContributionPreview.textContent = `每名 ${rate} 贡献，本次最多可捐 ${maxQuantity} 名`;
+        } else if (Number.isFinite(availableCount) && availableCount <= 0) {
+          troopContributionPreview.textContent = "当前无可用护院";
+        } else if (Number.isFinite(availableCount) && availableCount > 0) {
+          troopContributionPreview.textContent = "今日护院贡献额度不足";
+        } else {
+          troopContributionPreview.textContent = "当前无可用护院或今日贡献额度不足";
+        }
       }
       if (troopDonationSubmit) {
         troopDonationSubmit.disabled = maxQuantity <= 0;
@@ -177,8 +186,8 @@
       event.preventDefault();
       try {
         const confirmed = await confirmDanger(
-          "确认退出帮会吗？退出后当前贡献将清零。",
-          { title: "退出帮会" },
+          "确认退出帮会吗？退出后当前贡献与待继承贡献池将全部清零，待处理兑换申请也会一并取消，且 24 小时内无法重新加入或创建帮会。",
+          { title: "退出帮会", okText: "确认退出", cancelText: "暂不退出" },
         );
         if (confirmed) {
           HTMLFormElement.prototype.submit.call(form);

@@ -13,7 +13,7 @@ from core.utils.db_locks import self_lock_targets
 from gameplay.constants import BuildingKeys
 from gameplay.models import JailInteractionLog, JailPrisoner, Manor, ResourceEvent
 from gameplay.services.inventory.core import get_item_quantity
-from gameplay.services.jail_expiration import release_expired_prisoner_if_needed
+from gameplay.services.jail_expiration import JAIL_MAX_HOLD_DAYS, release_expired_prisoner_if_needed
 from gameplay.services.resources import spend_resources_locked
 from guests.models import Guest, GuestStatus
 from trade.services.auction.gold_bars import consume_available_gold_bars_locked
@@ -77,7 +77,7 @@ def _get_locked_prisoner(manor: Manor, prisoner_id: int) -> JailPrisoner:
         .first()
     )
     if prisoner is None:
-        raise JailError("囚徒不存在或已处理")
+        raise JailError("俘虏不存在或已处理")
     return prisoner
 
 
@@ -102,7 +102,7 @@ def _initialize_persuasion_state(prisoner: JailPrisoner, *, now: Any) -> dict[st
 def observe_prisoner(manor: Manor, prisoner_id: int) -> ObservationResult:
     result = _observe_prisoner(manor, prisoner_id)
     if result is None:
-        raise JailError("囚徒已关押满30天，已自动释放")
+        raise JailError(f"俘虏已关押满 {JAIL_MAX_HOLD_DAYS} 天，已自动释放")
     return result
 
 
@@ -139,11 +139,13 @@ def _lock_speaker(manor: Manor, speaker_id: int | None, *, usage_date: date) -> 
     speaker = (
         Guest.objects.select_for_update(of=self_lock_targets())
         .select_related("template")
-        .filter(pk=speaker_id, manor=manor, status=GuestStatus.IDLE)
+        .filter(pk=speaker_id, manor=manor)
         .first()
     )
     if speaker is None:
-        raise JailError("说客不存在、不属于当前庄园或并非空闲")
+        raise JailError("所选门客不存在或不属于你的庄园")
+    if speaker.status != GuestStatus.IDLE:
+        raise JailError(f"「{speaker.display_name}」当前处于{speaker.get_status_display()}状态，无法担任说客")
     if JailInteractionLog.objects.filter(speaker=speaker, usage_date=usage_date).exists():
         raise JailError(f"{speaker.display_name} 今日已经担任过说客")
     return speaker
@@ -161,7 +163,8 @@ def _speaker_values(method: str, speaker: Guest, prisoner: JailPrisoner) -> tupl
 
 
 def _consume_method_cost(manor: Manor, method: str) -> dict[str, int]:
-    configured_cost = dict(load_jail_persuasion_profiles()["methods"][method]["cost"])
+    method_profile = load_jail_persuasion_profiles()["methods"][method]
+    configured_cost = dict(method_profile["cost"])
     resource_cost = {
         key: int(value) for key, value in configured_cost.items() if key in {"silver", "grain"} and int(value) > 0
     }
@@ -169,7 +172,7 @@ def _consume_method_cost(manor: Manor, method: str) -> dict[str, int]:
         spend_resources_locked(
             manor,
             resource_cost,
-            note="监牢礼贤下士",
+            note=f"监牢招降：{method_profile['label']}",
             reason=ResourceEvent.Reason.RECRUIT_COST,
         )
     gold_cost = int(configured_cost.get(GOLD_BAR_ITEM_KEY, 0) or 0)
@@ -208,7 +211,7 @@ def _create_log_with_speaker_guard(**values: Any) -> JailInteractionLog:
             and JailInteractionLog.objects.filter(speaker=speaker, usage_date=usage_date).exists()
         )
         if speaker_conflict:
-            raise JailError("该说客今日已经担任过说客") from exc
+            raise JailError("该门客今日已担任过说客，请明日再派") from exc
         raise
 
 
@@ -228,7 +231,7 @@ def interact_prisoner(
         lazy_observe=lazy_observe,
     )
     if result is None:
-        raise JailError("囚徒已关押满30天，已自动释放")
+        raise JailError(f"俘虏已关押满 {JAIL_MAX_HOLD_DAYS} 天，已自动释放")
     return result
 
 
@@ -259,8 +262,9 @@ def _interact_prisoner(
 
     usage_date = timezone.localdate()
     _reset_daily_counter(prisoner, usage_date)
-    if int(prisoner.interactions_today) >= daily_action_limit(locked_manor):
-        raise JailError("今日招降次数已用完")
+    limit = daily_action_limit(locked_manor)
+    if int(prisoner.interactions_today) >= limit:
+        raise JailError(f"今日对该俘虏的招降次数已用完（上限 {limit} 次，升级监牢可增加次数）")
     if (
         normalized_method in SPEAKER_METHODS
         and JailInteractionLog.objects.filter(
@@ -271,7 +275,7 @@ def _interact_prisoner(
         ).exists()
     ):
         label = load_jail_persuasion_profiles()["methods"][normalized_method]["label"]
-        raise JailError(f"今日已经使用过{label}")
+        raise JailError(f"今日已对该俘虏使用过「{label}」")
     if normalized_method not in SPEAKER_METHODS and speaker_id is not None:
         raise JailError("该招降手段不需要说客")
 

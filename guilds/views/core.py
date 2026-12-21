@@ -124,10 +124,11 @@ def create_guild(request: Any) -> HttpResponse:
     # GET请求，显示创建表单
     manor = get_object_or_404(Manor, user=request.user)
 
-    # 获取金条数量（从仓库）
+    # 获取可用金条数量（从仓库扣除拍卖行冻结部分；建帮允许使用绑定金条）
     from gameplay.models import InventoryItem
+    from trade.services.auction.gold_bars import get_frozen_gold_bars_locked
 
-    gold_bar_count = (
+    raw_gold_bar_count = (
         InventoryItem.objects.filter(
             manor=manor,
             template__key="gold_bar",
@@ -137,6 +138,8 @@ def create_guild(request: Any) -> HttpResponse:
         .first()
         or 0
     )
+    frozen_gold_bars = get_frozen_gold_bars_locked(manor) if raw_gold_bar_count else 0
+    gold_bar_count = max(0, int(raw_gold_bar_count) - int(frozen_gold_bars))
 
     context = {
         "manor": manor,
@@ -201,7 +204,7 @@ def guild_info(request: Any, guild_id: int) -> HttpResponse:
 
     # 验证是否为本帮会成员（防止跨帮会越权）
     if member.guild_id != guild.id:
-        messages.error(request, "您不是该帮会成员")
+        messages.error(request, "你不是该帮会成员")
         return redirect("guilds:detail", guild_id=member.guild_id)
 
     if request.method == "POST":

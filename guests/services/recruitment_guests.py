@@ -116,10 +116,10 @@ def create_guest_from_template(
     if getattr(template, "is_world_unique", False) and not allow_world_unique:
         if getattr(template, "recruitable", False):
             raise WorldUniqueGuestError(
-                message=f"{template.name}为全服唯一门客，请通过唯一门客招募流程获得",
+                message=f"{template.name}为全服唯一门客，请通过聚贤庄招募获取",
             )
         raise WorldUniqueGuestError(
-            message=f"{template.name}为全服唯一门客，只能通过专属召唤卷轴获得",
+            message=f"{template.name}为全服唯一门客，请通过专属召唤道具（卷轴或信物卡）获得",
         )
 
     rng = rng or random.Random()
@@ -300,7 +300,7 @@ def finalize_candidate(candidate: RecruitmentCandidate) -> Guest:
     if locked_candidate is None:
         raise RecruitmentCandidateStateError()
     if locked_candidate.created_at <= get_candidate_expiration_cutoff():
-        raise RecruitmentCandidateStateError(message="该候选门客已超过保留期限，已自动离开")
+        raise RecruitmentCandidateStateError(message="该候选门客已超过24小时保留期限，已自动离开")
 
     _ensure_candidate_template_available(manor, locked_candidate)
     _ensure_guest_capacity_available(manor)
@@ -318,8 +318,8 @@ def finalize_candidate(candidate: RecruitmentCandidate) -> Guest:
         )
         if claimed is None:
             if contention_flags:
-                raise WorldUniqueGuestError(message="唯一名将当前正被其他庄园争夺，请稍后重试")
-            raise WorldUniqueGuestError(message="当前已无在野的同品级唯一名将，该候选已游历他处")
+                raise WorldUniqueGuestError(message="全服唯一门客当前正被其他庄园争夺，请稍后重试")
+            raise WorldUniqueGuestError(message="当前暂无在野的同品级全服唯一门客，请刷新或放弃该候选")
         guest, _actual_template = claimed
     else:
         guest = _build_guest_from_candidate(
@@ -650,11 +650,11 @@ def retain_candidates(candidates: List[RecruitmentCandidate]) -> tuple[int, str 
 
             if expired_ids:
                 expired_notice = (
-                    "部分候选门客已超过保留期限，已自动离开"
+                    "部分候选门客已超过24小时保留期限，已自动离开"
                     if retained > 0
-                    else "所选候选门客已超过保留期限，已自动离开"
+                    else "所选候选门客已超过24小时保留期限，已自动离开"
                 )
-                error_message = f"{error_message}；{expired_notice}" if error_message else expired_notice
+                error_message = f"{error_message.rstrip('。；')}；{expired_notice}" if error_message else expired_notice
 
             if converted_ids:
                 manor.save(update_fields=["retainer_count"])
@@ -694,7 +694,7 @@ def convert_candidate_to_retainer(candidate: RecruitmentCandidate) -> int:
     if locked_candidate is None:
         raise RecruitmentCandidateStateError()
     if locked_candidate.created_at <= get_candidate_expiration_cutoff():
-        raise RecruitmentCandidateStateError(message="该候选门客已超过保留期限，已自动离开")
+        raise RecruitmentCandidateStateError(message="该候选门客已超过24小时保留期限，已自动离开")
 
     _ensure_retainer_capacity_available(manor)
     gained = _increment_retainer_count_locked(manor, retainers_to_add=RETAINERS_PER_CANDIDATE)

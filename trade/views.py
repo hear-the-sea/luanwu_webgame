@@ -56,7 +56,7 @@ def shop_buy_view(request: HttpRequest) -> HttpResponse:
         request,
         op="shop_buy",
         action_factory=lambda manor: buy_item(manor, parsed.item_key, parsed.quantity),
-        success_message=lambda result: f"成功购买 {result['item_name']} ×{result['quantity']}，花费 {result['total_cost']} 银两",
+        success_message=lambda result: f"成功购买 {result['item_name']} ×{result['quantity']}，花费 {result['total_cost']:,} 银两。",
         tab="shop",
         view="buy",
     )
@@ -81,7 +81,7 @@ def shop_sell_view(request: HttpRequest) -> HttpResponse:
         op="shop_sell",
         action_factory=lambda manor: sell_item(manor, parsed.item_key, parsed.quantity, binding_mode=binding_mode),
         success_message=lambda result: (
-            f"成功出售 {result['item_name']} ×{result['quantity']}，获得 {result['total_income']} 银两"
+            f"成功出售 {result['item_name']} ×{result['quantity']}，获得 {result['total_income']:,} 银两。"
         ),
         tab="shop",
         view="sell",
@@ -132,7 +132,7 @@ def deposit_troop_to_bank_view(request: HttpRequest) -> HttpResponse:
         request,
         op="bank_troop_deposit",
         transfer_action=troop_bank_service.deposit_troops_to_bank,
-        success_message=lambda result: f"已存入 {result['quantity']} 名{result['troop_name']}到钱庄",
+        success_message=lambda result: f"已存入 {result['quantity']} 名{result['troop_name']}到钱庄。",
     )
 
 
@@ -146,19 +146,21 @@ def withdraw_troop_from_bank_view(request: HttpRequest) -> HttpResponse:
         request,
         op="bank_troop_withdraw",
         transfer_action=troop_bank_service.withdraw_troops_from_bank,
-        success_message=lambda result: f"已从钱庄取出 {result['quantity']} 名{result['troop_name']}",
+        success_message=lambda result: f"已从钱庄取出 {result['quantity']} 名{result['troop_name']}到庄园。",
     )
 
 
 def _bulk_troop_bank_message(result: dict[str, Any], *, deposit: bool) -> str:
     message = (
-        f"已一键存入 {result['quantity']} 名护院到钱庄" if deposit else f"已从钱庄一键取出 {result['quantity']} 名护院"
+        f"已一键存入 {result['quantity']} 名护院到钱庄"
+        if deposit
+        else f"已从钱庄一键取出 {result['quantity']} 名护院到庄园"
     )
     if result["remaining"]:
         target = "钱庄" if deposit else "庄园（含募兵预留）"
         source = "庄园" if deposit else "钱庄"
         message += f"；{target}容量已满，剩余 {result['remaining']} 名护院仍保留在{source}"
-    return message
+    return f"{message}。"
 
 
 @login_required
@@ -209,7 +211,7 @@ def market_create_listing_view(request: HttpRequest) -> HttpResponse:
             manor, parsed.item_key, parsed.quantity, parsed.unit_price, parsed.duration
         ),
         success_message=lambda listing: (
-            f"成功上架 {listing.item_template.name} ×{parsed.quantity}，单价 {parsed.unit_price} 银两，"
+            f"成功上架 {listing.item_template.name} ×{parsed.quantity}，单价 {parsed.unit_price:,} 银两，"
             f"总价 {listing.total_price:,} 银两。上架时长 {listing.get_duration_display()}。"
             + (
                 "商品将在数分钟内随机公开展示（上架时长自公开起算）。"
@@ -306,9 +308,9 @@ def auction_bid_view(request: HttpRequest, slot_id: int) -> HttpResponse:
         op="auction_bid",
         action_factory=_place_bid,
         success_message=lambda is_first_bid: (
-            f"成功出价 {amount} 金条！您目前是最高出价者。"
+            f"成功出价 {amount} 金条！你目前处于中标范围内。"
             if is_first_bid
-            else f"成功加价至 {amount} 金条！您目前是最高出价者。"
+            else f"成功加价至 {amount} 金条！你目前处于中标范围内。"
         ),
         tab="auction",
     )

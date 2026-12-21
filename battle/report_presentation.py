@@ -119,6 +119,28 @@ def serialize_equipment_bonus_rows(raw_rows: Any) -> list[dict[str, Any]]:
     return rows
 
 
+_CITY_DEFENSE_LABELS: dict[str, str] = {
+    "arrow_tower": "箭塔",
+    "wall": "城墙",
+}
+
+
+def _is_internal_ascii_key(text: str) -> bool:
+    return bool(text) and text.isascii() and text == text.lower() and any(ch.isalpha() or ch == "_" for ch in text)
+
+
+def _resolve_city_defense_name(row: Mapping[str, Any]) -> str:
+    key = str(row.get("key") or "").strip()
+    if key in _CITY_DEFENSE_LABELS:
+        return _CITY_DEFENSE_LABELS[key]
+    name = str(row.get("name") or "").strip()
+    if name in _CITY_DEFENSE_LABELS:
+        return _CITY_DEFENSE_LABELS[name]
+    if name and not _is_internal_ascii_key(name):
+        return name
+    return "城防"
+
+
 def serialize_casualty_rows(raw_loss: Any) -> list[dict[str, Any]]:
     """Serialize positive casualty entries for the battle settlement table."""
     if not isinstance(raw_loss, Mapping):
@@ -140,9 +162,26 @@ def serialize_casualty_rows(raw_loss: Any) -> list[dict[str, Any]]:
         if lost <= 0:
             continue
 
-        label = str(raw_entry.get("label") or raw_entry.get("name") or raw_entry.get("key") or "").strip()
+        raw_label = str(raw_entry.get("label") or raw_entry.get("name") or "").strip()
+        raw_key = str(raw_entry.get("key") or "").strip()
+        label = ""
+        if raw_label:
+            if raw_label in _CITY_DEFENSE_LABELS:
+                label = _CITY_DEFENSE_LABELS[raw_label]
+            elif not _is_internal_ascii_key(raw_label):
+                label = raw_label
+        lookup_key = raw_key or (raw_label if _is_internal_ascii_key(raw_label) else "")
+        if not label and lookup_key:
+            label = _CITY_DEFENSE_LABELS.get(lookup_key, "")
+            if not label:
+                from .troops import load_troop_templates_from_yaml
+
+                label = str(load_troop_templates_from_yaml().get(lookup_key, {}).get("label") or "").strip()
         if not label:
-            continue
+            if raw_label or raw_key:
+                label = "未知单位"
+            else:
+                continue
         rows.append({"label": label, "lost": lost})
 
     rows.sort(key=lambda row: troop_display_sort_key("", row["label"]))
@@ -185,33 +224,25 @@ def serialize_city_defense_rows(rows: list[dict[str, Any]]) -> list[dict[str, An
         if max_hp <= 0:
             return ""
         if hp >= max_hp:
-            return "崭新的"
+            return "完好的"
         if hp < max_hp / 2:
-            return "破烂的"
+            return "残破的"
         return "受损的"
 
-    def _display_name(row: dict[str, Any], name: str, level: int, hp: int, max_hp: int) -> str:
-        key = str(row.get("key") or "")
-        if key == "arrow_tower":
-            base_name = "箭塔"
-        elif key == "wall":
-            base_name = "城墙"
-        else:
-            base_name = name
-        return f"{_condition_prefix(hp, max_hp)}{_grade(level)}{base_name}"
+    def _display_name(name: str, level: int, hp: int, max_hp: int) -> str:
+        return f"{_condition_prefix(hp, max_hp)}{_grade(level)}{name}"
 
     return [
         {
             "key": str(row.get("key") or ""),
-            "name": str(row.get("name") or row.get("key") or "城防"),
+            "name": _resolve_city_defense_name(row),
             "level": int(row.get("level") or 0),
             "hp": int(row.get("hp") or 0),
             "max_hp": int(row.get("max_hp") or 0),
             "attack": int(row.get("attack") or 0),
             "defense": int(row.get("defense") or 0),
             "display_name": _display_name(
-                row,
-                str(row.get("name") or row.get("key") or "城防"),
+                _resolve_city_defense_name(row),
                 int(row.get("level") or 0),
                 int(row.get("hp") or 0),
                 int(row.get("max_hp") or 0),
@@ -424,20 +455,28 @@ def build_report_title(report: "BattleReport", *, player_side: str, viewer_manor
     battle_type = str(getattr(report, "battle_type", "") or "").strip()
     if battle_type == "arena_ladder":
         if player_side == "defender" and report.manor_id != viewer_manor_id:
-            attacker_name = getattr(report.manor, "display_name", "") or (report.opponent_name or "").strip()
-            return f"群雄逐鹿 · {attacker_name or '对手'} 战报"
-        base_name = (report.opponent_name or "").strip() or "群雄逐鹿"
+            attacker_name = (getattr(report.manor, "display_name", "") or "").strip()
+            return f"群雄逐鹿 · {attacker_name or '神秘对手'} 战报"
+        base_name = (report.opponent_name or "").strip()
+        if not base_name:
+            return "群雄逐鹿战报"
         return f"群雄逐鹿 · {base_name} 战报"
 
     if player_side == "defender" and report.manor_id != viewer_manor_id:
-        attacker_name = getattr(report.manor, "display_name", "") or ""
-        return f"{attacker_name or report.opponent_name} 战报"
+        attacker_name = (getattr(report.manor, "display_name", "") or "").strip()
+        return f"{attacker_name or '神秘对手'} 战报"
     if battle_type == "arena_trial":
-        return (report.opponent_name or "").strip() or "演武秘境战报"
+        base_name = (report.opponent_name or "").strip()
+        if not base_name:
+            return "演武秘境战报"
+        return base_name if base_name.endswith("战报") else f"{base_name} 战报"
     if battle_type == "guild_boss":
-        base_name = (report.opponent_name or "").strip() or "帮会周常讨伐"
+        base_name = (report.opponent_name or "").strip()
+        if not base_name:
+            return "帮会周常讨伐战报"
         return f"{base_name} 讨伐战报"
-    return f"{report.opponent_name} 战报"
+    base_name = (report.opponent_name or "").strip() or "未知对手"
+    return f"{base_name} 战报"
 
 
 def build_arena_matchup_context(
@@ -561,7 +600,7 @@ def build_side_labels(*, player_side: str, winner: str | None) -> dict[str, Any]
                 "spectator_result": (
                     "本场结果：进攻方胜利"
                     if winner == "attacker"
-                    else "本场结果：防守方胜利" if winner == "defender" else "本场结果：不分胜负"
+                    else "本场结果：防守方胜利" if winner == "defender" else "本场结果：平局"
                 ),
             }
         )

@@ -1,7 +1,7 @@
 <div class="tw-modal-overlay" id="medicine-modal" style="display: none;">
     <div class="tw-modal-content guest-roster-modal guest-roster-modal--item">
         <div class="tw-modal-header guest-roster-modal__header">
-            <h3>选择药品</h3>
+            <h3>选择疗伤药品</h3>
             <button type="button" class="tw-modal-close close-medicine-modal">&times;</button>
         </div>
         <div class="tw-modal-body guest-roster-modal__body">
@@ -11,7 +11,7 @@
                 {% csrf_token %}
                 <input type="hidden" name="next" value="{% url 'guests:roster' %}">
                 <div class="tw-form-field">
-                    <label>选择药品</label>
+                    <label>选择疗伤药品</label>
                     <select name="item_id" class="tw-input">
                         {% for item in medicine_items %}
                         <option value="{{ item.id }}" data-item-name="{{ item.template.name }}">{{ item.template.name }}（×{{ item.quantity }}）</option>
@@ -23,7 +23,7 @@
                 </div>
             </form>
             {% else %}
-            <p class="tw-muted guest-roster-modal__empty">仓库暂无药品。</p>
+            <p class="tw-muted guest-roster-modal__empty">仓库暂无疗伤药品。</p>
             {% endif %}
         </div>
     </div>

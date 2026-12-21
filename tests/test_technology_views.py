@@ -187,7 +187,7 @@ class TestTechnologyViews:
         assert response.status_code == 302
         assert response.url == f"{reverse('gameplay:technology')}?tab=basic"
         messages = [str(m) for m in get_messages(response.wsgi_request)]
-        assert any("操作失败，请稍后重试" in m for m in messages)
+        assert any("操作失败，请稍后再试" in m for m in messages)
 
     def test_upgrade_technology_programming_error_bubbles_up(self, manor_with_user, monkeypatch):
         _manor, client = manor_with_user

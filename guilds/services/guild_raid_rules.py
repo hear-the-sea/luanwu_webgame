@@ -355,7 +355,7 @@ def can_attack_guild(*, attacker_guild, defender_guild, now=None) -> tuple[bool,
     if attacker_guild.pk == defender_guild.pk:
         return False, "不能攻击自己帮会"
     if abs(int(attacker_guild.level) - int(defender_guild.level)) > guild_constants.GUILD_PVP_MAX_TARGET_LEVEL_GAP:
-        return False, "目标帮会等级差超过允许范围"
+        return False, f"目标帮会等级差超过允许范围（最多相差 {guild_constants.GUILD_PVP_MAX_TARGET_LEVEL_GAP} 级）"
     if attacker_guild.newbie_protection_until and attacker_guild.newbie_protection_until > now:
         return False, "新帮保护期内无法发起攻击"
 
@@ -383,7 +383,7 @@ def can_attack_guild(*, attacker_guild, defender_guild, now=None) -> tuple[bool,
             window_label = _format_pair_window_label(pair_window)
             return False, f"{window_label}双方互战已达上限（{pair_max}次），请稍后再试"
     if int(attacker_guild.silver or 0) < guild_constants.GUILD_PVP_FIXED_ATTACK_COST_SILVER:
-        return False, f"帮会银两不足，需要{guild_constants.GUILD_PVP_FIXED_ATTACK_COST_SILVER}"
+        return False, f"帮会银两不足，需要 {guild_constants.GUILD_PVP_FIXED_ATTACK_COST_SILVER:,} 银两"
     return True, ""
 
 

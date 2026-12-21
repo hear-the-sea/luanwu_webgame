@@ -70,7 +70,7 @@ def test_arena_register_view_database_error_does_not_500(arena_client, monkeypat
     assert response.status_code == 302
     assert response.url == reverse("gameplay:arena")
     messages = [str(m) for m in get_messages(response.wsgi_request)]
-    assert any("操作失败，请稍后重试" in m for m in messages)
+    assert any("操作失败，请稍后再试" in m for m in messages)
 
 
 @pytest.mark.django_db
@@ -110,7 +110,7 @@ def test_arena_exchange_view_database_error_does_not_500(arena_client, monkeypat
     assert response.status_code == 302
     assert response.url == reverse("gameplay:arena")
     messages = [str(m) for m in get_messages(response.wsgi_request)]
-    assert any("操作失败，请稍后重试" in m for m in messages)
+    assert any("操作失败，请稍后再试" in m for m in messages)
 
 
 @pytest.mark.django_db

@@ -50,6 +50,18 @@ def test_folk_legends_reference_existing_skills_and_match_importer_and_migration
                 expected["base_hp"] = mission_rebalance_375.BOSS_BASE_HP_UPDATES[entry["key"]][1]
             assert {key: imported[key] for key in expected} == expected
             assert imported["recruitable"] is False
+    description_copy_updates = {
+        "guild_personal_shaolin_night_shadow": (
+            "八仙各执法宝渡海，惊动东海龙宫，惊涛骤起间水族封锁航道。帮会应邀遣人驰援，助众仙冲破海面围堵。\n\n"
+            "此战仅可派遣门客（不带护院）。蟹将横甲嘲讽护阵，虾兵先锋趁势突进双目标穿刺，东海龙王居中以龙吟横扫全局。"
+            "建议先集火破开蟹将防线，适合中期成型的蓝紫门客阵容稳步挑战。\n"
+        ),
+        "guild_personal_yanziwu_secret_letter": (
+            "沉香负斧独赴华山，欲劈绝壁救出三圣母，山门之外却已被天兵天将层层封锁。帮会义不容辞，派你率众牵制守军，为他争得劈山之机。\n\n"
+            "此战仅可派遣门客（不带护院）。梅山守将铁壁引敌，哮天犬残血愈战愈勇，二郎神兼具穿透强攻与稳步增伤。"
+            "需注意阵容续航与爆发配合，适合后期紫将队伍挑战，赢取丰厚帮会贡献与红宝石。\n"
+        ),
+    }
     for key, mission in MISSIONS.items():
         expected = {
             **rules.MISSION_DEFAULTS[key],
@@ -60,6 +72,8 @@ def test_folk_legends_reference_existing_skills_and_match_importer_and_migration
             **mission_rebalance_314.MISSION_UPDATES.get(key, {}),
             **mission_rebalance_375.MISSION_UPDATES.get(key, {}),
         }
+        if key in description_copy_updates:
+            expected["description"] = description_copy_updates[key]
         assert {field: value for field, value in mission.items() if field != "key"} == expected
         assert mission["guest_only"] and mission["mission_card_daily_limit"] == 0
         for enemy in mission["enemy_guests"]:

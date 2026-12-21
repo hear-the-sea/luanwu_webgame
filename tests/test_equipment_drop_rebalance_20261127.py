@@ -101,7 +101,8 @@ def test_all_orange_and_purple_equipment_have_active_obtainable_sources():
     orange_equips = {k for k, v in items.items() if v["effect_type"].startswith("equip_") and v["rarity"] == "orange"}
     purple_equips = {k for k, v in items.items() if v["effect_type"].startswith("equip_") and v["rarity"] == "purple"}
     assert len(orange_equips) == 57
-    assert len(purple_equips) == 77
+    # 含 0396 新增的紫色器械 equip_ruixue_sleigh（图纸打造）
+    assert len(purple_equips) == 78
     assert orange_equips - obtainable == set()
     assert purple_equips - obtainable == set()
 

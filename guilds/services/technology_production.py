@@ -13,6 +13,7 @@ from django.utils import timezone
 from core.utils.infrastructure import DATABASE_INFRASTRUCTURE_EXCEPTIONS
 from gameplay.models import Manor
 from gameplay.services.utils.messages import bulk_create_messages
+from gameplay.utils.template_loader import resolve_item_display_names_by_keys
 from guests.rarity import GUEST_RARITY_ORDER
 
 from .. import constants as guild_constants
@@ -113,7 +114,7 @@ def _send_production_shortage_notifications(
     guild_id: int,
     guild_name: str,
     deferred_tech_labels: list[str],
-    stopped_item_key: str,
+    stopped_item_label: str,
     silver_spent: int,
     grain_spent: int,
     remaining_silver: int,
@@ -122,9 +123,9 @@ def _send_production_shortage_notifications(
     """在事务提交后向帮会管理与成员发送欠维护提醒（每日最多一次，避免刷屏）。"""
     tech_text = "、".join(deferred_tech_labels) if deferred_tech_labels else "部分到期科技"
     summary_body = (
-        f"帮会【{guild_name}】今日科技产出维护资源不足（停止于 {stopped_item_key}；"
-        f"本次已消耗银两 {silver_spent}、粮食 {grain_spent}，"
-        f"剩余银两 {remaining_silver}、粮食 {remaining_grain}）。\n"
+        f"帮会【{guild_name}】今日科技产出维护资源不足（缺口物品：{stopped_item_label}；"
+        f"本次已消耗银两 {silver_spent:,}、粮食 {grain_spent:,}，"
+        f"剩余银两 {remaining_silver:,}、粮食 {remaining_grain:,}）。\n"
         f"以下科技未能完整产出，其冷却时间已保留，待资源补足后将继续结算：{tech_text}。"
     )
     try:
@@ -159,7 +160,7 @@ def _send_production_shortage_notifications(
         logger.exception(
             "Failed to send guild technology production shortage notification: guild_id=%s stopped_item=%s",
             guild_id,
-            stopped_item_key,
+            stopped_item_label,
         )
 
 
@@ -289,16 +290,24 @@ def process_guild_technology_production(guild_id: int, *, now=None) -> GuildProd
             )
 
         produced_item_count = sum(quantity for quantity, _cost in selected_items.values())
+        stopped_item_label = "某项产出物品"
+        deferred_labels: list[str] = []
         if stopped_item_key and deferred_techs:
-            deferred_summary = ",".join(deferred_tech_keys)
+            item_names = resolve_item_display_names_by_keys((stopped_item_key,))
+            stopped_item_label = str(item_names.get(stopped_item_key) or "某项产出物品")
+            deferred_labels = [
+                str((TECHNOLOGY_NODE_BY_KEY.get(tech.tech_key) or {}).get("name") or "某项科技")
+                for tech in deferred_techs
+            ]
+            deferred_summary = "、".join(deferred_labels)
             detail = (
-                f"，产出{produced_item_count}件，消耗银两{silver_spent}、粮食{grain_spent}"
+                f"，产出{produced_item_count}件，消耗银两{silver_spent:,}、粮食{grain_spent:,}"
                 if produced_item_count
                 else "，今日未产出"
             )
-            note = f"{shortage_marker}；停止于{stopped_item_key}{detail}，保留冷却({len(deferred_tech_keys)})：{deferred_summary}"
+            note = f"{shortage_marker}；缺口物品：{stopped_item_label}{detail}，保留冷却({len(deferred_tech_keys)})：{deferred_summary}"
         elif produced_item_count:
-            note = f"科技产出维护消耗银两{silver_spent}、粮食{grain_spent}，产出{produced_item_count}件"
+            note = f"科技产出维护消耗银两{silver_spent:,}、粮食{grain_spent:,}，产出{produced_item_count}件"
         else:
             note = "科技产出无可发放条目"
         if len(note) > 200:
@@ -324,18 +333,16 @@ def process_guild_technology_production(guild_id: int, *, now=None) -> GuildProd
             GuildTechnology.objects.bulk_update(completed_techs, ["last_production_at"])
 
         if stopped_item_key and deferred_techs and not already_notified_today:
-            deferred_labels = [
-                str((TECHNOLOGY_NODE_BY_KEY.get(tech.tech_key) or {}).get("name") or tech.tech_key)
-                for tech in deferred_techs
-            ]
             guild_id_snapshot = int(guild.pk)
             guild_name_snapshot = str(guild.name)
+            stopped_item_label_snapshot = stopped_item_label
+            deferred_labels_snapshot = list(deferred_labels)
             transaction.on_commit(
                 lambda: _send_production_shortage_notifications(
                     guild_id=guild_id_snapshot,
                     guild_name=guild_name_snapshot,
-                    deferred_tech_labels=deferred_labels,
-                    stopped_item_key=stopped_item_key,
+                    deferred_tech_labels=deferred_labels_snapshot,
+                    stopped_item_label=stopped_item_label_snapshot,
                     silver_spent=silver_spent,
                     grain_spent=grain_spent,
                     remaining_silver=remaining_silver,

@@ -86,7 +86,7 @@ def send_coop_settlement_messages(
     reward_body = (
         f"总伤害 {contribution.total_damage}，"
         f"首领伤害 {contribution.boss_damage}，"
-        f"排名第 {contribution.damage_rank}，"
+        f"排名第 {contribution.damage_rank} 名，"
         f"角斗币 {contribution.total_coins}。"
         f"{format_rare_drop_summary(contribution.rare_drop_item_key)}。"
         f"{format_mingjiao_reward_summary(getattr(contribution, 'reward_payload', {}) or {})}"

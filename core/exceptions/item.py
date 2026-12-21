@@ -75,8 +75,12 @@ class ItemNotConfiguredError(ItemError):
     def __init__(self, detail: str | None = None, *, message: str | None = None):
         public_message = message
         if public_message is None:
-            has_english = any("A" <= char <= "Z" or "a" <= char <= "z" for char in detail) if detail else False
-            public_message = detail if detail and not has_english else self.default_message
+            has_internal_marker = (
+                any(("A" <= char <= "Z" or "a" <= char <= "z" or char in "_./{}[]") for char in detail)
+                if detail
+                else False
+            )
+            public_message = detail if detail and not has_internal_marker else self.default_message
         super().__init__(public_message, detail=detail)
 
 

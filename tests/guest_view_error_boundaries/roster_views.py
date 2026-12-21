@@ -20,7 +20,7 @@ def test_dismiss_guest_view_database_error_degrades_with_message(django_user_mod
 
     assert response.status_code == 302
     assert response.url == reverse("guests:detail", args=[guest.pk])
-    assert "辞退失败：操作失败，请稍后重试" in messages(response)
+    assert "辞退失败：操作失败，请稍后再试" in messages(response)
 
 
 @pytest.mark.django_db

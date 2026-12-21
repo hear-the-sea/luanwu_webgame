@@ -192,7 +192,7 @@ def get_shop_items_for_display(manor: Manor | None = None) -> List[ShopItemDispl
                 unavailable_label = "售罄"
             elif daily_remaining <= 0:
                 available = False
-                unavailable_label = "今日已限购"
+                unavailable_label = "今日已达上限"
             else:
                 available = True
                 unavailable_label = "售罄"
@@ -516,7 +516,7 @@ def sell_item(manor: Manor, item_key: str, quantity: int, *, binding_mode: str =
             .first()
         )
         if inventory_item is None:
-            raise ItemInsufficientError(template.name, quantity, 0, message="您没有该物品")
+            raise ItemInsufficientError(template.name, quantity, 0, message="你没有该物品")
         if is_bound_sale:
             if inventory_item.bound_quantity < quantity:
                 raise ItemInsufficientError(

@@ -90,7 +90,7 @@ def arena_trial_challenge_view(request):
                     f"{item_names.get(str(k), '未知物品')}×{int(v)}" for k, v in bound_items.items() if int(v or 0) > 0
                 )
                 if item_desc:
-                    reward_notes.append(f"{item_desc}（已发往信箱）")
+                    reward_notes.append(f"{item_desc}（绑定，已发往消息中心）")
 
             improved = rewards.get("improved_best")
             if reward_notes:

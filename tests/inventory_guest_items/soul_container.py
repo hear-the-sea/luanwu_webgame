@@ -429,7 +429,7 @@ def test_use_soul_container_rejects_low_level_or_unsupported_rarity(django_user_
         status=GuestStatus.IDLE,
     )
 
-    with pytest.raises(GuestItemConfigurationError, match="绿色、蓝色或紫色门客"):
+    with pytest.raises(GuestItemConfigurationError, match="绿色、蓝色、紫色稀有度门客"):
         use_soul_container(manor, item, gray_guest.id)
 
     item.refresh_from_db()

@@ -301,8 +301,8 @@ def test_use_xidianka_resets_allocated_points_and_refunds_attribute_points(djang
     assert result["total_returned"] == 33
     assert result["details"] == {"force": 12, "intellect": 9, "defense": 7, "agility": 5}
     assert "返还 33 属性点" in result["_message"]
-    assert "武力-12" in result["_message"]
-    assert "智力-9" in result["_message"]
+    assert "收回武力12" in result["_message"]
+    assert "收回智力9" in result["_message"]
     assert not InventoryItem.objects.filter(pk=item.pk).exists()
 
 

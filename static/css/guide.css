@@ -269,6 +269,8 @@
   padding: 0 12px 4px 2px;
   overflow-y: auto;
   overscroll-behavior-y: contain;
+  touch-action: pan-y;
+  -webkit-overflow-scrolling: touch;
   scrollbar-gutter: stable;
   scrollbar-width: thin;
   scrollbar-color: #c5a67c transparent;

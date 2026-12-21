@@ -678,7 +678,7 @@ def test_dismiss_guest_rejects_injured_guest_still_in_active_mission(django_user
     )
     run.guests.add(guest)
 
-    with pytest.raises(GuestNotIdleError, match="活跃出征队列"):
+    with pytest.raises(GuestNotIdleError, match="仍在出征、个人任务或资源点占领中，无法辞退"):
         dismiss_guest(guest)
     assert Guest.objects.filter(pk=guest.pk).exists()
 

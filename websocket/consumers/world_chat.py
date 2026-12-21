@@ -58,8 +58,8 @@ class WorldChatConsumer(SingleSessionWebSocketMixin, AsyncJsonWebsocketConsumer)
     DISPLAY_NAME_CACHE_TTL = 300
     user_id: int | None = None
     display_name: str = ""
-    CHAT_UNAVAILABLE_MESSAGE = "世界频道暂时不可用，请稍后重试"
-    HISTORY_UNAVAILABLE_MESSAGE = "历史消息暂时不可用，已跳过历史记录加载"
+    CHAT_UNAVAILABLE_MESSAGE = "世界频道暂时不可用，请稍后再试"
+    HISTORY_UNAVAILABLE_MESSAGE = "历史消息暂时无法加载，新消息仍可正常收发"
 
     _history_degraded: bool = False
     _group_joined: bool = False
@@ -153,7 +153,7 @@ class WorldChatConsumer(SingleSessionWebSocketMixin, AsyncJsonWebsocketConsumer)
             )
             return
         if not allowed:
-            tip = "发送太快，请稍候再试"
+            tip = "发送太快，请稍后再试"
             if retry_after:
                 tip = f"发送太快，请 {retry_after} 秒后再试"
             await self.send_json(
@@ -325,7 +325,8 @@ class WorldChatConsumer(SingleSessionWebSocketMixin, AsyncJsonWebsocketConsumer)
     @websocket_db_sync_to_async
     def _create_world_chat_attempt(self, *, operation_id: str, raw_text: str) -> dict:
         if self.user_id is None:
-            raise WorldChatValidationError("用户编号必须是正整数")
+            logger.warning("World chat send rejected: missing user_id on consumer")
+            raise WorldChatValidationError("登录状态异常，请刷新页面后再试")
         with transaction.atomic():
             attempt, created = create_world_chat_attempt(
                 user_id=self.user_id,

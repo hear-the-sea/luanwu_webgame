@@ -107,6 +107,7 @@ DEVICE_TROOP_BONUS_DESIGN = {
     "equip_baxia": {"qiang": {"attack_pct": 0.015, "defense_pct": 0.04, "hp_pct": 0.02}},
     "equip_baize": {"jian": {"attack_pct": 0.03, "defense_pct": 0.02, "hp_pct": 0.01}},
     "equip_zhuyan": {"quan": {"attack_pct": 0.01, "defense_pct": 0.04, "hp_pct": 0.02}},
+    "equip_ruixue_sleigh": {troop_class: {"defense_pct": 0.01} for troop_class in ALL_DEVICE_TROOP_CLASSES},
 }
 
 EQUIPMENT_STORAGE_BY_RARITY = {"black": 50, "green": 75, "blue": 100, "purple": 150, "orange": 200}
@@ -199,6 +200,8 @@ STRATEGIC_ITEM_STORAGE = {
     "sengoku_card_mori_motonari": 1,
     "sengoku_card_sanada_masayuki": 1,
     "sengoku_card_ishida_mitsunari": 1,
+    # 0391 迁移与 data/items/skill_books.yaml 明确将其仓储占用设为 100
+    "book_ningfeng_zhiying": 100,
 }
 
 
@@ -452,7 +455,7 @@ def test_work_chests_include_starter_equipment_rewards():
 def test_blueprint_material_costs_enforce_collection_gates():
     items = _load_item_templates()
     recipes = _load_forge_blueprints()
-    assert len(recipes) == 51
+    assert len(recipes) == 52
 
     orange_gaolu_costs = {
         "blueprint_feiyuan": 7,

@@ -148,7 +148,7 @@ def start_troop_recruitment_view(request: HttpRequest) -> HttpResponse:
     quantity = safe_positive_int(request.POST.get("quantity"), default=None)
 
     if not troop_key:
-        messages.error(request, "请选择兵种")
+        messages.error(request, "请选择护院")
         return _recruitment_redirect(selected_category, selected_page)
     if quantity is None:
         messages.error(request, "无效的数量")
@@ -159,8 +159,11 @@ def start_troop_recruitment_view(request: HttpRequest) -> HttpResponse:
 
         recruitment = start_troop_recruitment(manor, troop_key, quantity)
         quantity_text = f"×{recruitment.quantity}" if recruitment.quantity > 1 else ""
+        from gameplay.selectors.recruitment import _format_duration_cn
+
         messages.success(
-            request, f"{recruitment.troop_name}{quantity_text} 开始募兵，预计 {recruitment.actual_duration} 秒后完成"
+            request,
+            f"{recruitment.troop_name}{quantity_text} 开始募兵，预计 {_format_duration_cn(recruitment.actual_duration)} 后完成",
         )
     except GameError as exc:
         _handle_known_recruitment_error(request, exc)

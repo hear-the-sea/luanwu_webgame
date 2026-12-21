@@ -126,7 +126,8 @@ def _validate_relocation_state(manor: Manor, *, now: datetime | None = None) -> 
 def _consume_relocation_order_locked(locked_manor: Manor) -> None:
     relocation_order = ItemTemplate.objects.filter(key=RELOCATION_ORDER_ITEM_KEY).first()
     if relocation_order is None:
-        raise RelocationError("迁城令道具未配置")
+        logger.error("Relocation order item template missing: key=%s", RELOCATION_ORDER_ITEM_KEY)
+        raise RelocationError("迁城令暂不可用，请稍后重试或联系客服")
 
     inventory_item = (
         InventoryItem.objects.select_for_update()
@@ -139,7 +140,7 @@ def _consume_relocation_order_locked(locked_manor: Manor) -> None:
         .first()
     )
     if inventory_item is None or inventory_item.quantity < RELOCATION_ORDER_COST:
-        raise RelocationError("您没有迁城令，请前往乱舞商城购买")
+        raise RelocationError("你没有迁城令，请前往乱舞商城购买")
 
     from gameplay.services.inventory.core import consume_inventory_item_locked
 
@@ -216,7 +217,7 @@ def relocate_manor(manor: Manor, new_region: str, *, consume_item: bool = True) 
                             kind=Message.Kind.SYSTEM,
                             title="庄园迁移成功",
                             body=(
-                                f"您的庄园已从「{old_region_name}（{old_x}, {old_y}）」"
+                                f"你的庄园已从「{old_region_name}（{old_x}, {old_y}）」"
                                 f"迁移至「{new_region_name}（{new_x}, {new_y}）」，"
                                 f"迁移冷却时间为 {PVPConstants.RELOCATION_COOLDOWN_DAYS} 天。"
                             ),
@@ -266,4 +267,4 @@ def _generate_unique_coordinate(
         if not query.exists():
             return x, y
 
-    raise RelocationError("无法生成唯一坐标，请稍后重试")
+    raise RelocationError("目标地区当前过于拥挤，暂无空余位置，请稍后重试或选择其他地区")

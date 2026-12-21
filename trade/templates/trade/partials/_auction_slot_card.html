@@ -22,7 +22,7 @@
                     </span>
                     {% endif %}
                     {% if slot.bid_info.winner_count > 1 %}
-                    <span class="tw-auction-tag tw-auction-tag--multi">多人均价</span>
+                    <span class="tw-auction-tag tw-auction-tag--multi" title="多人竞拍时，所有中标者均按最低中标价统一结算">末位同价</span>
                     {% endif %}
                     {% if slot.is_hot %}
                     <span class="tw-auction-tag tw-auction-tag--hot">激战中</span>
@@ -37,11 +37,11 @@
                     {% endif %}
                 </div>
                 {% if slot.last_sold_price %}
-                <p class="tw-auction-ref-price">起拍 {{ slot.starting_price }} 金条（+{{ slot.min_increment }}）· 上轮成交 {{ slot.last_sold_price }} 金条</p>
+                <p class="tw-auction-ref-price">起拍 {{ slot.starting_price }} 金条 · 每次至少加 {{ slot.min_increment }} · 上次成交 {{ slot.last_sold_price }} 金条</p>
                 {% elif slot.item_template.key == 'red_ruby' %}
-                <p class="tw-auction-ref-price">起拍 {{ slot.starting_price }} 金条 / {{ slot.bundle_quantity|default:1 }} 颗 · 可捐入帮会仓库</p>
+                <p class="tw-auction-ref-price">起拍 {{ slot.starting_price }} 金条 · 每次至少加 {{ slot.min_increment }} · 每份 {{ slot.bundle_quantity|default:1 }} 颗，可捐入帮会仓库</p>
                 {% else %}
-                <p class="tw-auction-ref-price">起拍价：{{ slot.starting_price }} 金条（步长 +{{ slot.min_increment }}）</p>
+                <p class="tw-auction-ref-price">起拍 {{ slot.starting_price }} 金条 · 每次至少加 {{ slot.min_increment }}</p>
                 {% endif %}
             </div>
             <div class="tw-item-tooltip">

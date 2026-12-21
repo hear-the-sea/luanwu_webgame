@@ -1,22 +1,22 @@
 {% extends "guilds/base.html" %}
 {% load static %}
 
-{% block title %}捐赠记录 - {{ guild.name }}{% endblock %}
+{% block title %}帮会捐献记录 - {{ guild.name }}{% endblock %}
 
 {% block guild_content %}
 <section class="dashboard">
     <div class="tw-section-header">
         <div>
-            <h1>捐赠记录</h1>
+            <h1>帮会捐献记录</h1>
             <p class="caption">{{ guild.name }}</p>
         </div>
         <div class="flex gap-2">
-            <a href="{% url 'guilds:detail' guild.id %}?donate=1" class="tw-btn-primary">捐赠资源</a>
+            <a href="{% url 'guilds:detail' guild.id %}?donate=1" class="tw-btn-primary">捐献资源</a>
         </div>
     </div>
 
     <section class="tw-card">
-        <h2>最近捐赠（50条）</h2>
+        <h2>最近捐献（50 条，护院捐献不在此表列出）</h2>
         {% if logs %}
             <div class="tw-guild-table-wrap">
             <table class="tw-table">
@@ -24,9 +24,9 @@
                     <tr>
                         <th>成员</th>
                         <th>资源类型</th>
-                        <th>捐赠数量</th>
-                        <th>获得贡献</th>
-                        <th>捐赠时间</th>
+                        <th>捐献数量</th>
+                        <th>获得贡献度</th>
+                        <th>捐献时间</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -48,7 +48,7 @@
                             {% elif log.resource_type == 'red_ruby' %}
                                 <span>红宝石</span>
                             {% else %}
-                                {{ log.resource_type }}
+                                其他资源
                             {% endif %}
                         </td>
                         <td>{{ log.amount|floatformat:0 }}</td>

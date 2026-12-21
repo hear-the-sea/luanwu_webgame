@@ -60,7 +60,7 @@ def require_guild_member(view_func: Callable) -> Callable:
     def wrapped(request, *args, **kwargs):
         member = _get_active_guild_member(request.user)
         if member is None:
-            messages.error(request, "您不在帮会中")
+            messages.error(request, "你不在帮会中")
             return redirect("guilds:hall")
         # 将成员对象附加到 request 上，方便视图使用
         # 注意：业务层应使用 select_for_update 重新获取最新状态
@@ -91,10 +91,10 @@ def require_guild_manager(view_func: Callable) -> Callable:
     def wrapped(request, *args, **kwargs):
         member = _get_active_guild_member(request.user)
         if member is None:
-            messages.error(request, "您不在帮会中")
+            messages.error(request, "你不在帮会中")
             return redirect("guilds:hall")
         if not member.can_manage:
-            messages.error(request, "您没有管理权限")
+            messages.error(request, "你没有管理权限")
             return redirect("guilds:detail", guild_id=member.guild_id)
         # 注意：业务层应使用 select_for_update 重新获取最新状态
         request.guild_member = member
@@ -124,7 +124,7 @@ def require_guild_leader(view_func: Callable) -> Callable:
     def wrapped(request, *args, **kwargs):
         member = _get_active_guild_member(request.user)
         if member is None:
-            messages.error(request, "您不在帮会中")
+            messages.error(request, "你不在帮会中")
             return redirect("guilds:hall")
         if not member.is_leader:
             messages.error(request, "只有帮主可以执行此操作")

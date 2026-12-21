@@ -41,6 +41,9 @@ def test_shenyi_poxu_book_matches_snapshot_and_has_only_requested_sources():
     expected_book = {"key": migration.BOOK_KEY, "image": "skill3.png", **migration.BOOK_DEFAULTS}
     if migration.BOOK_KEY in polish_376.ITEM_DESCRIPTION_UPDATES:
         expected_book["description"] = polish_376.ITEM_DESCRIPTION_UPDATES[migration.BOOK_KEY][1]
+    # YAML catalog unified "秘笈" -> "秘术" while historical migrations 0199/0376 remain immutable.
+    expected_book["name"] = expected_book["name"].replace("秘笈", "秘术")
+    expected_book["description"] = expected_book["description"].replace("秘笈", "秘术")
     for field, expected in expected_book.items():
         assert row[field] == expected
     sources = {

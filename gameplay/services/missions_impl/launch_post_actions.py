@@ -47,6 +47,7 @@ def build_defender_setup_and_drop_table(
     normalize_guest_configs: Callable[[Any], List[Any]],
     normalize_mapping: Callable[[Any], Dict[str, object]],
     now: datetime | None = None,
+    scaling_snapshot: Any = None,
 ) -> tuple[dict, Dict[str, object]]:
     if mission.is_defense:
         return {"troop_loadout": loadout}, {}
@@ -74,6 +75,16 @@ def build_defender_setup_and_drop_table(
             field_name="drop_table",
             normalize_mapping=normalize_mapping,
         ),
+    )
+
+    from .prestige_scaling import apply_scaling_snapshot_to_setup
+
+    defender_setup, drop_table = apply_scaling_snapshot_to_setup(
+        defender_setup,
+        drop_table,
+        scaling_snapshot,
+        normalize_guest_configs=normalize_guest_configs,
+        normalize_mapping=normalize_mapping,
     )
 
     if getattr(mission, "key", None) == "jingyanggang":

@@ -14,10 +14,11 @@ from django.utils import timezone
 logger = logging.getLogger(__name__)
 
 DEFAULT_MAINTENANCE_ALLOWED_USERNAMES = ("admin",)
-DEFAULT_MAINTENANCE_REOPEN_DISPLAY = "12月24日 晚上 9:00"
-DEFAULT_MAINTENANCE_NEW_URL = "https://luanwu.raywish.cn"
-DEFAULT_MAINTENANCE_NEW_DOMAIN = "luanwu.raywish.cn"
-DEFAULT_MAINTENANCE_LEGACY_DOMAIN = "luanwu.top"
+DEFAULT_MAINTENANCE_REOPEN_DISPLAY = "待定"
+DEFAULT_MAINTENANCE_SHOW_DOMAIN_NOTICE = False
+DEFAULT_MAINTENANCE_NEW_URL = ""
+DEFAULT_MAINTENANCE_NEW_DOMAIN = ""
+DEFAULT_MAINTENANCE_LEGACY_DOMAIN = ""
 
 MAINTENANCE_EXEMPT_EXACT_PATHS = frozenset(
     {
@@ -141,11 +142,14 @@ def _extract_request_hostname(request: HttpRequest) -> str:
     return host.split(":", 1)[0].strip().lower()
 
 
-def get_maintenance_display_config() -> dict[str, str]:
+def get_maintenance_display_config() -> dict[str, Any]:
     reopen_display = str(
         getattr(settings, "SITE_MAINTENANCE_REOPEN_DISPLAY", DEFAULT_MAINTENANCE_REOPEN_DISPLAY)
         or DEFAULT_MAINTENANCE_REOPEN_DISPLAY
     ).strip()
+    show_domain_notice = bool(
+        getattr(settings, "SITE_MAINTENANCE_SHOW_DOMAIN_NOTICE", DEFAULT_MAINTENANCE_SHOW_DOMAIN_NOTICE)
+    )
     new_url = str(
         getattr(settings, "SITE_MAINTENANCE_NEW_URL", DEFAULT_MAINTENANCE_NEW_URL) or DEFAULT_MAINTENANCE_NEW_URL
     ).strip()
@@ -160,6 +164,7 @@ def get_maintenance_display_config() -> dict[str, str]:
     custom_message = str(getattr(settings, "SITE_MAINTENANCE_MESSAGE", "") or "").strip()
     return {
         "reopen_display": reopen_display,
+        "show_domain_notice": show_domain_notice,
         "new_url": new_url,
         "new_domain": new_domain,
         "legacy_domain": legacy_domain,
@@ -169,11 +174,13 @@ def get_maintenance_display_config() -> dict[str, str]:
 
 def build_maintenance_error_message() -> str:
     cfg = get_maintenance_display_config()
-    legacy_hint = f"旧网址（{cfg['legacy_domain']}）即将作废" if cfg["legacy_domain"] else "旧网址即将作废"
-    return (
-        f"服务器停服维护中，预计开服时间：{cfg['reopen_display']}。"
-        f"请收藏并改用新网址 {cfg['new_domain']}，{legacy_hint}。"
-    )
+    if cfg["show_domain_notice"] and cfg["new_domain"]:
+        legacy_hint = f"旧网址（{cfg['legacy_domain']}）即将作废" if cfg["legacy_domain"] else "旧网址即将作废"
+        return (
+            f"服务器停服维护中，预计恢复时间：{cfg['reopen_display']}。"
+            f"请收藏并改用新网址 {cfg['new_domain']}，{legacy_hint}。"
+        )
+    return f"服务器停服维护中，预计恢复时间：{cfg['reopen_display']}，感谢你的理解与支持。"
 
 
 def get_maintenance_template_context(request: HttpRequest) -> dict[str, Any]:

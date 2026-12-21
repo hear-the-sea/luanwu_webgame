@@ -195,6 +195,9 @@
 .arena-trial .at-guest-scroll {
   max-height: 16.5rem;
   overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  -webkit-overflow-scrolling: touch;
   padding: 1px;
 }
 
@@ -330,6 +333,7 @@
   max-height: var(--at-five-rows-height, 326px);
   overflow-y: auto;
   overflow-x: auto;
+  overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
   scrollbar-width: thin;
   scrollbar-color: rgba(139, 69, 19, 0.25) transparent;

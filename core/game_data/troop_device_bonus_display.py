@@ -137,6 +137,6 @@ def format_aggregated_troop_device_bonus(raw_bonuses: Any) -> str:
     return _format_stats_by_class(
         raw_bonuses,
         normalize_stats=_normalize_aggregated_stats,
-        separator="；",
-        spaced=True,
+        separator="、",
+        spaced=False,
     )

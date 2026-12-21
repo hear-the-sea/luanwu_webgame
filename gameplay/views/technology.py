@@ -129,7 +129,10 @@ def cancel_technology_upgrade_view(request: HttpRequest, tech_key: str) -> HttpR
     try:
         cancelled = cancel_technology_upgrade(manor, tech_key)
         if cancelled:
-            messages.success(request, "科技升级已取消，已退还 80% 已消耗银两（不产生声望）")
+            messages.success(
+                request,
+                "科技升级已取消，已按 80%（向下取整）退还已消耗银两（受银库上限封顶，超出部分将丢失；不产生声望）",
+            )
         else:
             messages.info(request, "该科技升级已完成或已不在进行中，无法取消")
     except DatabaseError as exc:

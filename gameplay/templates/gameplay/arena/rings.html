@@ -9,10 +9,10 @@
 {% block arena_body %}
 <div class="arena-rings">
     <div class="ring-toolbar">
-        <div class="ring-tags"><span>门客最多 {{ ring_rules.max_guests }} 名</span><span>虚拟配兵</span><span>科技满级</span><span>赛后换阵</span></div>
+        <div class="ring-tags"><span>门客最多 {{ ring_rules.max_guests }} 名</span><span>自由配兵</span><span>科技满级</span><span>赛后换阵</span></div>
     </div>
 
-    <div class="ring-daybar"><span>今日发起挑战 <b>{{ ring_daily.challenges|default:0 }} / {{ ring_rules.daily_challenges }}</b></span><span>纯玩家对战测试 · 不发放奖励、不损耗实际门客</span></div>
+    <div class="ring-daybar"><span>今日发起挑战 <b>{{ ring_daily.challenges|default:0 }} / {{ ring_rules.daily_challenges }}</b></span><span>切磋试阵专用 · 不发放奖励、不损兵伤将</span></div>
 
     <div class="ring-stage-grid">
     {% for row in ring_rows %}
@@ -82,7 +82,7 @@
     <details class="ring-quick-rules">
         <summary>玩法说明<span>点击展开</span></summary>
         <div>
-            <p>每任 {{ ring_tenure_hours }} 小时，每人占一台。赢了接任，平局留任；下台 {{ ring_return_minutes }} 分钟后可再争原台。</p>
+            <p>每任 {{ ring_tenure_hours }} 小时，每人同时限守一座擂台。赢了接任，平局留任；下台 {{ ring_return_minutes }} 分钟后可再争原台。</p>
             <p>演武台仅用于玩家间阵容对战测试，不发放角斗币、春秋币或其他奖励；查看对手阵容免费。</p>
             <p>对同一任擂主，每人最多挑战 {{ ring_rules.max_tenure_challenges }} 次，两次挑战间隔 10 分钟；更换擂主后重新计算。每日最多发起 {{ ring_rules.daily_challenges }} 次挑战。擂主赛后可换阵。最多上阵 {{ ring_rules.max_guests }} 名门客，护院无需持有，总数受门客带兵上限限制。挑战免费，参战无损；战斗科技满级，器械加成生效。赛事保留 24 小时。</p>
         </div>

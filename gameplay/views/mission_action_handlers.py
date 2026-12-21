@@ -78,7 +78,7 @@ def handle_accept_mission(
             messages.success(request, f"{mission.name} 已出征，战报稍后送达。")
 
     def _on_lock_conflict() -> HttpResponse:
-        messages.warning(request, "任务请求处理中，请稍候重试")
+        messages.warning(request, "任务请求处理中，请稍后再试")
         return _mission_redirect()
 
     def _on_known_error(exc: Exception) -> HttpResponse:
@@ -136,10 +136,10 @@ def handle_retreat_mission(
     def _perform_retreat() -> None:
         request_retreat_fn(run)
         eta = format_local_eta(run.return_at)
-        messages.info(request, f"{run.mission.name} 已撤退，预计返程：{eta}")
+        messages.info(request, f"{run.mission.name} 已撤退，预计归队：{eta}")
 
     def _on_lock_conflict() -> HttpResponse:
-        messages.warning(request, "任务请求处理中，请稍候重试")
+        messages.warning(request, "任务请求处理中，请稍后再试")
         return _home_redirect()
 
     def _on_known_error(exc: Exception) -> HttpResponse:
@@ -201,7 +201,7 @@ def handle_retreat_scout(
         messages.info(request, f"侦察 {record.defender.display_name} 已撤退，探子正在返程")
 
     def _on_lock_conflict() -> HttpResponse:
-        messages.warning(request, "任务请求处理中，请稍候重试")
+        messages.warning(request, "任务请求处理中，请稍后再试")
         return _home_redirect()
 
     def _on_known_error(exc: Exception) -> HttpResponse:
@@ -260,7 +260,7 @@ def handle_use_mission_card(
         messages.success(request, f"使用任务卡成功，{mission.name} 今日次数+1")
 
     def _on_lock_conflict() -> HttpResponse:
-        messages.warning(request, "任务请求处理中，请稍候重试")
+        messages.warning(request, "任务请求处理中，请稍后再试")
         return _mission_redirect()
 
     def _on_known_error(exc: Exception) -> HttpResponse:

@@ -343,11 +343,31 @@ def test_register_page_uses_concise_hero_copy(client):
     assert response.status_code == 200
     content = response.content.decode()
     assert "建立你的庄园势力" in content
-    assert "完成注册并验证邮箱后，开启你的春秋霸业吧~" in content
+    assert "完成注册并验证邮箱后，开启你的春秋霸业。" in content
     assert "新玩家招募" not in content
     assert "初始赠送基础资源" not in content
     assert "地区将影响地图首页默认显示范围" not in content
     assert "后续可通过成长与策略拓展势力" not in content
+
+
+@pytest.mark.django_db
+def test_register_page_shows_multi_account_ban_warning(client, settings):
+    response = client.get(reverse("accounts:register"))
+
+    assert response.status_code == 200
+    content = response.content.decode()
+    assert 'class="tw-alert-warning mt-4 text-sm" role="note"' in content
+    assert "多账号封禁警告：" in content
+    assert "每人最多允许拥有 <strong>2</strong> 个账号" in content
+    assert "第 <strong>3</strong> 个及以上" in content
+    assert "冻结或封禁" in content
+
+    settings.ANTI_ALT_MAX_ALLOWED_ACCOUNTS = 3
+    updated_response = client.get(reverse("accounts:register"))
+    updated_content = updated_response.content.decode()
+    assert updated_response.status_code == 200
+    assert "每人最多允许拥有 <strong>3</strong> 个账号" in updated_content
+    assert "第 <strong>4</strong> 个及以上" in updated_content
 
 
 def _build_login_request(remote_addr: str = "127.0.0.1"):

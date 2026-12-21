@@ -88,9 +88,9 @@ def expire_listings_queryset(
                     message_payload = {
                         "manor": seller,
                         "kind": "system",
-                        "title": "【交易过期】您的物品已退回",
+                        "title": "【交易过期】你的物品已退回",
                         "body": (
-                            f"您上架的 {item_name} ×{quantity} 已过期，物品已直接退回仓库。\n\n"
+                            f"你上架的 {item_name} ×{quantity} 已过期，物品已直接退回仓库。\n\n"
                             f"挂单信息：\n"
                             f"- 物品：{item_name}\n"
                             f"- 数量：{quantity}\n"
@@ -102,7 +102,7 @@ def expire_listings_queryset(
                     }
                     notify_payload = {
                         "kind": "market_expired",
-                        "title": "【交易过期】您的物品已退回",
+                        "title": "【交易过期】你的物品已退回",
                         "item_name": item_name,
                         "item_key": item_key,
                         "quantity": quantity,

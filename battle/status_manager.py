@@ -132,39 +132,45 @@ def apply_battle_heal(
 
                     # 同时恢复对应的HP
                     # HP 状态保持整数，单兵小数生命只用于换算恢复量。
+                    old_hp = unit.hp
                     healed_hp = int(heal_strength * per_unit_hp)
-                    max_hp = getattr(unit, "max_hp", unit.hp)
-                    unit.hp = min(max_hp, unit.hp + healed_hp)
+                    max_hp = getattr(unit, "max_hp", old_hp)
+                    unit.hp = min(max_hp, old_hp + healed_hp)
+                    actual_healed = unit.hp - old_hp
 
+                    if actual_healed > 0 or heal_strength > 0:
+                        heals.append(
+                            {
+                                "unit": unit.name,
+                                "side": unit.side,
+                                "healed": actual_healed,
+                                "source_guest_id": getattr(unit, "guest_id", None),
+                                "heal_strength": heal_strength,
+                                "new_hp": unit.hp,
+                                "new_strength": unit.troop_strength,
+                                "effect": "五气朝元",
+                                "unit_state": snapshot_unit_state(unit),
+                            }
+                        )
+            # 门客：恢复HP
+            else:
+                old_hp = unit.hp
+                healed = int(old_hp * heal_amount_ratio)
+                max_hp = getattr(unit, "max_hp", old_hp)
+                unit.hp = min(max_hp, old_hp + healed)
+                actual_healed = unit.hp - old_hp
+                if actual_healed > 0:
                     heals.append(
                         {
                             "unit": unit.name,
                             "side": unit.side,
-                            "healed": healed_hp,
+                            "healed": actual_healed,
                             "source_guest_id": getattr(unit, "guest_id", None),
-                            "heal_strength": heal_strength,
                             "new_hp": unit.hp,
-                            "new_strength": unit.troop_strength,
                             "effect": "五气朝元",
                             "unit_state": snapshot_unit_state(unit),
                         }
                     )
-            # 门客：恢复HP
-            else:
-                healed = int(unit.hp * heal_amount_ratio)
-                max_hp = getattr(unit, "max_hp", unit.hp)
-                unit.hp = min(max_hp, unit.hp + healed)
-                heals.append(
-                    {
-                        "unit": unit.name,
-                        "side": unit.side,
-                        "healed": healed,
-                        "source_guest_id": getattr(unit, "guest_id", None),
-                        "new_hp": unit.hp,
-                        "effect": "五气朝元",
-                        "unit_state": snapshot_unit_state(unit),
-                    }
-                )
     return heals
 
 

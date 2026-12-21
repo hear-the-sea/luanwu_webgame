@@ -13,7 +13,7 @@ def test_snapshot_guest_uses_max_hp_as_capacity():
         "maximum": 1000,
         "percent": 25,
         "status": "danger",
-        "status_label": "状态濒危",
+        "status_label": "生命危急",
     }
 
 
@@ -47,7 +47,7 @@ def test_snapshot_clamps_depleted_state_to_zero():
     assert state["current"] == 0
     assert state["percent"] == 0
     assert state["status"] == "empty"
-    assert state["status_label"] == "状态耗尽"
+    assert state["status_label"] == "生命耗尽"
 
 
 def test_snapshot_clamps_recovered_state_to_capacity():

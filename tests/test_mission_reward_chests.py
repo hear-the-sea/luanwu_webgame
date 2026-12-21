@@ -288,13 +288,13 @@ def test_all_current_and_legacy_task_chests_display_task_chest_category():
         "huashan_wulin_chest",
     }
     boxes = [entry for key, entry in ITEMS.items() if key.startswith("mission_chest_") or key in legacy_keys]
-    assert len(boxes) == 54
+    assert len(boxes) == 59
     for entry in boxes:
         template = ItemTemplate(key=entry["key"], effect_type=entry["effect_type"])
         assert InventoryItem(template=template).category_display == "任务宝箱"
     for key in ["work_chest_small", "work_chest_medium", "work_chest_large"]:
         template = ItemTemplate(key=key, effect_type=ITEMS[key]["effect_type"])
-        assert InventoryItem(template=template).category_display == "帮会打工箱"
+        assert InventoryItem(template=template).category_display == "帮会与打工箱"
 
 
 def test_chest_preview_sorts_across_groups_by_actual_probability_without_showing_it():

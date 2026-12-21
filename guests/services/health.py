@@ -147,13 +147,13 @@ def _normalize_positive_health_int(raw_value: Any, *, contract_name: str) -> int
 
 def _normalize_positive_medicine_int(raw_value: Any) -> int:
     if raw_value is None or isinstance(raw_value, bool):
-        raise GuestItemConfigurationError("道具未配置有效恢复值")
+        raise GuestItemConfigurationError("该药品信息异常，暂不可用于疗伤，请联系管理员")
     try:
         parsed_value = int(raw_value)
     except (TypeError, ValueError) as exc:
-        raise GuestItemConfigurationError("道具未配置有效恢复值") from exc
+        raise GuestItemConfigurationError("该药品信息异常，暂不可用于疗伤，请联系管理员") from exc
     if parsed_value <= 0:
-        raise GuestItemConfigurationError("道具未配置有效恢复值")
+        raise GuestItemConfigurationError("该药品信息异常，暂不可用于疗伤，请联系管理员")
     return parsed_value
 
 
@@ -161,7 +161,7 @@ def resolve_medicine_heal_amount(item: InventoryItem) -> int:
     """按统一领域规则解析药品的 HP 恢复量。"""
     payload = item.template.effect_payload
     if not isinstance(payload, dict):
-        raise GuestItemConfigurationError("道具未配置有效恢复值")
+        raise GuestItemConfigurationError("该药品信息异常，暂不可用于疗伤，请联系管理员")
     return _normalize_positive_medicine_int(payload.get("hp"))
 
 
@@ -185,7 +185,7 @@ def quote_medicine_item_for_guest(
     if item_quantity <= 0:
         raise InsufficientStockError(item.template.name, 1, item_quantity)
     if not getattr(guest, "pk", None) or int(guest.manor_id) != int(manor.pk):
-        raise GuestOwnershipError(message="门客不存在或不属于您的庄园")
+        raise GuestOwnershipError(message="门客不存在或不属于你的庄园")
 
     heal_amount = resolve_medicine_heal_amount(item)
     if guest.status not in {GuestStatus.IDLE, GuestStatus.INJURED}:
@@ -584,7 +584,7 @@ def validate_medicine_use_quote(
     if not isinstance(expected, MedicineUseQuote) or not isinstance(actual, MedicineUseQuote):
         raise TypeError("medicine quotes must be MedicineUseQuote values")
     if actual != expected:
-        raise GuestItemConfigurationError("药品使用条件已变化，请重试")
+        raise GuestItemConfigurationError("门客状态或药品数量已发生变化，请刷新后重试")
 
 
 def apply_medicine_item_for_guest_locked(
@@ -603,7 +603,7 @@ def apply_medicine_item_for_guest_locked(
         or expected_quote.guest_id != int(guest_id)
         or expected_quote.item_id != int(item_id)
     ):
-        raise GuestItemConfigurationError("药品使用条件已变化，请重试")
+        raise GuestItemConfigurationError("门客状态或药品数量已发生变化，请刷新后重试")
 
     from core.utils.db_locks import self_lock_targets
 
@@ -615,7 +615,7 @@ def apply_medicine_item_for_guest_locked(
         .first()
     )
     if not locked_guest:
-        raise GuestOwnershipError(message="门客不存在或不属于您的庄园")
+        raise GuestOwnershipError(message="门客不存在或不属于你的庄园")
 
     return _apply_medicine_to_locked_objects(
         manor,
@@ -643,7 +643,7 @@ def _apply_medicine_to_locked_objects(
     if expected_heal_amount is not None and quote.heal_amount != (
         _normalize_positive_medicine_int(expected_heal_amount)
     ):
-        raise GuestItemConfigurationError("药品使用条件已变化，请重试")
+        raise GuestItemConfigurationError("门客状态或药品数量已发生变化，请刷新后重试")
     if expected_quote is not None:
         validate_medicine_use_quote(expected_quote, quote)
 

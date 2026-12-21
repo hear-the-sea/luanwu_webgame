@@ -249,7 +249,7 @@ test("initResourceNodeDeployPage previews merged multiplier and ETA in reinforce
 
   // Merged: (2+1)=3 guests => +0.135, (200+200)=400 troops => +0.10 => 0.6 + 0.135 + 0.10 = 0.835 => 83.5%
   assert.equal(summaryMultiplier.textContent, "83.5%");
-  assert.match(capacityStatus.textContent, /合流后总计 3将 \/ 400护院/);
+  assert.match(capacityStatus.textContent, /合流后总计 3 名门客 \/ 400 名护院/);
   assert.equal(submitBtn.disabled, false);
 });
 
@@ -283,5 +283,56 @@ test("formatEstimatedDepleteSummary accounts for remaining hold cap, daily 12h o
       2.5,
     ),
     "约 1 小时 48 分钟采空",
+  );
+});
+
+test("mobile resource node deploy modal and standalone page use single-layer scroll containment", () => {
+  const fs = require("node:fs");
+  const path = require("node:path");
+  const css = fs.readFileSync(path.resolve(__dirname, "../../../src/input.css"), "utf8");
+  const mapHtml = fs.readFileSync(
+    path.resolve(__dirname, "../../../gameplay/templates/gameplay/map.html"),
+    "utf8",
+  );
+
+  assert.doesNotMatch(
+    mapHtml,
+    /id="resource-node-deploy-modal-body"[^>]*aria-live=/,
+  );
+  assert.match(
+    css,
+    /\.full-layout:has\(\[data-map-page\]\) > \.content-area\.is-rn-deploy-modal-open\s*\{[\s\S]*?overflow-y:\s*hidden;[\s\S]*?-webkit-overflow-scrolling:\s*auto;/,
+  );
+  assert.match(
+    css,
+    /\.tw-modal-overlay\.tw-rn-deploy-overlay\s*\{[\s\S]*?env\(safe-area-inset-top[\s\S]*?overflow-y:\s*auto;[\s\S]*?overscroll-behavior:\s*contain;/,
+  );
+  assert.match(
+    css,
+    /\.tw-rn-deploy-modal\s*\{[\s\S]*?min-height:\s*0;[\s\S]*?90dvh/,
+  );
+  assert.match(
+    css,
+    /\.tw-rn-deploy-modal-header\s*\{[\s\S]*?flex:\s*0 0 auto;/,
+  );
+  assert.match(
+    css,
+    /\.tw-rn-deploy-modal-body\s*\{[\s\S]*?flex:\s*1 1 auto;[\s\S]*?min-height:\s*0;[\s\S]*?overscroll-behavior:\s*contain;[\s\S]*?touch-action:\s*pan-y;[\s\S]*?-webkit-overflow-scrolling:\s*touch;/,
+  );
+  assert.match(
+    css,
+    /@media \(max-width:\s*899px\)\s*\{\s*\.tw-rn-deploy-shell \.tw-rn-modal-scroll,\s*\.tw-rn-deploy-shell\.is-modal \.tw-rn-modal-scroll\s*\{\s*max-height:\s*none;\s*overflow-y:\s*visible;\s*scrollbar-gutter:\s*auto;/,
+  );
+  assert.match(
+    css,
+    /@media \(max-width:\s*899px\)[\s\S]*?\.tw-rn-deploy-shell \.tw-raid-troop-input\s*\{\s*font-size:\s*16px;/,
+  );
+  assert.match(
+    css,
+    /@media \(max-width:\s*480px\)[\s\S]*?\.tw-rn-deploy-shell \.tw-raid-troop-controls\s*\{\s*grid-template-columns:\s*repeat\(4,\s*minmax\(0,\s*1fr\)\);/,
+  );
+  assert.match(
+    css,
+    /@media \(min-width:\s*900px\) and \(max-height:\s*520px\)[\s\S]*?\.tw-rn-deploy-shell\.is-modal \.tw-rn-modal-scroll\s*\{\s*max-height:\s*none;/,
   );
 });

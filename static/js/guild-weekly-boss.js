@@ -68,14 +68,14 @@
         const overCap = state.totalTroops > state.totalCapacity && state.totalTroops > 0;
         if (troopSummary) {
             troopSummary.textContent = overCap
-                ? "已配置兵力：" + state.totalTroops + "（超出上限 " + state.totalCapacity + "）"
-                : "已配置兵力：" + state.totalTroops + " / " + state.totalCapacity;
+                ? "已配置护院：" + state.totalTroops + "（超出上限 " + state.totalCapacity + "）"
+                : "已配置护院：" + state.totalTroops + " / " + state.totalCapacity;
             troopSummary.classList.toggle("is-over", overCap);
         }
 
         if (errorEl) {
             if (overCap) {
-                errorEl.textContent = "配置护院总数超出已选门客带兵上限（" + state.totalCapacity + "），请适当下调后再出刀。";
+                errorEl.textContent = "配置护院总数超出已选门客带兵上限（" + state.totalCapacity + "），请适当下调后再出战。";
                 errorEl.hidden = false;
             } else {
                 errorEl.hidden = true;

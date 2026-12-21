@@ -87,7 +87,7 @@ def test_exchange_arena_reward_gladiator_chest_respects_daily_limit():
 
     exchange_arena_reward(manor, "gladiator_chest", quantity=2)
 
-    with pytest.raises(ArenaRewardLimitError, match="角斗士宝箱 今日最多可兑换 2 次"):
+    with pytest.raises(ArenaRewardLimitError, match="角斗士宝箱今日最多可兑换 2 次"):
         exchange_arena_reward(manor, "gladiator_chest", quantity=1)
 
 
@@ -103,7 +103,7 @@ def test_exchange_arena_reward_rejects_random_blueprint_when_rarity_pool_is_empt
     manor.save(update_fields=["arena_coins"])
     monkeypatch.setattr("gameplay.services.arena.exchange_helpers.load_blueprint_catalog", lambda: {})
 
-    with pytest.raises(ArenaExchangeError, match="图纸兑换配置无效"):
+    with pytest.raises(ArenaExchangeError, match="该图纸兑换暂不可用，请稍后重试"):
         exchange_arena_reward(manor, "blueprint_blue_exchange", quantity=1)
 
     manor.refresh_from_db()
@@ -234,9 +234,9 @@ def test_exchange_arena_reward_wulin_chest_respects_weekly_limit(monkeypatch):
     assert result.granted_items == {"chunqiu_coin": 20}
     assert InventoryItem.objects.filter(manor=manor, template__key="chunqiu_coin", quantity=20).exists()
     message = Message.objects.filter(manor=manor, title="竞技场兑换成功：武林宝箱").latest("created_at")
-    assert "获得物品：春秋币×20" in message.body
+    assert "物品已入库：春秋币×20" in message.body
 
-    with pytest.raises(ArenaRewardLimitError, match="武林宝箱 本周最多可兑换 2 次"):
+    with pytest.raises(ArenaRewardLimitError, match="武林宝箱本周最多可兑换 2 次"):
         exchange_arena_reward(manor, "wulin_chest", quantity=1)
 
     manor.refresh_from_db()
@@ -408,7 +408,7 @@ def test_exchange_arena_reward_blue_to_purple_pill_respects_60_day_limit():
     assert reward.period_limit == 1
 
     # 一次兑换 2 个应直接被 60 天限购拦截且不扣币
-    with pytest.raises(ArenaRewardLimitError, match="蓝转紫丸子 每 60 天最多可兑换 1 次"):
+    with pytest.raises(ArenaRewardLimitError, match="蓝转紫丸子每 60 天最多可兑换 1 次"):
         exchange_arena_reward(manor, "blue_to_purple_pill_exchange", quantity=2)
     manor.refresh_from_db()
     assert manor.arena_coins == 50000
@@ -422,12 +422,12 @@ def test_exchange_arena_reward_blue_to_purple_pill_respects_60_day_limit():
     assert InventoryItem.objects.filter(manor=manor, template__key="blue_to_purple_pill", quantity=1).exists()
 
     # 当日及第 59 天内再次兑换均被拦截
-    with pytest.raises(ArenaRewardLimitError, match="蓝转紫丸子 每 60 天最多可兑换 1 次"):
+    with pytest.raises(ArenaRewardLimitError, match="蓝转紫丸子每 60 天最多可兑换 1 次"):
         exchange_arena_reward(manor, "blue_to_purple_pill_exchange", quantity=1)
 
     record = ArenaExchangeRecord.objects.get(manor=manor, reward_key="blue_to_purple_pill_exchange")
     ArenaExchangeRecord.objects.filter(pk=record.pk).update(created_at=timezone.now() - timedelta(days=59))
-    with pytest.raises(ArenaRewardLimitError, match="蓝转紫丸子 每 60 天最多可兑换 1 次"):
+    with pytest.raises(ArenaRewardLimitError, match="蓝转紫丸子每 60 天最多可兑换 1 次"):
         exchange_arena_reward(manor, "blue_to_purple_pill_exchange", quantity=1)
 
     # 满 60 天后恢复可兑换
@@ -478,7 +478,7 @@ def test_exchange_arena_reward_green_to_blue_pill_respects_30_day_limit():
 
     record = ArenaExchangeRecord.objects.get(manor=manor, reward_key="green_to_blue_pill_exchange")
     ArenaExchangeRecord.objects.filter(pk=record.pk).update(created_at=timezone.now() - timedelta(days=29))
-    with pytest.raises(ArenaRewardLimitError, match="绿转蓝丸子 每 30 天最多可兑换 1 次"):
+    with pytest.raises(ArenaRewardLimitError, match="绿转蓝丸子每 30 天最多可兑换 1 次"):
         exchange_arena_reward(manor, "green_to_blue_pill_exchange", quantity=1)
 
     ArenaExchangeRecord.objects.filter(pk=record.pk).update(created_at=timezone.now() - timedelta(days=30, minutes=1))
@@ -525,7 +525,7 @@ def test_exchange_arena_reward_xisuidan_respects_weekly_limit():
     assert InventoryItem.objects.get(manor=manor, template__key="xisuidan").quantity == 1
     assert ArenaExchangeRecord.objects.get(manor=manor, reward_key="xisuidan_exchange").quantity == 1
 
-    with pytest.raises(ArenaRewardLimitError, match="洗髓丹 本周最多可兑换 1 次"):
+    with pytest.raises(ArenaRewardLimitError, match="洗髓丹本周最多可兑换 1 次"):
         exchange_arena_reward(manor, "xisuidan_exchange", quantity=1)
 
     manor.refresh_from_db()

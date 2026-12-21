@@ -863,7 +863,8 @@ def test_pre_commit_database_error_in_v2_maintenance_records_failed_not_commit_u
         key=BotRuntimeRoutingState.GLOBAL_KEY,
         defaults={"bootstrap_mode": "v2_active", "maintenance_mode": "v2_active", "calibration_routes": []},
     )
-    record_safety_heartbeat("safety_monitor", now=FIXED_NOW)
+    now = timezone.now()
+    record_safety_heartbeat("safety_monitor", now=now)
     profile = _make_bot_profile(django_user_model, username="vp_pre_commit_fail", prestige=3000)
     BotProfile.objects.filter(pk=profile.pk).update(policy_checksum=release.checksum)
 
@@ -875,9 +876,9 @@ def test_pre_commit_database_error_in_v2_maintenance_records_failed_not_commit_u
     with pytest.raises(DatabaseError) as exc_info:
         maintenance_orchestration.maintain_virtual_player_v2(
             profile.id,
-            now=FIXED_NOW,
+            now=now,
             trigger=MaintenanceTrigger.ARENA_ACCELERATION,
-            _safety_started_at=FIXED_NOW,
+            _safety_started_at=now,
         )
     assert getattr(exc_info.value, "_vp_commit_known_rolled_back", False) is True
 

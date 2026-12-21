@@ -75,7 +75,7 @@
                                   action="{% url 'gameplay:cancel_equipment_forging' production.id %}"
                                   class="m-0 js-production-cancel-form"
                                   data-confirm-title="取消锻造"
-                                  data-confirm-message="取消后不会获得产物，将退还 80% 已消耗的材料（不产生声望）。确定取消吗？"
+                                  data-confirm-message="取消后不会获得产物，将退还 80% 已消耗的材料（向下取整）。确定取消吗？"
                                   data-confirm-ok-text="确认取消">
                                 {% csrf_token %}
                                 <input type="hidden" name="next" value="{{ request.get_full_path }}">
@@ -151,7 +151,7 @@
                             {% elif not recipe.is_unlocked %}
                             <button type="button" class="tw-btn-secondary w-full" disabled>锻造技不足</button>
                             {% else %}
-                            <button type="button" class="tw-btn-secondary w-full" disabled>材料不足</button>
+                            <button type="button" class="tw-btn-secondary w-full" disabled>材料或金条不足</button>
                             {% endif %}
                         </form>
                     </article>
@@ -251,7 +251,7 @@
                             {% if item.can_afford %}
                             <button type="submit" class="tw-btn-primary w-full">锻造</button>
                             {% else %}
-                            <button type="button" class="tw-btn-secondary w-full" disabled>材料不足</button>
+                            <button type="button" class="tw-btn-secondary w-full" disabled>材料或金条不足</button>
                             {% endif %}
                             {% endif %}
                         </form>
@@ -279,7 +279,7 @@
             </div>
         </section>
     {% elif current_mode == 'reforge' %}
-        <p class="production-option-detail">绿色与蓝色装备仅消耗对应品质锻造材料，紫色与橙色装备额外消耗 1 根金条，按首次产出概率重新随机装备前缀（70% 获得随机前缀，30% 恢复无前缀基础装备）；仅继承被重铸装备自身的绑定状态，材料与金条的绑定状态不影响产物。当前可用金条：<strong>{{ reforge_available_gold_bars|default:0 }}</strong> 根。</p>
+        <p class="production-option-detail">绿色与蓝色装备仅消耗对应稀有度锻造材料，紫色与橙色装备额外消耗 1 根金条，按首次产出概率重新随机装备前缀（70% 获得随机前缀，30% 恢复无前缀基础装备）；仅继承被重铸装备自身的绑定状态，材料与金条的绑定状态不影响产物。当前可用金条：<strong>{{ reforge_available_gold_bars|default:0 }}</strong> 根。</p>
         <section class="production-panel">
             <div class="production-panel-heading">
                 <h2>装备前缀重铸</h2>
@@ -341,13 +341,13 @@
                                         <option value="unbound">非绑定({{ equip.unbound_quantity }})</option>
                                     </select>
                                 </div>
-                                <button type="submit" class="tw-btn-primary w-full">重铸</button>
+                                <button type="submit" class="tw-btn-primary w-full">重铸前缀</button>
                                 {% else %}
                                 <input type="hidden" name="binding_mode" value="{{ equip.default_binding_mode }}">
                                 <button type="submit" class="tw-btn-primary w-full">重铸前缀</button>
                                 {% endif %}
                             {% else %}
-                            <button type="button" class="tw-btn-secondary w-full" disabled>材料不足</button>
+                            <button type="button" class="tw-btn-secondary w-full" disabled>材料或金条不足</button>
                             {% endif %}
                         </form>
                     </article>

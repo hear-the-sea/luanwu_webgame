@@ -231,7 +231,7 @@ def test_bulk_guest_healing_view_reports_partial_result(manor_with_user):
     assert response.status_code == 302
     assert response.url == reverse("guests:roster")
     messages = [str(message) for message in get_messages(response.wsgi_request)]
-    assert any("疗伤道具不足" in message for message in messages)
+    assert any("疗伤药品不足" in message for message in messages)
 
 
 @pytest.mark.django_db
@@ -251,7 +251,7 @@ def test_guest_roster_places_batch_healing_button_next_to_salary_controls(manor_
 
     assert response.status_code == 200
     assert 'id="heal-all-guests-form"' in response.content.decode()
-    assert "一键疗伤 (1人)" in response.content.decode()
+    assert "一键疗伤（1名）" in response.content.decode()
 
 
 @pytest.mark.django_db
