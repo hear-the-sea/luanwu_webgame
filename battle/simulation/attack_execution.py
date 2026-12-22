@@ -750,8 +750,11 @@ def _perform_guest_attack(
         )
 
     before_events: list[dict[str, Any]] = []
-    from ..skills import consume_pending_genie_wish_event
+    from ..skills import consume_pending_genie_wish_event, consume_pending_silenced_event
 
+    silenced_event = consume_pending_silenced_event(actor)
+    if silenced_event is not None:
+        before_events.append(silenced_event)
     genie_wish_event = consume_pending_genie_wish_event(actor)
     if genie_wish_event is not None:
         before_events.append(genie_wish_event)

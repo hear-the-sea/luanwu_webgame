@@ -22,7 +22,7 @@
                 </p>
             </div>
             <div class="tw-rn-deploy-quick-meta">
-                <span class="tw-rn-meta-pill">行军 {{ travel_minutes }} 分钟</span>
+                <span class="tw-rn-meta-pill" data-rn-travel-pill>行军 {{ travel_minutes }} 分钟</span>
                 <span class="tw-rn-meta-pill">消耗 {{ action_points_cost }} 行动力</span>
                 {% if max_expeditions %}
                 <span class="tw-rn-meta-pill">行动位 {{ active_expedition_count }} / {{ max_expeditions }}</span>
@@ -128,7 +128,9 @@
                                    name="guest_ids"
                                    value="{{ guest.id }}"
                                    data-rn-guest
-                                   data-troop-capacity="{{ guest.troop_capacity }}">
+                                   data-agility="{{ guest.agility }}"
+                                   data-troop-capacity="{{ guest.troop_capacity }}"{% if guest.has_rudolph_sleigh_express %}
+                                   data-rudolph-express="1"{% endif %}>
                             <span class="tw-raid-guest-card">
                                 <span class="tw-guest-avatar">
                                     {% if guest.avatar_url %}

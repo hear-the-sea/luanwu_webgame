@@ -38,6 +38,11 @@ STATUS_DEFINITIONS: Dict[str, Dict[str, Any]] = {
         "skip_action": False,
         "agility_multiplier": 0.70,
     },
+    "silenced": {
+        "label": "气急败坏",
+        "message": "气急败坏，忘掉招式只能普攻",
+        "skip_action": False,
+    },
 }
 
 
@@ -64,6 +69,19 @@ def get_agility_multiplier(unit: "Combatant") -> float:
         if isinstance(payload, dict) and payload.get("active", 0) > 0:
             multiplier *= float(STATUS_DEFINITIONS.get(status, {}).get("agility_multiplier", 1.0))
     return multiplier
+
+
+def is_unit_silenced(unit: Any, *, include_pending: bool = False) -> bool:
+    """判断单位是否处于「气急败坏」（沉默：禁止主动技能、强制普攻）状态。"""
+    statuses = getattr(unit, "status_effects", None)
+    if not isinstance(statuses, dict):
+        return False
+    payload = statuses.get("silenced")
+    if not isinstance(payload, dict):
+        return False
+    if int(payload.get("active", 0) or 0) > 0:
+        return True
+    return include_pending and int(payload.get("pending", 0) or 0) > 0
 
 
 def cleanup_status_effects(combatant: "Combatant") -> None:

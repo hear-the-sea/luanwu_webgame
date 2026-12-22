@@ -3,6 +3,7 @@ const assert = require("node:assert/strict");
 
 const {
   calculateGatheringMultiplier,
+  calculateResourceNodeTravelTime,
   formatEstimatedDepleteSummary,
 } = require("../resource-node-deploy-page.js");
 
@@ -335,4 +336,95 @@ test("mobile resource node deploy modal and standalone page use single-layer scr
     css,
     /@media \(min-width:\s*900px\) and \(max-height:\s*520px\)[\s\S]*?\.tw-rn-deploy-shell\.is-modal \.tw-rn-modal-scroll\s*\{\s*max-height:\s*none;/,
   );
+});
+
+test("calculateResourceNodeTravelTime matches backend agility, march order, Rudolph, and time_scale rules", () => {
+  const baseCfg = { base_travel_time_seconds: 1800, is_under_march_order: false, time_scale_multiplier: 1.0 };
+  assert.equal(calculateResourceNodeTravelTime(baseCfg, [0], false).seconds, 1800);
+  // Every 12 agility reduces 1%: 360 => -30% => 1260s, 720 => -60% => 720s
+  assert.equal(calculateResourceNodeTravelTime(baseCfg, [360], false).seconds, 1260);
+  assert.equal(calculateResourceNodeTravelTime(baseCfg, [720], false).seconds, 720);
+  // 900 agility still caps at 60% reduction
+  assert.equal(calculateResourceNodeTravelTime(baseCfg, [900], false).seconds, 720);
+  // Mixed squad average agility (120 + 360) / 2 = 240 => -20% => 1440s
+  assert.equal(calculateResourceNodeTravelTime(baseCfg, [120, 360], false).seconds, 1440);
+  // Combined with march order (-20%) and Rudolph (-15%): 720 -> 576 -> 489
+  const marchCfg = { base_travel_time_seconds: 1800, is_under_march_order: true, time_scale_multiplier: 1.0 };
+  assert.equal(calculateResourceNodeTravelTime(marchCfg, [720], true).seconds, 489);
+  // With time_scale_multiplier=2.0: 720 / 2 = 360; < 1.0 (0.5): 720 / 0.5 = 1440
+  assert.equal(calculateResourceNodeTravelTime({ ...baseCfg, time_scale_multiplier: 2.0 }, [720], false).seconds, 360);
+  assert.equal(calculateResourceNodeTravelTime({ ...baseCfg, time_scale_multiplier: 0.5 }, [720], false).seconds, 1440);
+});
+
+test("initResourceNodeDeployPage updates travel pill text and tooltip live for agility, march order, and Rudolph", () => {
+  const { initResourceNodeDeployPage } = require("../resource-node-deploy-page.js");
+
+  function makeEl({ value = "", checked = false, dataset = {}, textContent = "" } = {}) {
+    const listeners = new Map();
+    return {
+      value,
+      checked,
+      dataset,
+      textContent,
+      title: "",
+      disabled: false,
+      addEventListener(type, fn) {
+        listeners.set(type, fn);
+      },
+      dispatch(type, evt = {}) {
+        const fn = listeners.get(type);
+        if (fn) return fn({ preventDefault() {}, ...evt });
+        return undefined;
+      },
+    };
+  }
+
+  const guest1 = makeEl({ value: "301", dataset: { agility: "150", troopCapacity: "100", rudolphExpress: "1" } });
+  const travelPill = makeEl({ textContent: "行军 24.0 分钟" });
+  const selectedCount = makeEl();
+  const troopCapacityEl = makeEl();
+  const capacityStatus = makeEl();
+  const submitBtn = makeEl({ textContent: "出兵占领" });
+  const configEl = {
+    textContent: JSON.stringify({
+      pool_base_hours: 9.0,
+      remaining_ratio: 1.0,
+      max_hold_hours: 12.0,
+      base_travel_time_seconds: 1800,
+      is_under_march_order: true,
+      time_scale_multiplier: 1.0,
+      multiplier_config: {},
+    }),
+  };
+
+  const form = makeEl({ dataset: { deployApiUrl: "/deploy/", nodeId: "1", maxSquadSize: "5" } });
+  form.querySelectorAll = (sel) => (sel === "[data-rn-guest]" ? [guest1] : []);
+  form.querySelector = (sel) => ({
+    "[data-rn-selected-count]": selectedCount,
+    "[data-rn-troop-capacity]": troopCapacityEl,
+    "[data-rn-capacity-status]": capacityStatus,
+    "[data-rn-submit]": submitBtn,
+  }[sel] || null);
+  const container = {
+    querySelector(sel) {
+      if (sel === "[data-resource-node-deploy-page]") return form;
+      if (sel === "#resource-node-deploy-config") return configEl;
+      if (sel === "[data-rn-travel-pill]") return travelPill;
+      return null;
+    },
+    querySelectorAll: () => [],
+  };
+
+  initResourceNodeDeployPage(container, { showGameToast() {} });
+  assert.equal(travelPill.textContent, "行军 24.0 分钟");
+  guest1.checked = true;
+  guest1.dispatch("change");
+  // 150 agi => -12.5% => 1575s; march order => ceil(1260) = 1260s; Rudolph => 1071s = 17分钟51秒
+  assert.equal(travelPill.textContent, "行军 17分钟51秒");
+  assert.equal(travelPill.title, "平均敏捷 150，减免 12.5% · 行军令 -20% · 雪夜特急 -15%");
+
+  guest1.checked = false;
+  guest1.dispatch("change");
+  assert.equal(travelPill.textContent, "行军 24.0 分钟");
+  assert.equal(travelPill.title, "");
 });

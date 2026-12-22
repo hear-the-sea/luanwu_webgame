@@ -337,7 +337,7 @@
             </form>
             <form method="post" action="{% url 'gameplay:delete_all_messages' %}" id="delete-all-form">
                 {% csrf_token %}
-                <button type="submit" class="btn-danger btn-small">清空全部（跳过未领附件）</button>
+                <button type="submit" class="btn-danger btn-small">清空全部</button>
             </form>
         </div>
     </div>
@@ -434,7 +434,7 @@
                     <button type="submit" form="message-form" formaction="{% url 'gameplay:delete_messages' %}" class="btn-danger btn-small">删除所选</button>
                     <form method="post" action="{% url 'gameplay:delete_read_messages' %}" id="delete-read-form" style="margin:0;">
                         {% csrf_token %}
-                        <button type="submit" class="btn-danger btn-small">删除已读（跳过未领附件）</button>
+                        <button type="submit" class="btn-danger btn-small">删除已读</button>
                     </form>
                 </div>
             </div>

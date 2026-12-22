@@ -2498,10 +2498,20 @@ def finalize_resource_node_return(
         occ.completed_at = current_time
         occ.save(update_fields=["status", "completed_at", "troops_released"])
 
+        overflow_payload = normalize_yield_dict({"resources": overflow_resources, "items": overflow_items})
+        hermit_outcome = occ.hermit_outcome or {}
+        has_any_yield = yield_has_assets(total_yield)
+        has_any_loss = yield_has_assets(occ.lost_to_robbery)
+        has_any_overflow = yield_has_assets(overflow_payload)
+        has_hermit_outcome = bool(hermit_outcome.get("triggered"))
+        is_empty_return = not (has_any_yield or has_any_loss or has_any_overflow or has_hermit_outcome)
+        if occ.end_reason == ResourceNodeOccupation.EndReason.BATTLE_LOST and is_empty_return:
+            # 占领/抢夺失败抵达时已发送战报消息，无收益无损失的空返不再补发结算邮件。
+            return True
+
         node = occ.node
         reason_label = occ.get_end_reason_display() or "返程归队"
         yield_text = _format_yield_text({"resources": granted_resources, "items": granted_items})
-        overflow_payload = normalize_yield_dict({"resources": overflow_resources, "items": overflow_items})
         squad_noun = "增援部队" if occ.is_reinforcement else "部队"
         rules_cfg = get_resource_node_config().rules
         early_loss_pct = int(round(max(0.0, 1.0 - float(rules_cfg.early_recall_keep_ratio)) * 100))
@@ -2511,15 +2521,14 @@ def finalize_resource_node_return(
         ]
         if yield_has_assets({"resources": granted_resources, "items": granted_items}):
             lines.append(f"本次已自动入库收益：{yield_text}")
-        if yield_has_assets(occ.lost_to_robbery):
+        if has_any_loss:
             if occ.end_reason == ResourceNodeOccupation.EndReason.MANUAL_RECALL:
                 lines.append(f"本次提前召回损耗（{early_loss_pct}%）：{_format_yield_text(occ.lost_to_robbery)}")
             else:
                 lines.append(f"本次被抢夺/遗落收益（{robbery_pct}%）：{_format_yield_text(occ.lost_to_robbery)}")
-        if yield_has_assets(overflow_payload):
+        if has_any_overflow:
             lines.append(f"仓库空间不足，以下溢出物资已附于本消息附件中：{_format_yield_text(overflow_payload)}")
-        hermit_outcome = occ.hermit_outcome or {}
-        if hermit_outcome.get("triggered"):
+        if has_hermit_outcome:
             if hermit_outcome.get("kind") == "hermit":
                 lines.append(
                     f"山野奇遇：你结缘了隐士「{hermit_outcome.get('guest_name', '隐士')}」，请前往消息中心查收专属隐士领取消息！"
@@ -2538,12 +2547,13 @@ def finalize_resource_node_return(
             mail_attachments["resources"] = overflow_payload["resources"]
         if overflow_payload["items"]:
             mail_attachments["items"] = overflow_payload["items"]
-        mail_kind = Message.Kind.REWARD if yield_has_assets(total_yield) else Message.Kind.SYSTEM
-        mail_title = (
-            f"增援部队归队：{node.tier}级「{node.name}」"
-            if occ.is_reinforcement and not yield_has_assets(total_yield)
-            else f"资源点收益结算：{node.tier}级「{node.name}」"
-        )
+        mail_kind = Message.Kind.REWARD if has_any_yield else Message.Kind.SYSTEM
+        if occ.is_reinforcement and not has_any_yield:
+            mail_title = f"增援部队归队：{node.tier}级「{node.name}」"
+        elif is_empty_return:
+            mail_title = f"出征部队归队：{node.tier}级「{node.name}」"
+        else:
+            mail_title = f"资源点收益结算：{node.tier}级「{node.name}」"
         # 收益结算邮件绝不绑定 battle_report，避免 view_message 跳转战报页导致结算明细与溢出附件无法查看/领取。
         create_message(
             manor=locked_manor,

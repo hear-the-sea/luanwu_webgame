@@ -341,12 +341,13 @@ def _validate_passive_config(
                         "lowest_hp_guest",
                         "highest_defense_guest",
                         "highest_agility",
+                        "highest_attack_unsilenced_guest",
                     }:
                         result.add(
                             file,
                             option_path,
                             "expected 'lowest_hp_ratio', 'lowest_hp_guest', 'highest_defense_guest', "
-                            "or 'highest_agility'",
+                            "'highest_agility', or 'highest_attack_unsilenced_guest'",
                         )
                 elif key == "support_effect":
                     if kind == "passive":

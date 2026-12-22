@@ -1329,14 +1329,14 @@ skills:
   - key: iron_wall_heart
     name: 铁壁心法
     rarity: green
-    description: 回合开始时，若自身生命不低于35%，有50%概率使自身本回合所受伤害降低30%。
+    description: 回合开始时，若自身生命不低于35%，有75%概率使自身本回合所受伤害降低20%。
     kind: passive
     required_level: 20
     required_defense: 115
     passive_config:
       triggers:
         - timing: round_start
-          chance: 0.5
+          chance: 0.75
           conditions:
             hp_ratio_gte: 0.35
           effects:
@@ -1344,7 +1344,7 @@ skills:
               log_name: 铁壁心法
               message: 获得减伤
             - type: modify_incoming_damage
-              value: 0.70
+              value: 0.80
               target_scope: self
 
   - key: desperate_beast
@@ -1701,7 +1701,7 @@ skills:
   - key: santa_overloaded_delivery
     name: 超载派送
     rarity: purple
-    description: 按战斗回合（自先攻回合起计第1回合）生效：第1~2回合背负超重礼袋，有效敏捷-10%、所受直接伤害-15%，每次实际受击且存活时颠出礼盒叠1层「颠礼」（最多3层，每层直接伤害+6%，满层+18%）；自第3回合起抛空礼袋卸除负重与减伤，有效敏捷+22%并保留已叠「颠礼」增伤直至战斗结束（第3回合起不再叠层）。
+    description: 按战斗回合（自先攻回合起计第1回合）生效：第1~2回合背负超重礼袋，有效敏捷-10%、所受伤害-15%，每次实际受击且存活时颠出礼盒叠1层「颠礼」（最多3层，每层伤害+6%，满层+18%）；自第3回合起抛空礼袋卸除负重与减伤，有效敏捷+22%并保留已叠「颠礼」增伤直至战斗结束（第3回合起不再叠层）。
     kind: passive
     passive_config: {triggers: []}
 
@@ -1936,4 +1936,43 @@ skills:
     rarity: purple
     kind: passive
     description: 每场战斗首次受到致命伤害时，保留1点生命，立即净化自身所有异常状态，且本回合内无法被选中并免疫所有伤害与异常状态；下回合自身敏捷提高100%，且下一次行动造成的伤害提升20%。当己方场上仅剩貂蝉存活时，该效果无法触发，且已生效的无法选中与免疫状态立即失效。
+    passive_config: {}
+
+  # ---------- 蜡笔小新专属门客自带技能（不可遗忘）----------
+  - key: shinchan_butt_hula
+    name: 屁屁草裙舞
+    rarity: purple
+    kind: active
+    description: 脱下裤子晃起草裙扭出魔性舞步，施展后进入2回合冷却：优先袭向两名存活门客（首目标锁定攻击最高的未沉默门客，不足时补打护院），造成基于武力与敏捷的伤害；并有90%概率令命中的门客陷入1次行动的「气急败坏」（沉默：无法释放主动技能，强制普攻；受异常免疫与智力抗控影响，可被净化）。若目标为护院，则改为「虚弱」1次行动（伤害降低30%）。
+    targets: 2
+    damage_formula:
+      base: 780
+      ally:
+        force: 4.0
+        agility: 1.8
+        luck: 0.35
+      enemy:
+        defense: 0.25
+        agility: 0.15
+    status_effect: silenced
+    status_probability: 0.90
+    status_duration: 1
+    passive_config:
+      active:
+        cooldown_rounds: 2
+        target_priority: highest_attack_unsilenced_guest
+
+  # ---------- 爱德华专属门客自带技能（不可遗忘）----------
+  - key: edward_tempered_alchemy_armor_blue
+    name: 钢化炼甲
+    rarity: blue
+    kind: passive
+    description: 以炼金术淬炼护体甲壳：单次所受伤害不超过自身最大生命值的45%（不限次数，含暴击与真实伤害；门客单次行动的技能爆发与普攻仍分别结算）。
+    passive_config: {}
+
+  - key: edward_tempered_alchemy_armor_purple
+    name: 钢化炼甲
+    rarity: purple
+    kind: passive
+    description: 以高阶炼金术淬炼护体甲壳：单次所受伤害不超过自身最大生命值的40%（不限次数，含暴击与真实伤害；门客单次行动的技能爆发与普攻仍分别结算）。
     passive_config: {}

@@ -72,21 +72,21 @@ def test_calculate_travel_time_uses_unified_agility_curve_with_sixty_percent_cap
         lambda seconds, minimum=1: max(minimum, int(seconds)),
     )
     zero_guest = type("_Guest", (), {"agility": 0})()
-    slow_guest = type("_Guest", (), {"agility": 100})()
-    mid_guest = type("_Guest", (), {"agility": 330})()
-    max_guest = type("_Guest", (), {"agility": 600})()
+    slow_guest = type("_Guest", (), {"agility": 120})()
+    mid_guest = type("_Guest", (), {"agility": 360})()
+    max_guest = type("_Guest", (), {"agility": 720})()
     fast_guest = type("_Guest", (), {"agility": 9999})()
 
     neutral = calculate_travel_time(1800, guests=[zero_guest], troop_loadout={}, troop_templates={})
     moderate = calculate_travel_time(1800, guests=[slow_guest], troop_loadout={}, troop_templates={})
     mid = calculate_travel_time(1800, guests=[mid_guest], troop_loadout={}, troop_templates={})
-    at_six_hundred = calculate_travel_time(1800, guests=[max_guest], troop_loadout={}, troop_templates={})
+    at_max = calculate_travel_time(1800, guests=[max_guest], troop_loadout={}, troop_templates={})
     capped = calculate_travel_time(1800, guests=[fast_guest], troop_loadout={}, troop_templates={})
 
     assert neutral == 1800
     assert moderate == 1620
-    assert mid == 1206
-    assert at_six_hundred == 720
+    assert mid == 1260
+    assert at_max == 720
     assert capped == 720
 
 

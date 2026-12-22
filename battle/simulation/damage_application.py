@@ -161,8 +161,10 @@ def _apply_unit_damage(
     hp_before = min(maximum_hp, _normalize_non_negative_int(getattr(unit, "hp", 0)))
     strength_before = _strength_for_hp(unit, hp_before, troop_unit_hp_fn)
 
+    armor_cap_info: tuple[int, int] | None = None
     if raw_damage > 0 and hp_before > 0:
         from ..support_effects import (
+            apply_edward_tempered_alchemy_armor_cap,
             build_diaochan_biyue_damage_immune_event,
             is_unit_immune_to_damage,
             try_trigger_diaochan_biyue_on_lethal_damage,
@@ -181,6 +183,12 @@ def _apply_unit_damage(
                 strength_after=strength_before,
                 reaction_passive_events=(build_diaochan_biyue_damage_immune_event(unit),),
             )
+        raw_damage, armor_cap_info = apply_edward_tempered_alchemy_armor_cap(
+            unit,
+            raw_damage=raw_damage,
+            maximum_hp=maximum_hp,
+            battle_engine_version=battle_engine_version,
+        )
         if raw_damage >= hp_before:
             biyue_events = try_trigger_diaochan_biyue_on_lethal_damage(
                 unit,
@@ -216,7 +224,12 @@ def _apply_unit_damage(
         unit.troop_strength = strength_after
 
     kills = strength_before - strength_after if unit.kind == "troop" else int(hp_before > 0 and hp_after == 0)
-    reaction_events: tuple[dict[str, Any], ...] = ()
+    reaction_events_list: list[dict[str, Any]] = []
+    if armor_cap_info is not None and hp_before > raw_damage:
+        from ..support_effects import build_edward_tempered_alchemy_armor_event
+
+        cap_pct, absorbed = armor_cap_info
+        reaction_events_list.append(build_edward_tempered_alchemy_armor_event(unit, cap_pct=cap_pct, absorbed=absorbed))
     if applied_damage > 0 and hp_after > 0 and unit.kind == "guest":
         from ..support_effects import record_santa_overloaded_delivery_hit
 
@@ -226,7 +239,8 @@ def _apply_unit_damage(
             battle_engine_version=battle_engine_version,
         )
         if santa_events:
-            reaction_events = tuple(santa_events)
+            reaction_events_list.extend(santa_events)
+    reaction_events = tuple(reaction_events_list)
     return _UnitDamageApplication(
         raw_damage=raw_damage,
         applied_damage=applied_damage,

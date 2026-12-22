@@ -52,9 +52,8 @@
       }
     }
 
-    const timeScale = Number.isFinite(Number(cfg.time_scale_multiplier))
-      ? Math.max(1.0, Number(cfg.time_scale_multiplier))
-      : 1.0;
+    const rawTimeScale = Number(cfg.time_scale_multiplier);
+    const timeScale = Number.isFinite(rawTimeScale) && rawTimeScale > 0 ? rawTimeScale : 1.0;
     const capped = rawGameSeconds > maxHoldGameSeconds;
     const displayRealSeconds = Math.min(rawGameSeconds, maxHoldGameSeconds) / timeScale;
     const totalMins = Math.max(1, Math.round(displayRealSeconds / 60));
@@ -72,6 +71,58 @@
       return `驻守 ${capText}达上限（采不完）`;
     }
     return h > 0 ? (m > 0 ? `约 ${h} 小时 ${m} 分钟采空` : `约 ${h} 小时采空`) : `约 ${m} 分钟采空`;
+  }
+
+  function formatDurationCn(seconds, pvpTravel) {
+    const api = pvpTravel || globalScope.PvpTravel;
+    if (api && typeof api.formatDuration === "function") {
+      return api.formatDuration(seconds);
+    }
+    const total = Math.max(0, Math.trunc(Number(seconds) || 0));
+    const hours = Math.floor(total / 3600);
+    const minutes = Math.floor((total % 3600) / 60);
+    const remainingSeconds = total % 60;
+    const parts = [];
+    if (hours) parts.push(`${hours}小时`);
+    if (minutes) parts.push(`${minutes}分钟`);
+    if (remainingSeconds || !parts.length) parts.push(`${remainingSeconds}秒`);
+    return parts.join("");
+  }
+
+  function calculateResourceNodeTravelTime(configData, guestAgilities, hasRudolphExpress, pvpTravel) {
+    const cfg = configData || {};
+    const api = pvpTravel || globalScope.PvpTravel;
+    const baseSeconds = Number.isFinite(Number(cfg.base_travel_time_seconds))
+      ? Math.max(0, Math.trunc(Number(cfg.base_travel_time_seconds)))
+      : 1800;
+    const agilities = Array.from(guestAgilities || [])
+      .map((value) => (value === null || value === undefined || value === "" || typeof value === "boolean" ? Number.NaN : Number(value)))
+      .filter(Number.isFinite);
+    const averageAgility = agilities.length
+      ? agilities.reduce((sum, value) => sum + value, 0) / agilities.length
+      : 0;
+    const agilityFactor =
+      api && typeof api.calculateAgilityFactor === "function"
+        ? api.calculateAgilityFactor(averageAgility)
+        : Math.min(1, Math.max(0.4, 1 - Math.min(0.6, Math.max(0, averageAgility) / 1200)));
+    let seconds = baseSeconds;
+    if (agilities.length) {
+      seconds = Math.trunc(seconds * agilityFactor + 1e-9);
+    }
+    if (cfg.is_under_march_order) {
+      seconds = Math.ceil(seconds * 0.8);
+    }
+    if (hasRudolphExpress && seconds > 0) {
+      seconds = Math.max(1, Math.trunc(seconds * 0.85 + 1e-9));
+    }
+    const rawTimeScale = Number(cfg.time_scale_multiplier);
+    const timeScale = Number.isFinite(rawTimeScale) && rawTimeScale > 0 ? rawTimeScale : 1.0;
+    return {
+      averageAgility,
+      agilityFactor,
+      hasRudolphExpress: Boolean(hasRudolphExpress),
+      seconds: seconds > 0 ? Math.max(1, Math.trunc(seconds / timeScale)) : 0,
+    };
   }
 
   function getCSRFToken(doc) {
@@ -171,6 +222,8 @@
     const summaryTroops = form.querySelector("[data-rn-summary-troops]");
     const summaryMultiplier = form.querySelector("[data-rn-summary-multiplier]");
     const summaryYield = form.querySelector("[data-rn-summary-yield]");
+    const travelPill = container.querySelector("[data-rn-travel-pill]");
+    const initialTravelLabel = travelPill ? travelPill.textContent : "";
     const submitBtn = form.querySelector("[data-rn-submit]");
     const selectMaxBtn = form.querySelector("[data-rn-select-max]");
     const clearGuestsBtn = form.querySelector("[data-rn-clear-guests]");
@@ -222,7 +275,22 @@
           : "请选择至少一名门客以计算带兵上限与采集效率";
         if (summaryMultiplier) summaryMultiplier.textContent = "—";
         if (summaryYield) summaryYield.textContent = "请选择门客";
+        if (travelPill) {
+          travelPill.textContent = initialTravelLabel;
+          travelPill.title = "";
+        }
       } else {
+        if (travelPill && configData.base_travel_time_seconds !== undefined) {
+          const agilities = chosen.map((input) => input.dataset.agility);
+          const hasRudolph = chosen.some((input) => input.dataset.rudolphExpress === "1");
+          const travelEstimate = calculateResourceNodeTravelTime(configData, agilities, hasRudolph, scope.PvpTravel);
+          travelPill.textContent = `行军 ${formatDurationCn(travelEstimate.seconds, scope.PvpTravel)}`;
+          const reductionPct = Number(((1 - travelEstimate.agilityFactor) * 100).toFixed(1));
+          const notes = [`平均敏捷 ${Math.round(travelEstimate.averageAgility)}，减免 ${reductionPct}%`];
+          if (configData.is_under_march_order) notes.push("行军令 -20%");
+          if (hasRudolph) notes.push("雪夜特急 -15%");
+          travelPill.title = notes.join(" · ");
+        }
         const mergedGuests = existingGuests + guestCount;
         const mergedTroops = existingTroops + totalTroops;
         const multiplier = calculateGatheringMultiplier(mergedGuests, mergedTroops, configData.multiplier_config);
@@ -436,6 +504,7 @@
 
   const exported = {
     calculateGatheringMultiplier,
+    calculateResourceNodeTravelTime,
     formatEstimatedDepleteSummary,
     initResourceNodeDeployPage,
   };

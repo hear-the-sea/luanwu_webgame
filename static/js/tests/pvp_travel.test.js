@@ -3,11 +3,11 @@ const assert = require("node:assert/strict");
 
 const pvpTravel = require("../pvp-travel.js");
 
-test("agility uses unified 1% per 10 points with 60% cap at 600 agility and no low-agility penalty", () => {
+test("agility uses unified 1% per 12 points with 60% cap at 720 agility and no low-agility penalty", () => {
   assert.equal(pvpTravel.calculateAgilityFactor(0), 1);
-  assert.equal(pvpTravel.calculateAgilityFactor(100), 0.9);
-  assert.equal(pvpTravel.calculateAgilityFactor(160), 0.84);
-  assert.equal(pvpTravel.calculateAgilityFactor(600), 0.4);
+  assert.equal(pvpTravel.calculateAgilityFactor(120), 0.9);
+  assert.equal(pvpTravel.calculateAgilityFactor(192), 0.84);
+  assert.equal(pvpTravel.calculateAgilityFactor(720), 0.4);
   assert.equal(pvpTravel.calculateAgilityFactor(-9999), 1);
   assert.equal(pvpTravel.calculateAgilityFactor(9999), 0.4);
 });
@@ -35,7 +35,7 @@ test("travel rounds game time up to a minute before scaling and has no final cap
 
   const exactMinute = pvpTravel.calculatePvpTravelTime({
     routeSeconds: 28800,
-    guestAgilities: [450],
+    guestAgilities: [540],
     troopCounts: [],
     timeScale: 1,
   });

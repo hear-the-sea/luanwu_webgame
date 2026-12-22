@@ -324,6 +324,17 @@ def test_rudolph_sleigh_express_reduces_mission_and_resource_node_travel(setting
     assert compute_resource_node_travel_seconds(manor_normal, rules, guests=[rudolph]) == 1530
     assert compute_resource_node_travel_seconds(manor_march, rules, guests=[plain]) == 1440
     assert compute_resource_node_travel_seconds(manor_march, rules, guests=[rudolph]) == 1224
+    # 敏捷减免与行军令、雪夜特急联动（每12点-1%，720 敏封顶 -60% -> 720s -> 576s -> 489s）
+    fast = SimpleNamespace(agility=720, skills=[])
+    fast_rudolph = SimpleNamespace(agility=720, skills=[{"key": "rudolph_sleigh_express"}])
+    mid = SimpleNamespace(agility=360, skills=[])
+    assert compute_resource_node_travel_seconds(manor_normal, rules, guests=[mid]) == 1260
+    assert compute_resource_node_travel_seconds(manor_normal, rules, guests=[fast]) == 720
+    assert compute_resource_node_travel_seconds(manor_march, rules, guests=[fast_rudolph]) == 489
+    assert (
+        compute_resource_node_travel_seconds(manor_normal, rules, guests=[SimpleNamespace(agility=900, skills=[])])
+        == 720
+    )
 
 
 def test_christmas_migration_and_exchange_end_to_end(db, tmp_path, settings):

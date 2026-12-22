@@ -9,17 +9,28 @@ from guests.constants import GENIE_THREE_WISHES_SKILL_KEY
 from .random_context import CURRENT_BATTLE_ENGINE_VERSION, SUPPORT_ACTIVE_SKILLS_V15_ENGINE_VERSIONS
 from .simulation.report_state import snapshot_unit_state
 from .support_effects import (
+    WU_GANG_SKILL_KEY,
     get_effective_luck,
     is_active_skill_eligible,
     is_unit_immune_to_debuffs,
     unit_forbids_active_skills,
 )
 from .utils.battle_calculator import calculate_skill_bonus
-from .utils.status_effects import CONTROL_STATUS_EFFECTS, apply_status_effect, get_status_label
+from .utils.status_effects import CONTROL_STATUS_EFFECTS, apply_status_effect, get_status_label, is_unit_silenced
 
 GENIE_THREE_WISHES_MAX_USES = 3
 _GENIE_THREE_WISHES_USED_KEY = "_genie_three_wishes_used"
 _GENIE_THREE_WISHES_EVENT_KEY = "_pending_genie_three_wishes_event"
+_SILENCED_EVENT_KEY = "_pending_silenced_event"
+
+
+def consume_pending_silenced_event(actor: Any) -> dict[str, Any] | None:
+    """弹出本次出手因「气急败坏」（沉默）强制普攻产生的战报事件（如有）。"""
+    state = getattr(actor, "battle_state", None)
+    if not isinstance(state, dict):
+        return None
+    event = state.pop(_SILENCED_EVENT_KEY, None)
+    return event if isinstance(event, dict) else None
 
 
 def consume_pending_genie_wish_event(actor: Any) -> dict[str, Any] | None:
@@ -78,6 +89,14 @@ def trigger_skills(
 
     # 运势决定默认触发率；主动技能可通过 trigger_chance 单独覆盖
     forbid_active = unit_forbids_active_skills(attacker, battle_engine_version=battle_engine_version)
+    silenced_blocked_eligible = False
+    is_wu_gang = any(str(s.get("key") or "").strip() == WU_GANG_SKILL_KEY for s in attacker.skills)
+    silenced_active = (
+        forbid_active
+        and not is_wu_gang
+        and is_unit_silenced(attacker)
+        and battle_engine_version in SUPPORT_ACTIVE_SKILLS_V15_ENGINE_VERSIONS
+    )
     allies = attacker_team if getattr(attacker, "side", "") == "attacker" else defender_team
     luck = get_effective_luck(attacker, allies=allies)
     chance = skill_trigger_chance(luck)
@@ -89,6 +108,19 @@ def trigger_skills(
             triggered.append(skill)
             continue
         if forbid_active:
+            if (
+                silenced_active
+                and not silenced_blocked_eligible
+                and is_active_skill_eligible(
+                    attacker,
+                    skill,
+                    round_priority=round_priority,
+                    battle_engine_version=battle_engine_version,
+                    attacker_team=attacker_team,
+                    defender_team=defender_team,
+                )
+            ):
+                silenced_blocked_eligible = True
             continue
         if not is_active_skill_eligible(
             attacker,
@@ -100,6 +132,20 @@ def trigger_skills(
         ):
             continue
         eligible_actives.append(skill)
+
+    if silenced_blocked_eligible:
+        state = _ensure_attacker_battle_state(attacker)
+        actor_name = str(getattr(attacker, "name", "") or "目标")
+        state[_SILENCED_EVENT_KEY] = {
+            "type": "passive",
+            "side": getattr(attacker, "side", ""),
+            "unit": actor_name,
+            "effect": "气急败坏",
+            "message": "被屁屁草裙舞气晕了头，忘了施展绝学，只得抡起普攻！",
+            "unit_state": snapshot_unit_state(attacker),
+        }
+    elif isinstance(getattr(attacker, "battle_state", None), dict):
+        attacker.battle_state.pop(_SILENCED_EVENT_KEY, None)
 
     if has_three_wishes and eligible_actives and battle_engine_version in SUPPORT_ACTIVE_SKILLS_V15_ENGINE_VERSIONS:
         state = _ensure_attacker_battle_state(attacker)
@@ -164,8 +210,8 @@ def apply_skill_statuses(
         if rng.random() <= min(1.0, chance * chance_mult):
             already_acted = getattr(target, "has_acted_this_round", False)
 
-            # 小兵单位：控制效果转换为削弱效果
-            if is_troop and status_effect in CONTROL_STATUS_EFFECTS:
+            # 小兵单位：控制效果及沉默统一转换为削弱（虚弱）效果
+            if is_troop and (status_effect in CONTROL_STATUS_EFFECTS or status_effect == "silenced"):
                 apply_status_effect(target, "weakened", duration, defer=already_acted)
                 inflicted.append(get_status_label("weakened"))
             else:

@@ -96,24 +96,24 @@ test("calculateMissionTravelTime matches unified agility curve, march buffs, flo
     600
   );
   assert.equal(
-    pvpTravel.calculateMissionTravelTime({ baseTime: 600, guestAgilities: [100] }).scaledSeconds,
+    pvpTravel.calculateMissionTravelTime({ baseTime: 600, guestAgilities: [120] }).scaledSeconds,
     540
   );
   assert.equal(
-    pvpTravel.calculateMissionTravelTime({ baseTime: 600, guestAgilities: [600, 900] }).scaledSeconds,
+    pvpTravel.calculateMissionTravelTime({ baseTime: 600, guestAgilities: [720, 900] }).scaledSeconds,
     240
   );
   assert.equal(
     pvpTravel.calculateMissionTravelTime({
       baseTime: 600,
-      guestAgilities: [200],
+      guestAgilities: [240],
       marchSpeedBonus: 0.25,
       marchTimeMultiplier: 0.8,
     }).scaledSeconds,
     Math.trunc(Math.trunc((600 * 0.8) / 1.25) * 0.8)
   );
   assert.equal(
-    pvpTravel.calculateMissionTravelTime({ baseTime: 15, guestAgilities: [600], timeScale: 10 }).scaledSeconds,
+    pvpTravel.calculateMissionTravelTime({ baseTime: 15, guestAgilities: [720], timeScale: 10 }).scaledSeconds,
     10
   );
 });
@@ -177,8 +177,8 @@ test("tasks page prioritizes healthy guests on select-all and updates live trave
   selectAllButton.on_click();
   assert.deepEqual(guestInputs.map((g) => g.checked), [false, true, true]);
   assert.equal(avgAgility.textContent, "300");
-  assert.equal(travelOneway.textContent, "7分钟");
-  assert.equal(travelRoundtrip.textContent, "14分钟");
+  assert.equal(travelOneway.textContent, "7分钟30秒");
+  assert.equal(travelRoundtrip.textContent, "15分钟");
 });
 
 test("raid config recalculates troop summary and travel preview immediately on input", () => {

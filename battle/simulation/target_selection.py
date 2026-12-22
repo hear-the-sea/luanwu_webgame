@@ -16,9 +16,11 @@ from battle.random_context import (
 from battle.support_effects import (
     is_unit_untargetable,
     select_highest_agility_enemy_target,
+    select_highest_attack_unsilenced_enemy_target,
     select_highest_defense_enemy_target,
     select_lowest_hp_enemy_target,
 )
+from battle.utils.status_effects import is_unit_silenced
 
 from .constants import (
     PRIORITY_TARGET_WEIGHT,
@@ -328,6 +330,10 @@ def select_attack_targets(
         selected = select_highest_defense_enemy_target(opponents, battle_engine_version=battle_engine_version)
         if selected is not None:
             primary_target = selected
+    elif "highest_attack_unsilenced_guest" in target_priorities:
+        selected = select_highest_attack_unsilenced_enemy_target(opponents, battle_engine_version=battle_engine_version)
+        if selected is not None:
+            primary_target = selected
     elif "highest_agility" in target_priorities:
         agility_chance = max(
             (
@@ -363,18 +369,44 @@ def select_attack_targets(
     engaged_targets = [primary_target]
 
     available_opponents = [unit for unit in opponents if unit is not primary_target]
-    if use_v12_weights and troop_ref_strength is not None and multi_targets > 1 and available_opponents:
+    extra_needed = multi_targets - 1
+    if "highest_attack_unsilenced_guest" in target_priorities and extra_needed > 0 and available_opponents:
+        unsilenced_guests = [
+            unit
+            for unit in available_opponents
+            if unit.kind == "guest" and not is_unit_silenced(unit, include_pending=True)
+        ]
+        silenced_guests = [
+            unit
+            for unit in available_opponents
+            if unit.kind == "guest" and is_unit_silenced(unit, include_pending=True)
+        ]
+        other_units = [unit for unit in available_opponents if unit.kind != "guest"]
+        for bucket in (unsilenced_guests, silenced_guests, other_units):
+            if extra_needed <= 0 or not bucket:
+                continue
+            if use_v12_weights and troop_ref_strength is not None:
+                picked = _weighted_sample_without_replacement(
+                    bucket, extra_needed, rng, troop_ref_strength=troop_ref_strength
+                )
+            else:
+                pool = list(bucket)
+                rng.shuffle(pool)
+                picked = pool[:extra_needed]
+            engaged_targets.extend(picked)
+            extra_needed -= len(picked)
+    elif use_v12_weights and troop_ref_strength is not None and extra_needed > 0 and available_opponents:
         engaged_targets.extend(
             _weighted_sample_without_replacement(
                 available_opponents,
-                multi_targets - 1,
+                extra_needed,
                 rng,
                 troop_ref_strength=troop_ref_strength,
             )
         )
     else:
         rng.shuffle(available_opponents)
-        for extra in available_opponents[: multi_targets - 1]:
+        for extra in available_opponents[:extra_needed]:
             engaged_targets.append(extra)
 
     return _SelectedAttackTargets(engaged_targets=engaged_targets, skills=skills)

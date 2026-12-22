@@ -98,7 +98,7 @@ def test_task_board_exposes_mission_travel_preview_and_guest_agility_without_pre
     assert "防坑提示：" not in body
 
     expected_seconds = calculate_travel_time(600, [guest], {}, {})
-    assert expected_seconds == int(600 * (1 - 120 / 1000))
+    assert expected_seconds == int(600 * (1 - 120 / 1200))
 
 
 @pytest.mark.django_db

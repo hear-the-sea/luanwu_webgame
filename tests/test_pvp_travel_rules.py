@@ -18,15 +18,15 @@ from gameplay.services.pvp_runtime.travel import (
     ("average_agility", "expected_factor"),
     [
         (0, 1.00),
-        (100, 0.90),
-        (160, 0.84),
-        (450, 0.55),
-        (600, 0.40),
+        (120, 0.90),
+        (192, 0.84),
+        (540, 0.55),
+        (720, 0.40),
         (-9999, 1.00),
         (9999, 0.40),
     ],
 )
-def test_agility_factor_uses_unified_ten_points_per_percent_with_sixty_percent_cap(average_agility, expected_factor):
+def test_agility_factor_uses_unified_twelve_points_per_percent_with_sixty_percent_cap(average_agility, expected_factor):
     assert calculate_agility_factor(average_agility) == pytest.approx(expected_factor)
 
 
@@ -75,7 +75,7 @@ def test_guild_travel_uses_eight_hour_base_and_march_technology(monkeypatch):
     from guilds.services import guild_raid_rules
 
     neutral_guest = SimpleNamespace(agility=0)
-    agile_guest = SimpleNamespace(agility=160)
+    agile_guest = SimpleNamespace(agility=192)
     monkeypatch.setattr(guild_raid_rules, "get_tech_bonus", lambda _guild, _bonus_type: 0.0)
 
     with override_settings(GAME_TIME_MULTIPLIER=1):
@@ -99,7 +99,7 @@ def test_guild_march_factor_never_falls_below_seventy_five_percent(monkeypatch):
     assert guild_raid_rules.get_guild_raid_march_factor(object()) == 0.75
 
 
-@pytest.mark.parametrize("agility", [0, 80, 160, 330, 450, 600, 999])
+@pytest.mark.parametrize("agility", [0, 96, 192, 360, 540, 720, 999])
 def test_mission_and_pvp_share_identical_agility_factor(agility):
     from gameplay.utils.resource_calculator import calculate_travel_time
 

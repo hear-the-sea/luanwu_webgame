@@ -356,8 +356,8 @@ test("guild PVP summary enforces capacity and previews one-way and return time",
     isOverCapacity: false,
   });
   assert.equal(root._troopSummaryNode.textContent, "200 / 200");
-  assert.equal(root._travelArrivalNode.textContent, "6小时53分钟");
-  assert.equal(root._travelReturnNode.textContent, "13小时46分钟");
+  assert.equal(root._travelArrivalNode.textContent, "7小时6分钟");
+  assert.equal(root._travelReturnNode.textContent, "14小时12分钟");
   assert.equal(root._submitButton.disabled, false);
 
   troop.value = "201";

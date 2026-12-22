@@ -9,8 +9,8 @@ from guests.constants import RUDOLPH_SLEIGH_EXPRESS_SKILL_KEY, RUDOLPH_TRAVEL_TI
 
 AGILITY_TRAVEL_BASELINE = 0.0
 AGILITY_TRAVEL_REDUCTION_CAP = 0.60  # 平均敏捷最多减免 60% 出征时间
-AGILITY_TRAVEL_MAX_AGILITY = 600.0  # 满减免所需平均敏捷
-AGILITY_TRAVEL_DIVISOR = AGILITY_TRAVEL_MAX_AGILITY / AGILITY_TRAVEL_REDUCTION_CAP  # 1000.0（每 10 点减 1%）
+AGILITY_TRAVEL_MAX_AGILITY = 720.0  # 满减免所需平均敏捷
+AGILITY_TRAVEL_DIVISOR = AGILITY_TRAVEL_MAX_AGILITY / AGILITY_TRAVEL_REDUCTION_CAP  # 1200.0（每 12 点减 1%）
 AGILITY_TRAVEL_FACTOR_MIN = 1.0 - AGILITY_TRAVEL_REDUCTION_CAP  # 0.40
 AGILITY_TRAVEL_FACTOR_MAX = 1.0
 
@@ -78,7 +78,7 @@ def calculate_average_agility(guests: Iterable[Any] | None) -> float:
 
 
 def calculate_agility_travel_reduction(average_agility: float) -> float:
-    """返回平均敏捷对应的行军时间减免比例（0.0 ~ 0.60，每 10 点减 1%，600 封顶）。"""
+    """返回平均敏捷对应的行军时间减免比例（0.0 ~ 0.60，每 12 点减 1%，720 封顶）。"""
     if isinstance(average_agility, bool):
         return 0.0
     try:
@@ -91,6 +91,6 @@ def calculate_agility_travel_reduction(average_agility: float) -> float:
 
 
 def calculate_agility_travel_factor(average_agility: float) -> float:
-    """返回平均敏捷对应的行军时间倍率（0.40 ~ 1.00，0 敏为 1.00，600 敏封顶 0.40）。"""
+    """返回平均敏捷对应的行军时间倍率（0.40 ~ 1.00，0 敏为 1.00，720 敏封顶 0.40）。"""
     factor = 1.0 - calculate_agility_travel_reduction(average_agility)
     return min(AGILITY_TRAVEL_FACTOR_MAX, max(AGILITY_TRAVEL_FACTOR_MIN, factor))

@@ -12,7 +12,13 @@ from __future__ import annotations
 from itertools import chain
 from typing import TYPE_CHECKING, Any, Iterable
 
-from guests.constants import SANTA_OVERLOADED_DELIVERY_SKILL_KEY
+from guests.constants import (
+    EDWARD_ARMOR_BLUE_CAP_RATIO,
+    EDWARD_ARMOR_BLUE_SKILL_KEY,
+    EDWARD_ARMOR_PURPLE_CAP_RATIO,
+    EDWARD_ARMOR_PURPLE_SKILL_KEY,
+    SANTA_OVERLOADED_DELIVERY_SKILL_KEY,
+)
 
 from .active_config import HYBRID_SUPPORT_ACTIVE_EFFECTS, PURE_SUPPORT_ACTIVE_EFFECTS, VALID_ACTIVE_SUPPORT_EFFECTS
 from .modifier_lifecycle import refresh_modifier_projections
@@ -24,7 +30,7 @@ from .random_context import (
 )
 from .simulation.report_state import snapshot_unit_state
 from .simulation.utils import alive
-from .utils.status_effects import STATUS_DEFINITIONS, apply_status_effect, get_defense_multiplier
+from .utils.status_effects import STATUS_DEFINITIONS, apply_status_effect, get_defense_multiplier, is_unit_silenced
 
 if TYPE_CHECKING:
     from .combatants_pkg.core import Combatant
@@ -1238,6 +1244,42 @@ def select_highest_defense_enemy_target(
     )
 
 
+def select_highest_attack_unsilenced_enemy_target(
+    opponents: Iterable["Combatant"],
+    *,
+    battle_engine_version: str = CURRENT_BATTLE_ENGINE_VERSION,
+) -> "Combatant | None":
+    """选择敌方存活且可选中的未沉默门客中攻击最高者；全员已沉默时回退全部存活门客，无存活门客时回退其余存活单位。"""
+
+    opponent_list = list(opponents)
+    living = [
+        unit
+        for unit in alive(opponent_list)
+        if not is_unit_untargetable(
+            unit,
+            ally_team=opponent_list,
+            battle_engine_version=battle_engine_version,
+        )
+    ]
+    if not living:
+        return None
+    guests = [unit for unit in living if getattr(unit, "kind", "") == "guest"]
+    if guests:
+        unsilenced_guests = [unit for unit in guests if not is_unit_silenced(unit, include_pending=True)]
+        pool = unsilenced_guests if unsilenced_guests else guests
+    else:
+        pool = living
+    return max(
+        pool,
+        key=lambda unit: (
+            float(getattr(unit, "attack", 0) or 0),
+            get_effective_agility(unit, battle_engine_version=battle_engine_version),
+            int(getattr(unit, "max_hp", 0) or 0),
+            -int(getattr(unit, "combatant_slot", 0) or 0),
+        ),
+    )
+
+
 def select_highest_agility_enemy_target(
     opponents: Iterable["Combatant"],
     *,
@@ -1722,11 +1764,11 @@ def unit_forbids_active_skills(
     *,
     battle_engine_version: str = CURRENT_BATTLE_ENGINE_VERSION,
 ) -> bool:
-    """判断单位是否因携带「伐桂」等专属被动而禁止在战斗中释放主动技能。"""
+    """判断单位是否因携带「伐桂」等专属被动或处于「气急败坏」（沉默）状态而禁止释放主动技能。"""
 
     if battle_engine_version not in SUPPORT_ACTIVE_SKILLS_V15_ENGINE_VERSIONS:
         return False
-    return _unit_has_skill_key(unit, WU_GANG_SKILL_KEY)
+    return _unit_has_skill_key(unit, WU_GANG_SKILL_KEY) or is_unit_silenced(unit)
 
 
 def get_wu_gang_normal_attack_multiplier(
@@ -2529,6 +2571,66 @@ def check_diaochan_biyue_alone_invalidation(
     return events
 
 
+def get_edward_tempered_alchemy_armor_cap_ratio(
+    unit: Any,
+    *,
+    battle_engine_version: str = CURRENT_BATTLE_ENGINE_VERSION,
+) -> float | None:
+    """获取爱德华专属被动「钢化炼甲」的单次承伤占最大生命上限比例（紫 0.40 / 蓝 0.45）。"""
+    if battle_engine_version not in SUPPORT_ACTIVE_SKILLS_V15_ENGINE_VERSIONS:
+        return None
+    if getattr(unit, "kind", "") != "guest":
+        return None
+    ratios: list[float] = []
+    if _unit_has_skill_key(unit, EDWARD_ARMOR_PURPLE_SKILL_KEY):
+        ratios.append(EDWARD_ARMOR_PURPLE_CAP_RATIO)
+    if _unit_has_skill_key(unit, EDWARD_ARMOR_BLUE_SKILL_KEY):
+        ratios.append(EDWARD_ARMOR_BLUE_CAP_RATIO)
+    return min(ratios) if ratios else None
+
+
+def apply_edward_tempered_alchemy_armor_cap(
+    unit: Any,
+    *,
+    raw_damage: int,
+    maximum_hp: int,
+    battle_engine_version: str = CURRENT_BATTLE_ENGINE_VERSION,
+) -> tuple[int, tuple[int, int] | None]:
+    """对单次即将结算的伤害应用「钢化炼甲」最大生命比例硬封顶；返回 (封顶后伤害, (封顶百分比, 抵消量))。"""
+    if raw_damage <= 0 or maximum_hp <= 0:
+        return raw_damage, None
+    cap_ratio = get_edward_tempered_alchemy_armor_cap_ratio(unit, battle_engine_version=battle_engine_version)
+    if cap_ratio is None:
+        return raw_damage, None
+    cap_damage = max(1, int(maximum_hp * cap_ratio))
+    if raw_damage <= cap_damage:
+        return raw_damage, None
+    absorbed = raw_damage - cap_damage
+    cap_pct = int(round(cap_ratio * 100))
+    return cap_damage, (cap_pct, absorbed)
+
+
+def build_edward_tempered_alchemy_armor_event(
+    unit: Any,
+    *,
+    cap_pct: int,
+    absorbed: int,
+) -> dict[str, Any]:
+    detail = f"钢化炼甲生效，单次承伤不超过最大生命{cap_pct}%（抵消 {absorbed} 点超额伤害）"
+    return {
+        "type": "passive",
+        "side": getattr(unit, "side", ""),
+        "unit": getattr(unit, "name", ""),
+        "target_name": getattr(unit, "name", ""),
+        "effect": "钢化炼甲",
+        "source_actor": getattr(unit, "name", ""),
+        "source_guest_id": getattr(unit, "guest_id", None),
+        "detail_message": detail,
+        "message": detail,
+        "unit_state": snapshot_unit_state(unit),
+    }
+
+
 def _has_santa_overloaded_delivery(
     unit: Any,
     *,
@@ -2570,7 +2672,7 @@ def record_santa_overloaded_delivery_hit(
     new_stacks = current_stacks + 1
     state[_SANTA_DELIVERY_STACKS_KEY] = new_stacks
     dmg_pct = int(round(new_stacks * DEFAULT_SANTA_DMG_PER_STACK * 100))
-    detail = f"负重受击颠出礼盒，获得「颠礼」（当前 {new_stacks}/{DEFAULT_SANTA_MAX_STACKS} 层，直接伤害+{dmg_pct}%）"
+    detail = f"负重受击颠出礼盒，获得「颠礼」（当前 {new_stacks}/{DEFAULT_SANTA_MAX_STACKS} 层，伤害+{dmg_pct}%）"
     return [
         {
             "type": "passive",
@@ -2614,7 +2716,7 @@ def check_santa_sack_drop_events(
             dmg_pct = int(round(stacks * DEFAULT_SANTA_DMG_PER_STACK * 100))
             detail = (
                 f"抛空重袋轻装疾驰，卸除{heavy_dr_pct}%减伤并停止叠层，"
-                f"有效敏捷+{agi_pct}%，保留 {stacks} 层「颠礼」（直接伤害+{dmg_pct}%）"
+                f"有效敏捷+{agi_pct}%，保留 {stacks} 层「颠礼」（伤害+{dmg_pct}%）"
             )
         else:
             detail = f"抛空重袋轻装疾驰，卸除{heavy_dr_pct}%减伤并停止叠层，有效敏捷+{agi_pct}%"

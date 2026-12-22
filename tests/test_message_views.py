@@ -537,7 +537,7 @@ class TestMessageViews:
         assert header_buttons == [
             (reverse("gameplay:mark_all_messages_read"), "全部已读"),
             (reverse("gameplay:claim_all_attachments"), "全部领取"),
-            (reverse("gameplay:delete_all_messages"), "清空全部（跳过未领附件）"),
+            (reverse("gameplay:delete_all_messages"), "清空全部"),
         ]
 
     def test_claim_all_attachments_html_empty_and_success(self, manor_with_user):

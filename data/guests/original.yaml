@@ -131,6 +131,8 @@ heroes:
     - 5
     - 8
     recruitable: false
+    skills:
+    - edward_tempered_alchemy_armor_blue
     attribute_weights:
       force: 40
       intellect: 20
@@ -219,6 +221,8 @@ heroes:
     - 7
     - 11
     recruitable: false
+    skills:
+    - edward_tempered_alchemy_armor_purple
     attribute_weights:
       force: 45
       intellect: 20
@@ -235,6 +239,8 @@ heroes:
     - 7
     - 12
     recruitable: false
+    skills:
+    - shinchan_butt_hula
     attribute_weights:
       force: 46
       intellect: 12

@@ -8,7 +8,11 @@ from typing import Any, Iterable, Mapping
 
 from core.utils.time_scale import scale_duration
 from gameplay.models.resource_nodes import POOL_PROGRESS_SCALE
-from gameplay.utils.travel import apply_rudolph_travel_time_discount
+from gameplay.utils.travel import (
+    apply_rudolph_travel_time_discount,
+    calculate_agility_travel_factor,
+    calculate_average_agility,
+)
 
 from .config import GatheringMultiplierConfig, ResourceNodeRules
 
@@ -37,11 +41,16 @@ def compute_resource_node_travel_seconds(
     *,
     guests: Iterable[Any] | None = None,
 ) -> int:
-    """标准单程30分钟行军时间，吃行军令(-20%)、鲁道夫「雪夜特急」(-15%)与全局 time_scale。"""
+    """标准单程30分钟行军时间，吃平均敏捷减免（每12点-1%，720封顶-60%）、行军令(-20%)、鲁道夫「雪夜特急」(-15%)与全局 time_scale。"""
     base_seconds = int(rules.base_travel_time_seconds)
+    guest_list = list(guests or ())
+    if guest_list:
+        avg_agility = calculate_average_agility(guest_list)
+        agility_factor = calculate_agility_travel_factor(avg_agility)
+        base_seconds = int(base_seconds * agility_factor + 1e-9)
     if getattr(manor, "is_under_march_order", False):
         base_seconds = int(math.ceil(base_seconds * MARCH_ORDER_SPEED_FACTOR))
-    base_seconds = apply_rudolph_travel_time_discount(base_seconds, guests, minimum=1)
+    base_seconds = apply_rudolph_travel_time_discount(base_seconds, guest_list, minimum=1)
     return scale_duration(base_seconds, minimum=1)
 
 

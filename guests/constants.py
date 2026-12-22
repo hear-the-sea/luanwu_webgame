@@ -28,6 +28,18 @@ SANTA_OVERLOADED_DELIVERY_SKILL_KEY = "santa_overloaded_delivery"
 RUDOLPH_SLEIGH_EXPRESS_SKILL_KEY = "rudolph_sleigh_express"
 RUDOLPH_TRAVEL_TIME_MULTIPLIER = 0.85
 
+# 蜡笔小新专属不可遗忘主动技能
+CRAYON_SHINCHAN_TEMPLATE_KEY = "orig_crayon_shinchan_purple"
+SHINCHAN_BUTT_HULA_SKILL_KEY = "shinchan_butt_hula"
+
+# 爱德华专属不可遗忘被动技能（单次承伤硬封顶：蓝 45% / 紫 40%）
+EDWARD_BLUE_TEMPLATE_KEY = "orig_edward_blue"
+EDWARD_PURPLE_TEMPLATE_KEY = "orig_edward_purple"
+EDWARD_ARMOR_BLUE_SKILL_KEY = "edward_tempered_alchemy_armor_blue"
+EDWARD_ARMOR_PURPLE_SKILL_KEY = "edward_tempered_alchemy_armor_purple"
+EDWARD_ARMOR_BLUE_CAP_RATIO = 0.45
+EDWARD_ARMOR_PURPLE_CAP_RATIO = 0.40
+
 # 这些升阶模板代表同一名门客；招募和收编时应按人物判重。
 UPGRADE_TEMPLATE_FAMILIES = (
     ("hist_sljnbc_0589", "hist_sljnbc_0589_blue", "hist_sljnbc_0589_purple"),

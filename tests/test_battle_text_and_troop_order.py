@@ -121,3 +121,34 @@ def test_target_statuses_follow_their_own_hit_instead_of_the_last_target():
     }
     html = render_to_string("battle/partials/round_event_list.html", {"events": [event]})
     assert html.index("主目标标记") < html.index("波及") < html.index("次目标标记")
+
+
+def test_defeated_targets_do_not_render_status_inflicted():
+    event = {
+        "actor": "蜡笔小新",
+        "skills": ["屁屁草裙舞"],
+        "target": "刀霸",
+        "damage": 900,
+        "target_defeated": True,
+        "status_inflicted": ["气急败坏"],
+        "additional_targets": [
+            {
+                "actor": "蜡笔小新",
+                "target": "剑圣",
+                "damage": 800,
+                "target_defeated": True,
+                "status_inflicted": ["气急败坏"],
+            },
+            {
+                "actor": "蜡笔小新",
+                "target": "赵云",
+                "damage": 500,
+                "target_defeated": False,
+                "status_inflicted": ["气急败坏"],
+            },
+        ],
+    }
+    html = render_to_string("battle/partials/round_event_list.html", {"events": [event]})
+    assert "对刀霸造成状态" not in html
+    assert "对剑圣造成状态" not in html
+    assert "对赵云造成状态：气急败坏" in html

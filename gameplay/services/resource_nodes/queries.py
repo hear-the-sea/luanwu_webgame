@@ -780,8 +780,15 @@ def get_resource_node_deploy_context(
     active_node_ids, in_flight_guests_by_node, in_flight_troops_by_node = _collect_manor_active_node_usage(manor)
     expedition_usage = get_personal_expedition_usage(manor)
     available_guests = list(
-        manor.guests.filter(status=GuestStatus.IDLE).select_related("template").order_by("-level", "template__name")
+        manor.guests.filter(status=GuestStatus.IDLE)
+        .select_related("template")
+        .prefetch_related("skills")
+        .order_by("-level", "template__name")
     )
+    from gameplay.utils.travel import squad_has_rudolph_sleigh_express
+
+    for guest in available_guests:
+        setattr(guest, "has_rudolph_sleigh_express", squad_has_rudolph_sleigh_express((guest,)))
     occ = node.current_occupation if node.status == MapResourceNode.Status.OCCUPIED else None
     is_reinforcement = bool(
         occ is not None and occ.manor_id == manor.pk and occ.status == ResourceNodeOccupation.Status.OCCUPYING
@@ -891,6 +898,9 @@ def get_resource_node_deploy_context(
             "daily_full_remaining_seconds": daily_full_remaining_seconds,
             "daily_overflow_efficiency": float(resolved_config.rules.daily_overflow_efficiency),
             "time_scale_multiplier": time_scale_mult,
+            "base_travel_time_seconds": int(resolved_config.rules.base_travel_time_seconds),
+            "is_under_march_order": bool(getattr(manor, "is_under_march_order", False)),
+            "travel_time_seconds": int(travel_seconds),
             "is_reinforcement": is_reinforcement,
             "existing_guest_count": existing_guest_count,
             "existing_troop_count": existing_troop_count,

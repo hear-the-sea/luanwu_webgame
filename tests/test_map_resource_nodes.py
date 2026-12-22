@@ -624,9 +624,9 @@ class TestResourceNodeLifecycleAndCombat:
             initial_pool={"resources": {"grain": 100_000}, "items": {}},
         )
 
-        # 1) 出征（3将+300护院 -> 0.81x，约 11.1 小时采空 9 小时矿池，既触发 36 次周期判定又能采空，且预留聚贤庄空位领隐士）
+        # 1) 出征（3将默认敏捷300 -> -25% -> 单程1350秒；3将+300护院 -> 0.81x，约 11.1 小时采空 9 小时矿池，既触发 36 次周期判定又能采空，且预留聚贤庄空位领隐士）
         occ = deploy_to_resource_node(manor1, node.pk, [g.pk for g in squad_guests], {"dao_sheng": 300}, now=now)
-        assert occ.travel_time == 1800
+        assert occ.travel_time == 1350
         assert occ.status == ResourceNodeOccupation.Status.MARCHING
         guest1.refresh_from_db()
         assert guest1.status == GuestStatus.DEPLOYED
@@ -2080,6 +2080,95 @@ class TestResourceNodeReinforcement:
         reinf_mail = Message.objects.filter(manor=holder_c, title__startswith="增援部队归队").first()
         assert reinf_mail is not None
         assert "你的增援部队已从" in reinf_mail.body
+
+    def test_empty_return_mail_behavior_scheme_a(self):
+        # 1) 占领/抢夺失利空返：正常完成结算并归还门客/护院，不再额外补发收益结算或归队邮件
+        _u1, loser = _make_user_and_manor("rn_battle_lost_empty")
+        g_lost = _make_guest(loser, key="rn_bl_g", name="失利门客", level=50)
+        _make_troop(loser, "dao_ke", "刀客", 0)
+        now = timezone.now()
+        node = _make_pool_node(
+            now=now,
+            name="险峻矿脉",
+            tier=2,
+            status=MapResourceNode.Status.OPEN,
+            initial_pool={"resources": {"silver": 20_000}, "items": {}},
+        )
+        lost_occ = ResourceNodeOccupation.objects.create(
+            node=node,
+            manor=loser,
+            status=ResourceNodeOccupation.Status.RETURNING,
+            end_reason=ResourceNodeOccupation.EndReason.BATTLE_LOST,
+            guest_snapshots=build_full_hp_snapshots_for_occupation([g_lost]),
+            initial_troops={"dao_ke": 25},
+            travel_time=600,
+            started_at=now - timedelta(minutes=20),
+            arrive_at=now - timedelta(minutes=10),
+            return_at=now,
+            effective_multiplier_bp=10000,
+        )
+        lost_occ.guests.set([g_lost])
+        g_lost.status = GuestStatus.DEPLOYED
+        g_lost.save(update_fields=["status"])
+
+        assert finalize_resource_node_return(lost_occ.pk, now=now + timedelta(seconds=1)) is True
+        lost_occ.refresh_from_db()
+        g_lost.refresh_from_db()
+        assert lost_occ.status == ResourceNodeOccupation.Status.COMPLETED
+        assert lost_occ.troops_released is True
+        assert g_lost.status == GuestStatus.IDLE
+        assert PlayerTroop.objects.get(manor=loser, troop_template__key="dao_ke").count == 25
+        assert Message.objects.filter(manor=loser).count() == 0
+
+        # 2) 其他非增援空返（如半途撤退）：邮件标题改为「出征部队归队」，类型保持 SYSTEM
+        _u2, retreater = _make_user_and_manor("rn_retreat_empty")
+        g_ret = _make_guest(retreater, key="rn_ret_g", name="撤退门客", level=50)
+        ret_occ = ResourceNodeOccupation.objects.create(
+            node=node,
+            manor=retreater,
+            status=ResourceNodeOccupation.Status.RETURNING,
+            end_reason=ResourceNodeOccupation.EndReason.RETREATED_ENROUTE,
+            guest_snapshots=build_full_hp_snapshots_for_occupation([g_ret]),
+            initial_troops={},
+            travel_time=600,
+            started_at=now - timedelta(minutes=10),
+            arrive_at=now,
+            return_at=now,
+            effective_multiplier_bp=10000,
+        )
+        ret_occ.guests.set([g_ret])
+        g_ret.status = GuestStatus.DEPLOYED
+        g_ret.save(update_fields=["status"])
+
+        assert finalize_resource_node_return(ret_occ.pk, now=now + timedelta(seconds=1)) is True
+        ret_mail = Message.objects.filter(manor=retreater).first()
+        assert ret_mail is not None
+        assert ret_mail.kind == Message.Kind.SYSTEM
+        assert ret_mail.title == f"出征部队归队：{node.tier}级「{node.name}」"
+        assert "你的部队已从" in ret_mail.body
+
+        # 3) 若 BATTLE_LOST 存在损失记录（非空返），仍保留「资源点收益结算」邮件避免吞掉明细
+        _u3, loss_manor = _make_user_and_manor("rn_battle_lost_with_loss")
+        g_loss = _make_guest(loss_manor, key="rn_bll_g", name="损益门客", level=50)
+        loss_occ = ResourceNodeOccupation.objects.create(
+            node=node,
+            manor=loss_manor,
+            status=ResourceNodeOccupation.Status.RETURNING,
+            end_reason=ResourceNodeOccupation.EndReason.BATTLE_LOST,
+            lost_to_robbery={"resources": {"silver": 100}, "items": {}},
+            guest_snapshots=build_full_hp_snapshots_for_occupation([g_loss]),
+            initial_troops={},
+            travel_time=600,
+            started_at=now - timedelta(minutes=20),
+            arrive_at=now - timedelta(minutes=10),
+            return_at=now,
+            effective_multiplier_bp=10000,
+        )
+        loss_occ.guests.set([g_loss])
+        assert finalize_resource_node_return(loss_occ.pk, now=now + timedelta(seconds=1)) is True
+        loss_mail = Message.objects.filter(manor=loss_manor).first()
+        assert loss_mail is not None
+        assert loss_mail.title == f"资源点收益结算：{node.tier}级「{node.name}」"
 
     def test_reinforcement_summary_sync_alert_scoping_and_overnight_depletion_guard(self, client):
         # 1) 摘要实时矿池投影同步、敌袭警报仅挂载到主队 OCCUPYING 卡、以及 map.html SSR 顶部卡展示校验
