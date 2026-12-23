@@ -102,3 +102,87 @@ def test_work_template_admin_lists_all_attribute_requirements():
         "work_duration",
         "display_order",
     )
+
+
+@pytest.mark.django_db
+def test_seed_work_templates_rebalanced_rewards_and_monotonic_efficiency():
+    from gameplay.services.work import WORK_TIER_ACTION_POINT_COSTS
+
+    assert WORK_TIER_ACTION_POINT_COSTS == {
+        "junior": 10,
+        "intermediate": 15,
+        "senior": 20,
+    }
+
+    expected_rewards = {
+        "jiulou": 1500,
+        "yiguan": 2100,
+        "yizhan": 2700,
+        "shuyuan": 3300,
+        "chaguan": 3900,
+        "matou": 4500,
+        "wuguan": 7500,
+        "shanghang": 9000,
+        "guanfu": 10500,
+        "qianzhuang": 12000,
+        "biaoju": 16000,
+        "jingwumeng": 19000,
+        "shenfengyi": 22000,
+        "guozijian": 25000,
+    }
+
+    WorkTemplate.objects.all().delete()
+    call_command("seed_work_templates", verbosity=0)
+
+    tier_order = {"junior": 0, "intermediate": 1, "senior": 2}
+    works = sorted(
+        WorkTemplate.objects.all(),
+        key=lambda work: (tier_order[work.tier], work.display_order),
+    )
+    assert {work.key: work.reward_silver for work in works} == expected_rewards
+
+    prev_hourly = 0.0
+    prev_per_ap = 0.0
+    for work in works:
+        hours = work.work_duration / 3600
+        ap_cost = WORK_TIER_ACTION_POINT_COSTS[work.tier]
+        hourly = work.reward_silver / hours
+        per_ap = work.reward_silver / ap_cost
+        assert hourly >= prev_hourly, work.key
+        assert per_ap >= prev_per_ap, work.key
+        prev_hourly = hourly
+        prev_per_ap = per_ap
+
+
+@pytest.mark.django_db
+def test_work_reward_rebalance_migration_updates_and_reverts():
+    from importlib import import_module
+
+    from django.apps import apps
+
+    from gameplay.models import ItemTemplate
+
+    migration = import_module("gameplay.migrations.0402_rebalance_work_rewards_and_chest_prices")
+    work, _ = WorkTemplate.objects.update_or_create(key="matou", defaults={"name": "码头", "reward_silver": 3500})
+    small_chest, _ = ItemTemplate.objects.update_or_create(
+        key="work_chest_small", defaults={"name": "打工宝箱（小）", "price": 5000}
+    )
+    medium_chest, _ = ItemTemplate.objects.update_or_create(
+        key="work_chest_medium", defaults={"name": "打工宝箱（中）", "price": 15000}
+    )
+
+    migration.apply_rebalance(apps, None)
+    work.refresh_from_db()
+    small_chest.refresh_from_db()
+    medium_chest.refresh_from_db()
+    assert work.reward_silver == 4500
+    assert small_chest.price == 8000
+    assert medium_chest.price == 18000
+
+    migration.revert_rebalance(apps, None)
+    work.refresh_from_db()
+    small_chest.refresh_from_db()
+    medium_chest.refresh_from_db()
+    assert work.reward_silver == 3500
+    assert small_chest.price == 5000
+    assert medium_chest.price == 15000

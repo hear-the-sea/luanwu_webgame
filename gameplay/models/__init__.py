@@ -44,6 +44,7 @@ from .bots import (
     VirtualPlayerGrowthControlSnapshot,
 )
 from .chat import WorldChatSendAttempt
+from .daily_checklist import DailyChecklistRewardClaim
 from .item_effects import ManorResourceProductionBuff, TargetItemEffectCooldown, TemporaryGuestOccupation
 from .items import (
     GlobalMailCampaign,
@@ -198,6 +199,8 @@ __all__ = [
     "BotVirtualPlayerHealth",
     # chat
     "WorldChatSendAttempt",
+    # daily checklist
+    "DailyChecklistRewardClaim",
     # missions
     "MissionTemplate",
     "MissionRun",

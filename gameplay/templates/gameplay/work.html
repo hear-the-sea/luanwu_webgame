@@ -1,7 +1,6 @@
 {% extends "base.html" %}
 {% load static gameplay_extras %}
 
-{% block title %}打工{% endblock %}
 
 {% block extra_head %}
 <link rel="stylesheet" href="{% static 'css/ux-equip-dispatch.css' %}">
@@ -76,6 +75,9 @@
                             <div class="text-center">
                                 <dt class="text-xs text-text-muted mb-1">报酬</dt>
                                 <dd class="m-0 text-sm font-semibold text-accent-gold">{{ work.reward_silver }} 银两</dd>
+                                {% if work.reward_chest_name %}
+                                <dd class="m-0 text-xs text-text-secondary mt-0.5">+ {{ work.reward_chest_name }}</dd>
+                                {% endif %}
                             </div>
                             <div class="text-center">
                                 <dt class="text-xs text-text-muted mb-1">行动力</dt>

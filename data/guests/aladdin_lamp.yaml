@@ -8,7 +8,7 @@ heroes:
       default_gender: male
       default_morality: 92
       avatar: 金童.webp
-      flavor: 扎着双髻、怀里常抱一块沉甸甸招财金砖的小童，走起路来脚步稳得不像个孩子。据说他原是顺着香火气钻进铜灯里串门的，见庄园账房和各处工坊人手紧俏，索性卷起袖子留了下来。他不爱在战阵上争头功，唯独对算账、押镖、搬货这类实在活计格外上心，经他手办完的差事，东家总爱多塞上一半赏钱。
+      flavor: 扎着双髻、怀里常抱一块沉甸甸招财金砖的小童，走起路来脚步稳得不像个孩子。据说他原是顺着香火气钻进铜灯里串门的，见庄园账房和各处工坊人手紧俏，索性卷起袖子留了下来。他不爱在战阵上争头功，唯独对算账、押镖、搬货这类实在活计格外上心，经他手办完的差事，东家总爱另给一份同等赏钱。
       skills: [aladdin_jintong_work_silver]
       growth_range: [5, 7]
       attribute_weights: {force: 42, intellect: 6, defense: 34, agility: 18}

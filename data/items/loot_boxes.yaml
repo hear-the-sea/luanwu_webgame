@@ -336,7 +336,7 @@ items:
     image: small.png
     rarity: green
     tradeable: true
-    price: 5000
+    price: 8000
     storage_space: 25
     is_usable: true
     effect_payload:
@@ -415,7 +415,7 @@ items:
     rarity: blue
     image: middle.png
     tradeable: true
-    price: 15000
+    price: 18000
     storage_space: 50
     is_usable: true
     effect_payload:

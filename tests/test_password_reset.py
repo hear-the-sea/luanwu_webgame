@@ -60,8 +60,8 @@ def test_entry_pages_link_to_password_reset(client, django_user_model):
     assert client.login(username=user.username, password="OldStrongPass123!") is True
 
     profile_response = client.get(reverse("accounts:profile"))
-    assert profile_response.status_code == 200
-    assert reset_url in profile_response.content.decode()
+    assert profile_response.status_code == 302
+    assert profile_response.url == reverse("gameplay:settings")
 
     settings_response = client.get(reverse("gameplay:settings"))
     assert settings_response.status_code == 200

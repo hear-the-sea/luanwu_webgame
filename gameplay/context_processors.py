@@ -32,6 +32,7 @@ def _build_default_context() -> dict[str, Any]:
         "sidebar_official_tier_tone": "neutral",
         "global_announcement": None,
         "chat_trumpet_count": 0,
+        "sidebar_daily_claimable_count": 0,
     }
 
 
@@ -121,6 +122,13 @@ def _populate_authenticated_context(context: dict[str, Any], request) -> None:
         context["sidebar_official_tier_tone"] = official["badge_tone"]
     except DatabaseError:
         logger.warning("Failed to load sidebar ladder official title", exc_info=True)
+
+    try:
+        from gameplay.services.daily_checklist import count_claimable_daily_checklist_milestones
+
+        context["sidebar_daily_claimable_count"] = count_claimable_daily_checklist_milestones(manor)
+    except DatabaseError:
+        logger.warning("Failed to load daily checklist claimable count", exc_info=True)
 
 
 def _resolve_sidebar_current_contribution_label(request) -> str:

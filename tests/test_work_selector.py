@@ -56,6 +56,8 @@ def test_work_selector_groups_guests_and_keeps_three_closest_ineligible(manor_wi
 
     assert selected_work.pk == work.pk
     assert selected_work.action_point_cost == 10
+    assert selected_work.reward_chest_key == "work_chest_small"
+    assert selected_work.reward_chest_name == "打工宝箱（小）"
     assert [(item.key, item.label, item.required) for item in selected_work.requirements] == [
         ("level", "等级", 10),
         ("intellect", "智力", 100),

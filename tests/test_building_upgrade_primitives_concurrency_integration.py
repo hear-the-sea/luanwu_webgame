@@ -144,12 +144,12 @@ def test_same_building_quote_applies_once_under_concurrent_manor_then_building_l
     assert manor.prestige_silver_spent == costs[ResourceType.SILVER]
     assert ResourceEvent.objects.filter(
         manor=manor,
-        reason=ResourceEvent.Reason.UPGRADE_COST,
+        reason=ResourceEvent.Reason.BUILDING_UPGRADE,
     ).count() == len(costs)
     assert set(
         ResourceEvent.objects.filter(
             manor=manor,
-            reason=ResourceEvent.Reason.UPGRADE_COST,
+            reason=ResourceEvent.Reason.BUILDING_UPGRADE,
         ).values_list("resource_type", "delta")
     ) == {(resource, -amount) for resource, amount in costs.items()}
 

@@ -191,7 +191,8 @@ class ResourceEventAdmin(admin.ModelAdmin):
         """原因中文显示"""
         reason_map = {
             "produce": "🌾 自动产出",
-            "upgrade_cost": "🏗️ 建筑升级",
+            "upgrade_cost": "🏗️ 建筑/其他消耗（旧）",
+            "building_upgrade": "🏗️ 建筑升级",
             "task_reward": "🎁 任务奖励",
             "battle_reward": "⚔️ 战斗掉落",
             "admin_adjust": "⚙️ 运营调整",

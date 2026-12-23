@@ -63,7 +63,7 @@ def _message_deletion_is_prevalidated(database_alias: str, message_id: int | Non
 class ResourceEvent(models.Model):
     class Reason(models.TextChoices):
         PRODUCE = "produce", "自动产出"
-        UPGRADE_COST = "upgrade_cost", "建筑升级"
+        UPGRADE_COST = "upgrade_cost", "建筑/其他消耗（旧）"
         TASK_REWARD = "task_reward", "任务奖励"
         BATTLE_REWARD = "battle_reward", "战斗掉落"
         ADMIN_ADJUST = "admin_adjust", "运营调整"
@@ -80,6 +80,7 @@ class ResourceEvent(models.Model):
         MARKET_PURCHASE = "market_purchase", "集市购买"
         MARKET_SOLD = "market_sold", "集市出售"
         ITEM_SOLD = "item_sold", "物品出售"
+        BUILDING_UPGRADE = "building_upgrade", "建筑升级"
         TECH_UPGRADE = "tech_upgrade", "科技升级"
         CITY_DEFENSE_REPAIR = "city_defense_repair", "城防修复"
         RAID_LOOT_LOSS = "raid_loot_loss", "踢馆被掠夺"

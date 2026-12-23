@@ -21,6 +21,7 @@ class SimulationAuditError(ValueError):
 RESOURCE_BUCKET_BY_REASON = {
     "produce": "natural_production",
     "upgrade_cost": "upgrade_cost",
+    "building_upgrade": "upgrade_cost",
     "tech_upgrade": "technology_cost",
     "recruit_cost": "recruitment_cost",
     "training_cost": "training_cost",

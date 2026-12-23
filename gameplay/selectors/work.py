@@ -5,8 +5,8 @@ from typing import Any
 
 from django.core.paginator import Paginator
 
-from gameplay.models import WorkAssignment, WorkTemplate
-from gameplay.services.work import get_work_action_point_cost
+from gameplay.models import ItemTemplate, WorkAssignment, WorkTemplate
+from gameplay.services.work import MAX_CONCURRENT_WORKERS, WORK_TIER_CHEST_KEYS, get_work_action_point_cost
 from gameplay.services.work_requirements import (
     WorkEligibility,
     WorkRequirementResult,
@@ -81,6 +81,22 @@ WORK_TIERS = [
 ]
 
 
+DEFAULT_WORK_CHEST_NAMES: dict[str, str] = {
+    "work_chest_small": "打工宝箱（小）",
+    "work_chest_medium": "打工宝箱（中）",
+    "work_chest_large": "打工宝箱（大）",
+}
+
+
+def _resolve_work_chest_names() -> dict[str, str]:
+    chest_keys = set(WORK_TIER_CHEST_KEYS.values())
+    names = {key: DEFAULT_WORK_CHEST_NAMES.get(key, key) for key in chest_keys}
+    for key, name in ItemTemplate.objects.filter(key__in=chest_keys).values_list("key", "name"):
+        if name:
+            names[str(key)] = str(name)
+    return names
+
+
 def get_work_page_context(manor: Any, *, current_tier: str, page: int) -> dict[str, Any]:
     normalized_tier = (current_tier or "junior").strip() or "junior"
     current_tier_config = next((tier for tier in WORK_TIERS if tier["key"] == normalized_tier), WORK_TIERS[0])
@@ -119,8 +135,12 @@ def get_work_page_context(manor: Any, *, current_tier: str, page: int) -> dict[s
             active_working_count += 1
             working_assignment_by_work_template_id.setdefault(assignment.work_template_id, assignment)
 
+    chest_names = _resolve_work_chest_names()
     for work in works:
+        chest_key = WORK_TIER_CHEST_KEYS.get(str(work.tier), "")
         work.action_point_cost = get_work_action_point_cost(work.tier)
+        work.reward_chest_key = chest_key
+        work.reward_chest_name = chest_names.get(chest_key, "")
         work.claimable_assignment = claimable_assignment_by_work_template_id.get(work.id)
         work.working_assignment = working_assignment_by_work_template_id.get(work.id)
         work.active_assignment = work.claimable_assignment or work.working_assignment
@@ -138,8 +158,6 @@ def get_work_page_context(manor: Any, *, current_tier: str, page: int) -> dict[s
         )
         work.closest_ineligible_guests = work.ineligible_guest_options[:3]
         work.eligible_idle_guests = [option.guest for option in work.eligible_guest_options]
-
-    from gameplay.services.work import MAX_CONCURRENT_WORKERS
 
     return {
         "work_tiers": list(WORK_TIERS),

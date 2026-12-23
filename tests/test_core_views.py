@@ -475,11 +475,11 @@ class TestCoreViews:
 
         dashboard_response = client.get(reverse("gameplay:dashboard"))
         assert dashboard_response.status_code == 200
-        assert "<title>资源生产 - 庄园建筑</title>" in dashboard_response.content.decode("utf-8")
+        assert "<title>春秋乱世庄园主</title>" in dashboard_response.content.decode("utf-8")
 
         home_response = client.get(reverse("home"))
         assert home_response.status_code == 200
-        assert "<title>庄园总览</title>" in home_response.content.decode("utf-8")
+        assert "<title>春秋乱世庄园主</title>" in home_response.content.decode("utf-8")
 
     def test_guest_layout_uses_shared_class_instead_of_inline_style(self, client):
         response = client.get(reverse("accounts:login"))
@@ -521,7 +521,9 @@ class TestCoreViews:
         assert "贡献积分" not in body
         assert "当前贡献" in body
         assert "未加入帮会" in body
-        assert f'href="{reverse("accounts:profile")}" class="btn-menu"' in body
+        assert f'href="{reverse("accounts:profile")}"' not in body
+        assert f'href="{reverse("gameplay:daily_checklist")}"' in body
+        assert "每日必做" in body
         assert f'href="{reverse("gameplay:ranking")}" class="btn-menu"' in body
         assert f'href="{reverse("gameplay:guide")}" class="btn-menu"' in body
         assert f'href="{reverse("gameplay:messages")}" class="btn-menu"' in body

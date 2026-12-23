@@ -424,6 +424,17 @@ a[x-apple-data-detectors]:active {
   background: linear-gradient(to bottom, #B7842A, #8B641B);
 }
 
+.btn-menu--daily-ready {
+  background: linear-gradient(to bottom, #B86B1B, #8C4A0E);
+  border-color: #6B3608;
+  color: #FFF8DC;
+  font-weight: 700;
+}
+
+.btn-menu--daily-ready:hover {
+  background: linear-gradient(to bottom, #CC7A22, #A05712);
+}
+
 /* 内容区 */
 .content-area {
   display: flex;

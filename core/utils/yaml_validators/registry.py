@@ -8,7 +8,12 @@ from pathlib import Path
 from core.game_data.item_catalog import load_item_templates_payload, resolve_item_fragment_paths
 from core.utils.yaml_loader import load_yaml_data
 
-from .activities import validate_arena_ladder, validate_arena_trial, validate_guild_weekly_boss
+from .activities import (
+    validate_arena_ladder,
+    validate_arena_trial,
+    validate_daily_checklist,
+    validate_guild_weekly_boss,
+)
 from .base import ValidationResult
 from .gear import (
     validate_forge_blueprints,
@@ -89,6 +94,7 @@ SUPPORTED_YAML_CONFIGS = (
     "virtual_player_raids.yaml",
     "jail_persuasion_profiles.yaml",
     "map_resource_nodes.yaml",
+    "daily_checklist.yaml",
 )
 
 
@@ -219,6 +225,7 @@ def validate_all_configs(data_dir: str | Path) -> ValidationResult:
     virtual_player_raids_data = _load("virtual_player_raids.yaml")
     jail_persuasion_data = _load("jail_persuasion_profiles.yaml")
     map_resource_nodes_data = _load("map_resource_nodes.yaml")
+    daily_checklist_data = _load("daily_checklist.yaml")
 
     # Build cross-reference key sets for referential integrity checks
     item_keys: set[str] | None = None
@@ -413,6 +420,9 @@ def validate_all_configs(data_dir: str | Path) -> ValidationResult:
                 hermit_guest_keys=hermit_guest_keys,
             )
         )
+
+    if daily_checklist_data is not None:
+        result.merge(validate_daily_checklist(daily_checklist_data, item_keys=item_keys))
 
     return result
 

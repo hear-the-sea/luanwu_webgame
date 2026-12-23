@@ -7,7 +7,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="format-detection" content="telephone=no, email=no, address=no">
     <meta name="csrf-token" content="{{ csrf_token }}">
-    <title>{% block title %}春秋乱世庄园主{% endblock %}</title>
+    <title>春秋乱世庄园主</title>
     <link rel="icon" type="image/png" sizes="64x64" href="{% static 'images/favicon-64.png' %}">
     <link rel="icon" href="{% static 'images/favicon.ico' %}" sizes="any">
     <link rel="apple-touch-icon" sizes="180x180" href="{% static 'images/apple-touch-icon.png' %}">
@@ -109,7 +109,9 @@
                 <div class="panel">
                     <div class="panel-header">功能菜单</div>
                     <div class="panel-content menu-grid">
-                        <a href="{% url 'accounts:profile' %}" class="btn-menu">资料</a>
+                        <a href="{% url 'gameplay:daily_checklist' %}" class="btn-menu{% if sidebar_daily_claimable_count > 0 %} btn-menu--daily-ready{% endif %}" id="nav-daily-checklist-link" data-claimable="{{ sidebar_daily_claimable_count|default:0 }}">
+                            每日必做{% if sidebar_daily_claimable_count > 0 %}({{ sidebar_daily_claimable_count }}){% endif %}
+                        </a>
                         <a href="{% url 'gameplay:ranking' %}" class="btn-menu">排名</a>
                         <a href="{% url 'gameplay:guide' %}" class="btn-menu">游戏攻略</a>
                         <a href="{% url 'gameplay:messages' %}" class="btn-menu" id="nav-messages-link" data-unread="{{ message_unread_count|default:0 }}">
@@ -206,7 +208,7 @@
     </div>
     {% if user.is_authenticated %}
     <script src="{% static 'js/partial_nav_core.js' %}"></script>
-    <script src="{% static 'js/nav_partial.js' %}"></script>
+    <script src="{% static 'js/nav_partial.js' %}?v=20261223-1"></script>
     {% endif %}
 </body>
 

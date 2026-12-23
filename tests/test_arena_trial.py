@@ -27,8 +27,14 @@ from gameplay.services.arena.trial_core import (
     challenge_arena_trial_floor,
     get_or_create_active_trial_cycle,
     settle_due_arena_trial_cycles,
+    sweep_arena_trial_floors,
 )
-from gameplay.services.arena.trial_rules import load_arena_trial_rules
+from gameplay.services.arena.trial_rules import (
+    MAX_MERGED_DEFENDER_ATTR_SCALE,
+    compute_trial_ranking_rounds,
+    load_arena_trial_rules,
+    merge_trial_combat_modifiers,
+)
 from gameplay.services.battle_snapshots import build_full_hp_guest_snapshot_proxies
 from gameplay.services.utils.messages import claim_message_attachments
 from guests.models import Guest, GuestTemplate
@@ -181,11 +187,10 @@ def test_arena_trial_yaml_catalog_integrity() -> None:
         33: {"dark_sword_defense": 1},
         34: {"dark_sword_agility": 1},
         35: {
-            "dark_sword_force": 1,
-            "dark_sword_intellect": 1,
-            "dark_sword_defense": 1,
-            "dark_sword_agility": 1,
             "arena_trial_relic_chest": 1,
+            "xisuidan": 1,
+            "yijinjing": 2,
+            "chunqiu_coin": 3,
         },
     }
 
@@ -226,18 +231,18 @@ def test_arena_trial_yaml_catalog_integrity() -> None:
             assert not (
                 set(bound_items_map.keys()) & high_rarity_skill_boxes
             ), f"high-rarity skill box should not appear before F30 (F{floor_no}): {bound_items_map}"
-        if floor_no < 15:
-            assert "green_to_blue_pill" not in bound_items_map
-        if floor_no < 25:
+        assert (
+            "green_to_blue_pill" not in bound_items_map
+        ), f"green_to_blue_pill should not be granted biweekly at F{floor_no}"
+        if floor_no < 30:
             assert "xisuidan" not in bound_items_map
-        if floor_no == 15:
-            assert bound_items_map.get("green_to_blue_pill") == 1
         if floor_no == 30:
             assert bound_items_map == {
-                "yijinjing": 2,
+                "yijinjing": 1,
                 "xisuidan": 1,
                 "passive_skill_book_box": 1,
                 "arena_trial_relic_chest": 1,
+                "chunqiu_coin": 2,
             }
         elif floor_no != 35:
             assert "arena_trial_relic_chest" not in bound_items_map
@@ -287,10 +292,22 @@ def test_arena_trial_yaml_catalog_integrity() -> None:
     ]
     assert normal_coins == sorted(normal_coins)
     assert boss_coins == sorted(boss_coins)
-    assert sum(normal_coins) + sum(boss_coins) == 3100
+    normal_silver = [
+        int((f.get("first_clear_rewards") or {}).get("silver") or 0) for f in floors if not f.get("is_boss_floor")
+    ]
+    boss_silver = [
+        int((f.get("first_clear_rewards") or {}).get("silver") or 0) for f in floors if f.get("is_boss_floor")
+    ]
+    assert normal_silver == sorted(normal_silver)
+    assert boss_silver == sorted(boss_silver)
+    assert sum(normal_coins) + sum(boss_coins) == 1800
     assert int(rules["cycle"]["ranking_min_floor"]) == 30
+    assert int(rules["cycle"]["ranking_rounds_min_floor"]) == 26
+    assert int(rules["cycle"]["sweep_max_floor"]) == 25
+    assert int(rules["cycle"]["sweep_offset_floors"]) == 5
+    assert int(rules["cycle"]["sweep_ap_cost_per_floor"]) == 5
     assert all(int(t.get("min_floor") or 0) == 30 for t in rules["ranking_rewards"])
-    assert [int(t.get("arena_coins") or 0) for t in rules["ranking_rewards"]] == [600, 400, 250, 150, 80]
+    assert [int(t.get("arena_coins") or 0) for t in rules["ranking_rewards"]] == [400, 300, 200, 120, 60]
 
 
 def test_arena_trial_progression_zero_injury_reclear_and_multiteam(manor_factory) -> None:
@@ -435,19 +452,19 @@ def test_arena_trial_biweekly_settlement_excludes_bots_and_is_idempotent(manor_f
     real_below.refresh_from_db()
     coins_top = int(real_top.arena_coins)
     coins_sec = int(real_second.arena_coins)
-    assert coins_top == 600
-    assert coins_sec == 400
+    assert coins_top == 400
+    assert coins_sec == 300
     assert int(real_below.arena_coins) == 0
     assert Message.objects.filter(manor=real_below).count() == 0
     top_msg = Message.objects.get(manor=real_top, title__contains="第 1 名周期结算奖励")
     assert top_msg.attachments["bound_items"] == {
-        "chunqiu_coin": 20,
-        "xisuidan": 5,
-        "xidianka": 5,
-        "guest_rebirth_card": 2,
+        "chunqiu_coin": 10,
+        "xisuidan": 2,
+        "xidianka": 3,
+        "guest_rebirth_card": 1,
         "super_guest_disguise_card": 1,
     }
-    for expected_txt in ("春秋币×20", "洗髓丹×5", "洗点卡×5", "门客重生卡×2", "超级门客易容卡×1"):
+    for expected_txt in ("春秋币×10", "洗髓丹×2", "洗点卡×3", "门客重生卡×1", "超级门客易容卡×1"):
         assert expected_txt in top_msg.body
     for raw_key in (
         "chunqiu_coin",
@@ -472,7 +489,7 @@ def test_arena_trial_biweekly_settlement_excludes_bots_and_is_idempotent(manor_f
     real_second.refresh_from_db()
     p_sec.refresh_from_db()
     assert int(real_top.arena_coins) == coins_top
-    assert int(real_second.arena_coins) == coins_sec + 400
+    assert int(real_second.arena_coins) == coins_sec + 300
     assert p_sec.ranking_reward_settled is True
 
 
@@ -665,7 +682,6 @@ def test_arena_trial_reward_display_and_grant_without_preseeded_item_templates(m
         "打工宝箱（小）",
         "《静水筹谋》秘术",
         "《铁壁心法》秘术",
-        "绿转蓝丸子",
         "《夺命连环剑》秘术",
         "打工宝箱（大）",
         "《天花乱坠》秘术",
@@ -687,6 +703,7 @@ def test_arena_trial_reward_display_and_grant_without_preseeded_item_templates(m
         "book_steadfast_planning",
         "book_iron_wall_heart",
         "green_to_blue_pill",
+        "绿转蓝丸子",
         "book_fatal_chain_sword",
         "work_chest_large",
         "book_flower_rain",
@@ -714,9 +731,9 @@ def test_arena_trial_reward_display_and_grant_without_preseeded_item_templates(m
     )
     attempt3 = challenge_arena_trial_floor(manor=manor, floor=3, team_guest_ids=[[guests[0].pk, guests[1].pk]])
     assert attempt3.passed is True
-    assert attempt3.reward_summary["bound_items"] == {"experience_fruit": 3}
+    assert attempt3.reward_summary["bound_items"] == {"experience_fruit": 5}
     msg3 = Message.objects.get(manor=manor, kind=Message.Kind.REWARD, title__contains="第 3 层首通奖励")
-    assert "经验果×3" in msg3.body
+    assert "经验果×5" in msg3.body
     assert "experience_fruit" not in msg3.body
 
     progress.refresh_from_db()
@@ -734,7 +751,7 @@ def test_arena_trial_reward_display_and_grant_without_preseeded_item_templates(m
     claim_message_attachments(msg3)
     claim_message_attachments(msg5)
     assert InventoryItem.objects.filter(
-        manor=manor, template__key="experience_fruit", bound_quantity=3, quantity=3
+        manor=manor, template__key="experience_fruit", bound_quantity=5, quantity=5
     ).exists()
     assert InventoryItem.objects.filter(
         manor=manor, template__key="experience_peach", bound_quantity=2, quantity=2
@@ -829,7 +846,7 @@ def test_arena_trial_theme_copy_and_attacker_bonus_mechanics(manor_factory) -> N
         current_hp=9000,
     )
 
-    # 玄铁演武：文门客智力+18%、运势+25%，武门客气血+15%、防御+12%
+    # 玄铁演武：文门客智力+15%、运势+18%，武门客生命+12%、防御+12%
     proxies_iron = build_full_hp_guest_snapshot_proxies([civil_guest, military_guest], include_guest_identity=True)
     orig_civil_attack = proxies_iron[0].attack
     orig_mil_hp = proxies_iron[1].max_hp
@@ -837,22 +854,29 @@ def test_arena_trial_theme_copy_and_attacker_bonus_mechanics(manor_factory) -> N
     apply_trial_attacker_bonuses_to_proxies(
         proxies_iron, [civil_guest, military_guest], themes["iron_bastion"]["attacker_bonuses"]
     )
-    assert proxies_iron[0].intellect == 1180
-    assert proxies_iron[0].luck == 150
+    assert proxies_iron[0].intellect == 1150
+    assert proxies_iron[0].luck == 142
     assert proxies_iron[0].attack > orig_civil_attack
-    assert proxies_iron[1].max_hp == int(round(orig_mil_hp * 1.15))
+    assert proxies_iron[1].max_hp == int(round(orig_mil_hp * 1.12))
     assert proxies_iron[1].defense == int(round(orig_mil_def * 1.12))
 
-    # 疾风演武：全员敏捷+20%、武力与智力+12%、防御-10%
+    # 疾风演武：全员敏捷+16%、武力与智力+8%
     proxies_gale = build_full_hp_guest_snapshot_proxies([military_guest], include_guest_identity=True)
     orig_gale_attack = proxies_gale[0].attack
     orig_gale_def = proxies_gale[0].defense
     apply_trial_attacker_bonuses_to_proxies(proxies_gale, [military_guest], themes["gale_vanguard"]["attacker_bonuses"])
-    assert proxies_gale[0].agility == 720
-    assert proxies_gale[0].force == 1120
-    assert proxies_gale[0].intellect == 336
-    assert proxies_gale[0].defense == int(round(orig_gale_def * 0.9))
+    assert proxies_gale[0].agility == 696
+    assert proxies_gale[0].force == 1080
+    assert proxies_gale[0].intellect == 324
+    assert proxies_gale[0].defense == orig_gale_def
     assert proxies_gale[0].attack > orig_gale_attack
+
+    # 守军合并属性倍率应受 MAX_MERGED_DEFENDER_ATTR_SCALE 钳制，防止极端叠乘失控
+    _atk, clamped_def, _troops = merge_trial_combat_modifiers(
+        {"defender_attr_scales": {"defense": 2.0}},
+        {"defender_attr_scales": {"defense": 3.5}},
+    )
+    assert clamped_def["defense"] == MAX_MERGED_DEFENDER_ATTR_SCALE
 
     # 显式指定 attack 时不叠加 force/intellect 的属性攻增量，保持旧关卡倍率语义
     proxies_explicit = build_full_hp_guest_snapshot_proxies([military_guest], include_guest_identity=True)
@@ -905,7 +929,7 @@ def test_arena_trial_floors_31_35_dark_sword_rewards_and_migration_0294(manor_fa
     msg31 = Message.objects.get(manor=manor, kind=Message.Kind.REWARD, title__contains="第 31 层首通奖励")
     assert "漆黑之剑（武）×1" in msg31.body
 
-    # F35 终极首领首通发放全套 4 把漆黑之剑
+    # F35 终极首领首通发放玄境秘匣、洗髓丹、易筋经与春秋币（漆黑之剑收敛至 F31~F34 共 4 把）
     progress.refresh_from_db()
     progress.highest_cleared_floor = 34
     progress.claimed_floors = list(range(1, 35))
@@ -918,24 +942,24 @@ def test_arena_trial_floors_31_35_dark_sword_rewards_and_migration_0294(manor_fa
     )
     assert attempt35.passed is True
     assert attempt35.reward_summary["bound_items"] == {
-        "dark_sword_force": 1,
-        "dark_sword_intellect": 1,
-        "dark_sword_defense": 1,
-        "dark_sword_agility": 1,
         "arena_trial_relic_chest": 1,
+        "xisuidan": 1,
+        "yijinjing": 2,
+        "chunqiu_coin": 3,
     }
     msg35 = Message.objects.get(manor=manor, kind=Message.Kind.REWARD, title__contains="第 35 层首领首通里程碑")
-    for label in ("漆黑之剑（武）×1", "漆黑之剑（智）×1", "漆黑之剑（防）×1", "漆黑之剑（敏）×1", "演武玄境秘匣×1"):
+    for label in ("演武玄境秘匣×1", "洗髓丹×1", "易筋经×2", "春秋币×3"):
         assert label in msg35.body
     claim_message_attachments(msg35)
-    for key in (
-        "dark_sword_force",
-        "dark_sword_intellect",
-        "dark_sword_defense",
-        "dark_sword_agility",
-        "arena_trial_relic_chest",
+    for key, expected_qty in (
+        ("arena_trial_relic_chest", 1),
+        ("xisuidan", 1),
+        ("yijinjing", 2),
+        ("chunqiu_coin", 3),
     ):
-        assert InventoryItem.objects.filter(manor=manor, template__key=key, bound_quantity=1, quantity=1).exists()
+        assert InventoryItem.objects.filter(
+            manor=manor, template__key=key, bound_quantity=expected_qty, quantity=expected_qty
+        ).exists()
 
     # 迁移 0294 幂等同步旧活跃周期快照至 35 层
     migration = import_module("gameplay.migrations.0294_sync_arena_trial_35_floors")
@@ -959,7 +983,7 @@ def test_arena_trial_floors_31_35_dark_sword_rewards_and_migration_0294(manor_fa
         status=ArenaTrialCycle.Status.SETTLED,
         rules_snapshot={"cycle": {"themes": []}, "floors": [{"floor": 35, "max_rounds": 15}]},
     )
-    cycle.rules_snapshot = {"cycle": {"themes": []}, "floors": [{"floor": 35, "max_rounds": 15}]}
+    cycle.rules_snapshot = {"cycle": {"themes": []}, "floors": [{"floor": 35, "max_rounds": 20}]}
     cycle.save(update_fields=["rules_snapshot"])
     for _ in range(2):
         migration_0295.sync_active_arena_trial_f31_35_difficulty(apps, SimpleNamespace(connection=connection))
@@ -971,9 +995,10 @@ def test_arena_trial_floors_31_35_dark_sword_rewards_and_migration_0294(manor_fa
         assert floors_by_no[19]["max_rounds"] == 9
         assert floors_by_no[24]["max_rounds"] == 8
         assert floors_by_no[29]["max_rounds"] == 12
-        assert floors_by_no[32]["max_rounds"] == 11
-        assert floors_by_no[35]["max_rounds"] == 12
-        assert floors_by_no[35]["waves"][2]["stat_scale"] == 0.86
+        assert floors_by_no[32]["max_rounds"] == 13
+        assert floors_by_no[34]["max_rounds"] == 11
+        assert floors_by_no[35]["max_rounds"] == 15
+        assert floors_by_no[35]["waves"][2]["stat_scale"] == 0.77
         assert floors_by_no[35]["attacker_bonuses"] == {
             "all": {"force": 1.08, "intellect": 1.08, "defense": 1.08, "hp": 1.08}
         }
@@ -1053,3 +1078,266 @@ def test_arena_trial_challenge_consumes_action_points_and_rejects_insufficient(m
     )
     assert resp_post.status_code == 200
     assert "行动力不足" in resp_post.content.decode("utf-8")
+
+
+def test_arena_trial_sweep_from_previous_cycle_and_high_floor_ranking_rounds(manor_factory, monkeypatch) -> None:
+    from gameplay.selectors.arena.trial import get_arena_trial_page_context
+
+    _seed_trial_templates()
+    manor, user = manor_factory(username="trial_sweep_user")
+    guests = _create_strong_manor_guests(manor, count=6, prefix="swp")
+    now = timezone.now()
+    manor.action_points = 500
+    manor.action_points_updated_at = now
+    manor.save(update_fields=["action_points", "action_points_updated_at"])
+
+    current_cycle = get_or_create_active_trial_cycle(now=now)
+    prev_cycle = ArenaTrialCycle.objects.create(
+        cycle_key="trial-prev-sweep",
+        theme_key="iron_bastion",
+        theme_name="玄铁演武",
+        affix_summary="prev",
+        starts_at=current_cycle.starts_at - timedelta(days=14),
+        ends_at=current_cycle.starts_at,
+        status=ArenaTrialCycle.Status.SETTLED,
+        rules_snapshot=current_cycle.rules_snapshot,
+    )
+    # 历史周期通关 32 层 -> 本期可一键扫荡至 min(25, 32-5) = 第 25 层（每层 5 行动力 = 125）
+    ArenaTrialProgress.objects.create(
+        cycle=prev_cycle,
+        manor=manor,
+        highest_cleared_floor=32,
+        total_clear_rounds=30,
+        best_cleared_at=current_cycle.starts_at - timedelta(days=1),
+    )
+
+    page_ctx = get_arena_trial_page_context(manor, now=now)
+    assert page_ctx["sweep_plan"]["can_sweep"] is True
+    assert page_ctx["sweep_plan"]["from_floor"] == 1
+    assert page_ctx["sweep_plan"]["to_floor"] == 25
+    assert page_ctx["sweep_plan"]["ap_cost"] == 125
+
+    client = Client()
+    client.force_login(user)
+    resp_get = client.get(reverse("gameplay:arena_trial"))
+    body = resp_get.content.decode("utf-8")
+    assert "at-theme-strip" in body
+    assert current_cycle.theme_name in body
+    assert "一键扫荡 F1~F25（-125行动力）" in body
+
+    # 通过 POST 视图一键扫荡 F1~F25
+    initial_coins = int(manor.arena_coins)
+    initial_silver = int(manor.silver)
+    resp_sweep = client.post(reverse("gameplay:arena_trial_sweep"), follow=True)
+    assert resp_sweep.status_code == 200
+    assert "一键扫荡" in resp_sweep.content.decode("utf-8")
+
+    manor.refresh_from_db()
+    progress = ArenaTrialProgress.objects.get(cycle=current_cycle, manor=manor)
+    assert progress.highest_cleared_floor == 25
+    assert progress.claimed_floors == list(range(1, 26))
+    assert progress.total_clear_rounds == 0  # F1~F25 不计入核心竞速回合（F26+）
+    assert manor.action_points == 375
+    assert int(manor.arena_coins) > initial_coins
+    # 大额扫荡银两随合并邮件附件发放，避免直入银库爆仓丢失
+    assert int(manor.silver) == initial_silver
+    sweep_msgs = list(Message.objects.filter(manor=manor, kind=Message.Kind.REWARD, title__contains="第 1~25 层扫荡"))
+    assert len(sweep_msgs) == 1
+    assert sweep_msgs[0].attachments.get("bound_items")
+    assert int((sweep_msgs[0].attachments.get("resources") or {}).get("silver") or 0) > 0
+    assert "见附件" in sweep_msgs[0].body
+    claim_message_attachments(sweep_msgs[0])
+    manor.refresh_from_db()
+    assert int(manor.silver) > initial_silver
+
+    # 校验器与规则加载层应拦截 sweep_max_floor >= ranking_rounds_min_floor，防止 0 回合空降榜首
+    from core.utils.yaml_validators.activities import validate_arena_trial
+    from gameplay.services.arena.trial_rules import get_trial_sweep_config
+
+    bad_doc = {
+        "cycle": {
+            "anchor_date": "2026-11-12",
+            "duration_days": 14,
+            "max_guests_per_team": 5,
+            "ranking_min_floor": 30,
+            "ranking_rounds_min_floor": 26,
+            "sweep_max_floor": 26,
+            "themes": [{"key": "iron_bastion", "name": "玄铁演武"}],
+        },
+        "ranking_rewards": [],
+        "floors": [
+            {
+                "floor": 1,
+                "title": "F1",
+                "required_teams": 1,
+                "waves": [{"name": "W1", "enemy_level": 1, "guests": [{"key": "k"}]}],
+            }
+        ],
+    }
+    bad_result = validate_arena_trial(bad_doc)
+    assert any("sweep_max_floor" in err.path for err in bad_result.errors)
+    clamped_max, _, _ = get_trial_sweep_config(rules={"cycle": {"ranking_rounds_min_floor": 26, "sweep_max_floor": 30}})
+    assert clamped_max == 25
+
+    # 再次扫荡应拒绝
+    with pytest.raises(ArenaGuestSelectionError, match="没有可一键扫荡"):
+        sweep_arena_trial_floors(manor=manor, now=now, cycle=current_cycle)
+
+    # 通关 F26 计入核心竞速回合，重打 F1 刷新单层记录但不污染 total_clear_rounds
+    report_2r = BattleReport.objects.create(
+        manor=manor,
+        opponent_name="演武模拟",
+        battle_type="arena_trial",
+        winner="attacker",
+        rounds=[{"round": 1}, {"round": 2}],
+        starts_at=now,
+        completed_at=now,
+    )
+    monkeypatch.setattr("gameplay.services.arena.trial_core.execute_battle", lambda *args, **kwargs: report_2r)
+    attempt26 = challenge_arena_trial_floor(
+        manor=manor,
+        floor=26,
+        team_guest_ids=[[guests[0].pk], [guests[1].pk], [guests[2].pk]],
+        now=now,
+        cycle=current_cycle,
+    )
+    assert attempt26.passed is True
+    assert attempt26.total_rounds == 6  # 3 阵 × 2 回合
+    progress.refresh_from_db()
+    assert progress.highest_cleared_floor == 26
+    assert progress.total_clear_rounds == 6
+
+    attempt1_reclear = challenge_arena_trial_floor(
+        manor=manor,
+        floor=1,
+        team_guest_ids=[[guests[0].pk]],
+        now=now,
+        cycle=current_cycle,
+    )
+    assert attempt1_reclear.passed is True
+    progress.refresh_from_db()
+    assert progress.floor_best_rounds["1"] == 2
+    assert progress.total_clear_rounds == 6  # 仍只统计 F26+
+
+
+def test_arena_trial_expired_cycle_guard_rank50_and_null_timestamp_order(manor_factory) -> None:
+    from gameplay.selectors.arena.trial import get_arena_trial_page_context
+
+    _seed_trial_templates()
+    now = timezone.now()
+    cycle = get_or_create_active_trial_cycle(now=now)
+
+    # 构造 52 名上榜玩家：排行榜应展示前 50 名，第 51 名在 my_ranking_summary 准确看到名次 51
+    manors = []
+    for idx in range(52):
+        m, _u = manor_factory(username=f"trial_rank50_u{idx:02d}")
+        manors.append(m)
+        ArenaTrialProgress.objects.create(
+            cycle=cycle,
+            manor=m,
+            highest_cleared_floor=30,
+            total_clear_rounds=30 + idx,
+            best_cleared_at=now - timedelta(minutes=100 - idx),
+        )
+
+    ctx_51 = get_arena_trial_page_context(manors[50], now=now)
+    assert len(ctx_51["leaderboard_rows"]) == 50
+    assert ctx_51["leaderboard_rows"][24]["rank"] == 25  # 突破旧 20 名截断
+    assert ctx_51["my_ranking_summary"]["rank"] == 51
+    assert ctx_51["my_ranking_summary"]["in_reward_zone"] is False
+
+    ctx_25 = get_arena_trial_page_context(manors[24], now=now)
+    assert ctx_25["my_ranking_summary"]["rank"] == 25
+    assert ctx_25["my_ranking_summary"]["in_reward_zone"] is True
+
+    # 验证 F31（田忌赛马）与 F35（四象终试）的波次压力优先级与文武推荐准确对应战术定位
+    ArenaTrialProgress.objects.filter(cycle=cycle, manor=manors[0]).update(highest_cleared_floor=35)
+    ctx_f31 = get_arena_trial_page_context(manors[0], selected_floor=31, now=now)
+    assert [row["priority_order"] for row in ctx_f31["team_slot_rows"]] == [3, 1, 2]
+    assert [row["preferred_archetype"] for row in ctx_f31["team_slot_rows"]] == ["any", "military", "civil"]
+    ctx_f35 = get_arena_trial_page_context(manors[0], selected_floor=35, now=now)
+    assert [row["priority_order"] for row in ctx_f35["team_slot_rows"]] == [2, 3, 1]
+    assert [row["preferred_archetype"] for row in ctx_f35["team_slot_rows"]] == ["military", "civil", "any"]
+    ArenaTrialProgress.objects.filter(cycle=cycle, manor=manors[0]).update(highest_cleared_floor=30)
+
+    # 过期但尚未结算的周期应拒绝挑战与扫荡，防止跨零点 5 分钟窗口继续刷榜
+    guest = _create_strong_manor_guests(manors[0], count=1, prefix="exp")[0]
+    cycle.ends_at = now - timedelta(seconds=1)
+    cycle.save(update_fields=["ends_at"])
+    with pytest.raises(ArenaGuestSelectionError, match="周期已结算"):
+        challenge_arena_trial_floor(manor=manors[0], floor=1, team_guest_ids=[[guest.pk]], now=now, cycle=cycle)
+    with pytest.raises(ArenaGuestSelectionError, match="周期已结算"):
+        sweep_arena_trial_floors(manor=manors[0], now=now, cycle=cycle)
+
+    # 结算排序：同层同回合时，best_cleared_at=None 应排在有时间记录玩家之后
+    m_with_ts, _ = manor_factory(username="trial_tie_ts")
+    m_null_ts, _ = manor_factory(username="trial_tie_null")
+    ArenaTrialProgress.objects.create(
+        cycle=cycle, manor=m_null_ts, highest_cleared_floor=35, total_clear_rounds=40, best_cleared_at=None
+    )
+    ArenaTrialProgress.objects.create(
+        cycle=cycle, manor=m_with_ts, highest_cleared_floor=35, total_clear_rounds=40, best_cleared_at=now
+    )
+    assert settle_due_arena_trial_cycles(now=now) == 1
+    p_ts = ArenaTrialProgress.objects.get(cycle=cycle, manor=m_with_ts)
+    p_null = ArenaTrialProgress.objects.get(cycle=cycle, manor=m_null_ts)
+    assert p_ts.final_rank == 1
+    assert p_null.final_rank == 2
+
+
+def test_arena_trial_migration_0403_syncs_active_cycle_and_recomputes_rounds(manor_factory) -> None:
+    from importlib import import_module
+    from types import SimpleNamespace
+
+    from django.apps import apps
+    from django.db import connection
+
+    _seed_trial_templates()
+    now = timezone.now()
+    manor, _ = manor_factory(username="trial_mig0403_user")
+    active_cycle = get_or_create_active_trial_cycle(now=now)
+    active_cycle.rules_snapshot = {"cycle": {"themes": []}, "floors": [{"floor": 1}]}
+    active_cycle.save(update_fields=["rules_snapshot"])
+
+    settled_cycle = ArenaTrialCycle.objects.create(
+        cycle_key="trial-20990115-settled",
+        theme_key="iron_bastion",
+        theme_name="旧玄铁演武",
+        affix_summary="legacy",
+        starts_at=now - timedelta(days=28),
+        ends_at=now - timedelta(days=14),
+        status=ArenaTrialCycle.Status.SETTLED,
+        rules_snapshot={"cycle": {"themes": []}, "floors": [{"floor": 1}]},
+    )
+    active_progress = ArenaTrialProgress.objects.create(
+        cycle=active_cycle,
+        manor=manor,
+        highest_cleared_floor=30,
+        floor_best_rounds={"1": 2, "25": 5, "26": 8, "30": 11},
+        total_clear_rounds=26,  # 旧全层汇总口径
+    )
+    settled_progress = ArenaTrialProgress.objects.create(
+        cycle=settled_cycle,
+        manor=manor,
+        highest_cleared_floor=30,
+        floor_best_rounds={"1": 2, "26": 8},
+        total_clear_rounds=10,
+    )
+
+    mig = import_module("gameplay.migrations.0403_optimize_arena_trial_rules_and_rewards")
+    for _ in range(2):
+        mig.sync_active_arena_trial_optimization(apps, SimpleNamespace(connection=connection))
+        active_cycle.refresh_from_db()
+        settled_cycle.refresh_from_db()
+        active_progress.refresh_from_db()
+        settled_progress.refresh_from_db()
+        assert len(active_cycle.rules_snapshot["floors"]) == 35
+        assert active_cycle.rules_snapshot["cycle"]["ranking_rounds_min_floor"] == 26
+        assert (
+            active_progress.total_clear_rounds
+            == compute_trial_ranking_rounds(active_progress.floor_best_rounds, rules=active_cycle.rules_snapshot)
+            == 19
+        )
+        # 已结算历史周期不被改动
+        assert settled_cycle.theme_name == "旧玄铁演武"
+        assert settled_progress.total_clear_rounds == 10

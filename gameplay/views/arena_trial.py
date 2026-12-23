@@ -15,7 +15,11 @@ from core.utils import safe_positive_int
 from core.utils.infrastructure import DATABASE_INFRASTRUCTURE_EXCEPTIONS
 from core.utils.rate_limit import rate_limit_redirect
 from gameplay.selectors.arena.trial import get_arena_trial_page_context
-from gameplay.services.arena.trial_core import challenge_arena_trial_floor, get_or_create_active_trial_cycle
+from gameplay.services.arena.trial_core import (
+    challenge_arena_trial_floor,
+    get_or_create_active_trial_cycle,
+    sweep_arena_trial_floors,
+)
 from gameplay.services.arena.trial_rules import get_trial_floor_config, load_arena_trial_rules
 from gameplay.services.manor.core import get_manor
 from gameplay.utils.template_loader import resolve_item_display_names_by_keys
@@ -116,3 +120,51 @@ def arena_trial_challenge_view(request):
             redirect_floor = attempt.floor
 
     return redirect(f"{reverse('gameplay:arena_trial')}?floor={redirect_floor}")
+
+
+@login_required
+@require_POST
+@rate_limit_redirect("arena_trial_sweep", limit=10, window_seconds=60)
+def arena_trial_sweep_view(request):
+    redirect_floor: int | None = None
+    try:
+        cycle = get_or_create_active_trial_cycle()
+        rules = cycle.rules_snapshot or load_arena_trial_rules()
+        total_floors = max(1, len(rules.get("floors") or []) or 35)
+        result = sweep_arena_trial_floors(
+            manor=get_manor(request.user),
+            cycle=cycle,
+        )
+    except GameError as exc:
+        _handle_known_arena_error(request, exc)
+    except DATABASE_INFRASTRUCTURE_EXCEPTIONS as exc:  # pragma: no cover
+        _handle_unexpected_arena_error(
+            request,
+            exc,
+            log_message="Unexpected arena trial sweep error: user_id=%s",
+            log_args=(getattr(request.user, "id", None),),
+        )
+    else:
+        reward_notes: list[str] = []
+        if int(result.get("arena_coins") or 0) > 0:
+            reward_notes.append(f"角斗币×{int(result['arena_coins'])}（已入账）")
+        mail_parts: list[str] = []
+        if int(result.get("silver") or 0) > 0:
+            mail_parts.append(f"银两×{int(result['silver']):,}")
+        bound_items = result.get("bound_items") or {}
+        if isinstance(bound_items, dict) and bound_items:
+            total_item_count = sum(int(v or 0) for v in bound_items.values() if int(v or 0) > 0)
+            if total_item_count > 0:
+                mail_parts.append(f"绑定道具共 {total_item_count} 件")
+        if mail_parts:
+            reward_notes.append(f"{'、'.join(mail_parts)}（已合并发往消息中心）")
+        summary = f"，获得 {'、'.join(reward_notes)}" if reward_notes else ""
+        messages.success(
+            request,
+            f"已完成第 {result['from_floor']}~{result['to_floor']} 层一键扫荡（消耗 {result['ap_cost']} 行动力）{summary}",
+        )
+        redirect_floor = min(total_floors, int(result["to_floor"]) + 1)
+
+    if redirect_floor is not None:
+        return redirect(f"{reverse('gameplay:arena_trial')}?floor={redirect_floor}")
+    return redirect("gameplay:arena_trial")

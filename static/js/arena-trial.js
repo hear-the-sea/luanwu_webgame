@@ -191,25 +191,89 @@
             });
             const requiredTeams = getActiveRequiredTeams();
             const maxPerTeam = getActiveMaxPerTeam();
-            const uniqueGuestIds = [];
+            const uniqueGuests = [];
+            const seenGuestIds = {};
             checkboxes.forEach(function (cb) {
                 const gid = cb.getAttribute("data-guest-id");
-                if (gid && uniqueGuestIds.indexOf(gid) === -1) {
-                    uniqueGuestIds.push(gid);
+                if (gid && !seenGuestIds[gid]) {
+                    seenGuestIds[gid] = true;
+                    uniqueGuests.push({
+                        id: gid,
+                        archetype: (cb.getAttribute("data-archetype") || "").trim(),
+                    });
                 }
             });
-            let cursor = 0;
+
+            const activeTeams = [];
             for (let t = 1; t <= requiredTeams; t += 1) {
-                const teamChecks = form.querySelectorAll('.trial-guest-checkbox[data-team="' + t + '"]');
-                let assigned = 0;
-                for (let i = 0; i < teamChecks.length && assigned < maxPerTeam && cursor < uniqueGuestIds.length; i += 1) {
-                    if (teamChecks[i].getAttribute("data-guest-id") === uniqueGuestIds[cursor]) {
-                        teamChecks[i].checked = true;
-                        assigned += 1;
-                        cursor += 1;
+                const box = form.querySelector('.trial-team-box[data-team-index="' + t + '"]');
+                const rawPrio = box ? parseInt(box.getAttribute("data-wave-priority") || String(t), 10) : t;
+                const preferred = box ? (box.getAttribute("data-preferred-archetype") || "any").trim() : "any";
+                activeTeams.push({
+                    teamNo: t,
+                    priority: Number.isNaN(rawPrio) ? t : rawPrio,
+                    preferred: preferred,
+                });
+            }
+            activeTeams.sort(function (a, b) {
+                return a.priority - b.priority || a.teamNo - b.teamNo;
+            });
+
+            const usedIds = {};
+            const chosenByTeam = {};
+            activeTeams.forEach(function (teamMeta) {
+                chosenByTeam[teamMeta.teamNo] = [];
+            });
+
+            // 阶段 1：先为高物防（需文门客）波次锁定高阶文门客，避免被通用主阵误抢破壁核心
+            activeTeams.forEach(function (teamMeta) {
+                if (teamMeta.preferred !== "civil") {
+                    return;
+                }
+                const chosen = chosenByTeam[teamMeta.teamNo];
+                for (let i = 0; i < uniqueGuests.length && chosen.length < maxPerTeam; i += 1) {
+                    const g = uniqueGuests[i];
+                    if (!usedIds[g.id] && g.archetype === "civil") {
+                        usedIds[g.id] = true;
+                        chosen.push(g.id);
                     }
                 }
-            }
+            });
+
+            // 阶段 2：按波次压力优先级从高到低依次分配（高法抗波优先选武门客），再补齐各队余位
+            activeTeams.forEach(function (teamMeta) {
+                const chosen = chosenByTeam[teamMeta.teamNo];
+                if (teamMeta.preferred === "military") {
+                    for (let i = 0; i < uniqueGuests.length && chosen.length < maxPerTeam; i += 1) {
+                        const g = uniqueGuests[i];
+                        if (!usedIds[g.id] && g.archetype === "military") {
+                            usedIds[g.id] = true;
+                            chosen.push(g.id);
+                        }
+                    }
+                }
+                for (let i = 0; i < uniqueGuests.length && chosen.length < maxPerTeam; i += 1) {
+                    const g = uniqueGuests[i];
+                    if (!usedIds[g.id]) {
+                        usedIds[g.id] = true;
+                        chosen.push(g.id);
+                    }
+                }
+            });
+
+            activeTeams.forEach(function (teamMeta) {
+                const chosenMap = {};
+                chosenByTeam[teamMeta.teamNo].forEach(function (id) {
+                    chosenMap[id] = true;
+                });
+                const teamChecks = form.querySelectorAll('.trial-guest-checkbox[data-team="' + teamMeta.teamNo + '"]');
+                teamChecks.forEach(function (cb) {
+                    const gid = cb.getAttribute("data-guest-id");
+                    if (gid && chosenMap[gid]) {
+                        cb.checked = true;
+                    }
+                });
+            });
             refreshTeamState();
         });
     }

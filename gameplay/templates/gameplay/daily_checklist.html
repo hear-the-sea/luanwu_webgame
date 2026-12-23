@@ -1,0 +1,197 @@
+{% extends "base.html" %}
+{% load static %}
+
+
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'css/daily-checklist.css' %}?v=2">
+{% endblock %}
+
+{% block content %}
+<section class="dashboard daily-checklist" aria-labelledby="daily-checklist-title">
+    <header class="tw-panel daily-hero">
+        <div class="daily-hero__heading">
+            <span class="daily-hero__eyebrow">日课手札 · {{ daily_stat_date|date:"Y年m月d日" }}</span>
+            <h1 id="daily-checklist-title">每日必做</h1>
+            <p class="daily-hero__desc">完成庄园日常即可攒满活跃度，轻松带走绑定好礼。</p>
+            <div class="daily-hero__chips" aria-label="规则要点">
+                <span class="daily-chip">每日 00:00 重置（北京时间）</span>
+                <span class="daily-chip">满 {{ daily_reward_cap_points }} 领全奖</span>
+                <span class="daily-chip">奖励绑定直入仓库</span>
+            </div>
+        </div>
+
+        <div class="daily-hero__summary" aria-label="今日活跃度概览">
+            <div class="daily-score-box">
+                <div class="daily-score-box__top">
+                    <span class="daily-score-box__label">今日活跃度</span>
+                    <span class="daily-score-box__ratio">已达成 {{ daily_completed_task_count }}/{{ daily_total_task_count }} 项</span>
+                </div>
+                <div class="daily-score-box__value">
+                    <strong>{{ daily_total_points }}</strong>
+                    <span>/ {{ daily_reward_cap_points }}</span>
+                    {% if daily_remaining_to_cap > 0 %}
+                    <em class="daily-score-box__gap">差 {{ daily_remaining_to_cap }} 满奖</em>
+                    {% else %}
+                    <em class="daily-score-box__gap daily-score-box__gap--full">已满奖</em>
+                    {% endif %}
+                </div>
+                <div class="daily-score-box__bar" aria-hidden="true">
+                    <div class="daily-score-box__bar-fill" style="width: {{ daily_activity_bar_percent }}%;"></div>
+                </div>
+                <small>今日总可获 {{ daily_max_total_points }} 活跃 · 已领 {{ daily_claimed_count }}/{{ daily_total_milestone_count }} 档</small>
+            </div>
+            {% if daily_claimable_count > 0 %}
+            <form method="post" action="{% url 'gameplay:claim_all_daily_checklist_milestones' %}" class="daily-claim-all-form">
+                {% csrf_token %}
+                <button type="submit" class="tw-btn-primary daily-claim-all-btn">
+                    一键领取全部 ({{ daily_claimable_count }})
+                </button>
+            </form>
+            {% endif %}
+        </div>
+    </header>
+
+    <section class="tw-panel daily-milestones" aria-labelledby="daily-milestones-heading">
+        <div class="tw-panel-header daily-milestones__header">
+            <span id="daily-milestones-heading">活跃度奖励</span>
+            <span class="daily-header-status {% if daily_claimable_count > 0 %}daily-header-status--ready{% elif daily_all_milestones_claimed %}daily-header-status--done{% endif %}">
+                {% if daily_all_milestones_claimed %}
+                今日奖励已全部领完
+                {% elif daily_claimable_count > 0 %}
+                有 {{ daily_claimable_count }} 档奖励待领取
+                {% elif daily_next_milestone %}
+                再攒 {{ daily_next_milestone.remaining_points }} 活跃解锁「{{ daily_next_milestone.label }}」
+                {% else %}
+                已达满奖活跃度
+                {% endif %}
+            </span>
+        </div>
+        <div class="tw-panel-content">
+            {% if daily_reward_preview_text %}
+            <p class="daily-milestones__overview">
+                全清可得：<strong>{{ daily_reward_preview_text }}</strong><span class="daily-nowrap">（均为绑定道具，不可交易）</span>
+            </p>
+            {% endif %}
+
+            <div class="daily-track" role="progressbar" aria-label="今日活跃度进度" aria-valuemin="0" aria-valuemax="{{ daily_reward_cap_points }}" aria-valuenow="{{ daily_total_points }}">
+                <div class="daily-track__rail">
+                    <div class="daily-track__fill" style="width: {{ daily_activity_bar_percent }}%;"></div>
+                    {% for milestone in daily_milestones %}
+                    <span class="daily-track__node daily-track__node--{{ milestone.status }}" style="left: {{ milestone.position_percent }}%;" title="{{ milestone.label }}（{{ milestone.status_label }}）">
+                        <span class="daily-track__node-dot" aria-hidden="true">{% if milestone.is_claimed %}✓{% endif %}</span>
+                        <span class="daily-track__node-val">{{ milestone.points }}</span>
+                    </span>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="daily-milestone-grid">
+                {% for milestone in daily_milestones %}
+                <article class="tw-card daily-milestone-card daily-milestone-card--{{ milestone.status }}" data-milestone-key="{{ milestone.key }}">
+                    <div class="daily-milestone-card__head">
+                        <span class="daily-milestone-card__tier">{{ milestone.label }}</span>
+                        <span class="daily-milestone-card__badge daily-milestone-card__badge--{{ milestone.status }}">
+                            {% if milestone.is_claimed %}✓ {{ milestone.status_label }}{% else %}{{ milestone.status_label }}{% endif %}
+                        </span>
+                    </div>
+
+                    <div class="daily-milestone-card__rewards">
+                        {% for item in milestone.items %}
+                        <div class="daily-reward-item">
+                            <div class="daily-reward-item__art rarity-{{ item.rarity }}" aria-hidden="true">
+                                {% if item.image_url %}
+                                <img src="{{ item.image_url }}" alt="" width="48" height="48" loading="lazy" decoding="async">
+                                {% else %}
+                                <span>{{ item.name|slice:":1" }}</span>
+                                {% endif %}
+                            </div>
+                            <div class="daily-reward-item__meta">
+                                <div class="daily-reward-item__name">
+                                    <strong>{{ item.name }}</strong>
+                                    <span class="daily-reward-item__qty">×{{ item.quantity }}</span>
+                                </div>
+                                <span class="daily-reward-item__bound">绑定 · 直入仓库</span>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+
+                    <div class="daily-milestone-card__action">
+                        {% if milestone.is_claimable %}
+                        <form method="post" action="{% url 'gameplay:claim_daily_checklist_milestone' %}">
+                            {% csrf_token %}
+                            <input type="hidden" name="milestone_key" value="{{ milestone.key }}">
+                            <button type="submit" class="tw-btn-primary daily-claim-btn">立即领取</button>
+                        </form>
+                        {% elif milestone.is_claimed %}
+                        <span class="daily-claimed-pill" role="status">✓ 今日已领取</span>
+                        {% else %}
+                        <span class="daily-locked-pill" role="status">满 {{ milestone.points }} 活跃可领</span>
+                        {% endif %}
+                    </div>
+                </article>
+                {% endfor %}
+            </div>
+        </div>
+    </section>
+
+    <section class="tw-panel daily-tasks" aria-labelledby="daily-tasks-heading">
+        <div class="tw-panel-header daily-tasks__header">
+            <span id="daily-tasks-heading">今日必做清单</span>
+            <span class="daily-header-status">已完成 {{ daily_completed_task_count }}/{{ daily_total_task_count }} 项 · 上限 {{ daily_max_total_points }} 活跃</span>
+        </div>
+        <div class="tw-panel-content">
+            <div class="daily-task-grid">
+                {% for task in daily_tasks %}
+                <article class="tw-card daily-task-card {% if task.is_completed %}daily-task-card--done{% elif task.earned_points > 0 %}daily-task-card--active{% endif %}" data-task-key="{{ task.key }}">
+                    <div class="daily-task-card__top">
+                        <div class="daily-task-card__title-wrap">
+                            <span class="daily-task-card__index" aria-hidden="true">{% if task.is_completed %}✓{% else %}{{ task.order }}{% endif %}</span>
+                            <div class="daily-task-card__title-body">
+                                <h3>{{ task.title }}</h3>
+                                <span class="daily-task-card__points-rule">
+                                    {% if task.target_count > 1 %}
+                                    +{{ task.points_per_unit }} 活跃/次<span class="daily-nowrap">（最多 {{ task.target_count }} 次）</span>
+                                    {% else %}
+                                    +{{ task.max_points }} 活跃<span class="daily-nowrap">（每日 {{ task.target_count }} 次）</span>
+                                    {% endif %}
+                                </span>
+                            </div>
+                        </div>
+                        <span class="daily-task-card__earned {% if task.is_completed %}daily-task-card__earned--done{% elif task.earned_points > 0 %}daily-task-card__earned--active{% endif %}">
+                            {{ task.earned_points }}/{{ task.max_points }}
+                        </span>
+                    </div>
+
+                    <p class="daily-task-card__summary">{{ task.summary }}</p>
+
+                    <div class="daily-task-card__footer">
+                        <div class="daily-task-progress">
+                            <div class="daily-task-progress__head">
+                                <span class="daily-task-progress__label {% if task.is_completed %}daily-task-progress__label--done{% endif %}">
+                                    {% if task.is_completed %}
+                                    已完成 {{ task.capped_count }}/{{ task.target_count }}
+                                    {% else %}
+                                    进度 {{ task.capped_count }}/{{ task.target_count }} 次
+                                    {% endif %}
+                                </span>
+                                {% if task.status_note %}
+                                <span class="daily-task-card__note">{{ task.status_note }}</span>
+                                {% endif %}
+                            </div>
+                            <div class="daily-task-progress__bar" role="progressbar" aria-label="{{ task.title }}进度" aria-valuemin="0" aria-valuemax="{{ task.target_count }}" aria-valuenow="{{ task.capped_count }}">
+                                <div class="daily-task-progress__fill" style="width: {{ task.progress_percent }}%;"></div>
+                            </div>
+                        </div>
+
+                        <a href="{{ task.action_url }}" class="{% if task.is_completed %}tw-btn-secondary{% else %}tw-btn-primary{% endif %} daily-task-card__cta">
+                            {% if task.is_completed %}前往查看{% else %}{{ task.action_label }}{% endif %}
+                        </a>
+                    </div>
+                </article>
+                {% endfor %}
+            </div>
+        </div>
+    </section>
+</section>
+{% endblock %}

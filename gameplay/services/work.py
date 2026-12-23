@@ -40,8 +40,8 @@ WORK_TIER_CHEST_KEYS: dict[str, str] = {
 
 WORK_TIER_ACTION_POINT_COSTS: dict[str, int] = {
     WorkTemplate.Tier.JUNIOR.value: 10,
-    WorkTemplate.Tier.INTERMEDIATE.value: 20,
-    WorkTemplate.Tier.SENIOR.value: 30,
+    WorkTemplate.Tier.INTERMEDIATE.value: 15,
+    WorkTemplate.Tier.SENIOR.value: 20,
 }
 
 

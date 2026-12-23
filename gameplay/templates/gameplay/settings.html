@@ -1,7 +1,6 @@
 {% extends "base.html" %}
 {% load static %}
 
-{% block title %}设置{% endblock %}
 
 {% block content %}
 <section class="dashboard">
@@ -132,7 +131,13 @@
             <div class="mb-4">
                 <div class="flex items-center gap-4 mb-2">
                     <label class="font-bold min-w-[80px]">绑定邮箱：</label>
-                    <span translate="no">{{ user.email|default:"未绑定" }}</span>
+                    <span translate="no">
+                        {{ user.email|default:"未绑定" }}{% if user.email %}（{% if user.email_verified %}已验证{% else %}未验证，<a href="{% url 'accounts:email_verification_recovery' %}" class="underline">找回验证邮件</a>{% endif %}）{% endif %}
+                    </span>
+                </div>
+                <div class="flex items-center gap-4 mb-2">
+                    <label class="font-bold min-w-[80px]">加入时间：</label>
+                    <span>{{ user.date_joined|date:"Y-m-d H:i" }}</span>
                 </div>
                 <p class="m-0 text-text-muted">通过验证当前绑定邮箱修改登录密码，修改成功后需使用新密码重新登录。</p>
             </div>

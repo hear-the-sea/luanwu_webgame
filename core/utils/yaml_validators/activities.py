@@ -109,9 +109,38 @@ def validate_arena_trial(
                         date.fromisoformat(anchor_date)
                     except ValueError:
                         result.add(file, "cycle", f"invalid ISO date in 'anchor_date': {anchor_date!r}")
-            for int_field in ("duration_days", "max_guests_per_team", "ranking_min_floor"):
+            for int_field in (
+                "duration_days",
+                "max_guests_per_team",
+                "ranking_min_floor",
+                "ranking_rounds_min_floor",
+                "sweep_max_floor",
+                "sweep_offset_floors",
+                "sweep_ap_cost_per_floor",
+            ):
                 if int_field in cycle and cycle[int_field] is not None:
-                    _check_positive_int(cycle[int_field], result=result, file=file, path="cycle", field_name=int_field)
+                    _check_positive_int(
+                        cycle[int_field],
+                        result=result,
+                        file=file,
+                        path="cycle",
+                        field_name=int_field,
+                        allow_zero=int_field in {"sweep_max_floor", "sweep_offset_floors"},
+                    )
+            raw_sweep_max = cycle.get("sweep_max_floor")
+            raw_rounds_min = cycle.get("ranking_rounds_min_floor")
+            resolved_sweep_max = (
+                raw_sweep_max if isinstance(raw_sweep_max, int) and not isinstance(raw_sweep_max, bool) else None
+            )
+            resolved_rounds_min = (
+                raw_rounds_min if isinstance(raw_rounds_min, int) and not isinstance(raw_rounds_min, bool) else 26
+            )
+            if resolved_sweep_max is not None and resolved_sweep_max >= resolved_rounds_min:
+                result.add(
+                    file,
+                    "cycle.sweep_max_floor",
+                    f"sweep_max_floor ({resolved_sweep_max}) must be < ranking_rounds_min_floor ({resolved_rounds_min})",
+                )
             themes = cycle.get("themes")
             if themes is not None:
                 if not isinstance(themes, list) or not themes:
@@ -570,6 +599,139 @@ def validate_arena_ladder(
                     path="virtual_players",
                     field_name=int_field,
                     allow_zero=False,
+                )
+
+    return result
+
+
+# ---------------------------------------------------------------------------
+# Schema: daily_checklist.yaml
+# ---------------------------------------------------------------------------
+
+VALID_DAILY_CHECKLIST_TASK_KEYS = frozenset(
+    {
+        "guest_recruitment",
+        "arena_ladder",
+        "personal_mission",
+        "work",
+        "technology_upgrade",
+        "resource_node",
+    }
+)
+
+
+def validate_daily_checklist(
+    data: Any,
+    *,
+    item_keys: set[str] | None = None,
+    file: str = "daily_checklist.yaml",
+) -> ValidationResult:
+    result = ValidationResult()
+    if not isinstance(data, dict):
+        result.add(file, "<root>", "expected a mapping at root level")
+        return result
+
+    _check_required_fields(data, ["tasks", "milestones"], result=result, file=file, path="<root>")
+
+    tasks = data.get("tasks")
+    max_total_points = 0
+    if not isinstance(tasks, list) or not tasks:
+        result.add(file, "tasks", "expected a non-empty list")
+    else:
+        _check_unique_keys(tasks, "key", result=result, file=file, context="tasks")
+        for idx, entry in enumerate(tasks):
+            tpath = f"tasks[{idx}]"
+            if not isinstance(entry, dict):
+                result.add(file, tpath, "expected a mapping")
+                continue
+            _check_required_fields(
+                entry,
+                ["key", "title", "summary", "action_label", "target_count", "points_per_unit"],
+                result=result,
+                file=file,
+                path=tpath,
+            )
+            task_key = entry.get("key")
+            if not isinstance(task_key, str) or task_key.strip() not in VALID_DAILY_CHECKLIST_TASK_KEYS:
+                result.add(
+                    file,
+                    f"{tpath}.key",
+                    f"unknown daily checklist task key {task_key!r}",
+                )
+            for str_field in ("title", "summary", "action_label"):
+                raw_text = entry.get(str_field)
+                if not isinstance(raw_text, str) or not raw_text.strip():
+                    result.add(file, f"{tpath}.{str_field}", "expected a non-empty string")
+            target_ok = _check_positive_int(
+                entry.get("target_count"),
+                result=result,
+                file=file,
+                path=tpath,
+                field_name="target_count",
+                allow_zero=False,
+            )
+            points_ok = _check_positive_int(
+                entry.get("points_per_unit"),
+                result=result,
+                file=file,
+                path=tpath,
+                field_name="points_per_unit",
+                allow_zero=False,
+            )
+            if target_ok and points_ok:
+                max_total_points += int(entry["target_count"]) * int(entry["points_per_unit"])
+
+    milestones = data.get("milestones")
+    if not isinstance(milestones, list) or not milestones:
+        result.add(file, "milestones", "expected a non-empty list")
+    else:
+        _check_unique_keys(milestones, "key", result=result, file=file, context="milestones")
+        prev_points = 0
+        for idx, entry in enumerate(milestones):
+            mpath = f"milestones[{idx}]"
+            if not isinstance(entry, dict):
+                result.add(file, mpath, "expected a mapping")
+                continue
+            _check_required_fields(
+                entry,
+                ["key", "points", "label", "items"],
+                result=result,
+                file=file,
+                path=mpath,
+            )
+            raw_label = entry.get("label")
+            if not isinstance(raw_label, str) or not raw_label.strip():
+                result.add(file, f"{mpath}.label", "expected a non-empty string")
+            points_ok = _check_positive_int(
+                entry.get("points"),
+                result=result,
+                file=file,
+                path=mpath,
+                field_name="points",
+                allow_zero=False,
+            )
+            if points_ok:
+                points = int(entry["points"])
+                if points <= prev_points:
+                    result.add(file, f"{mpath}.points", f"milestone points ({points}) must be strictly increasing")
+                if max_total_points > 0 and points > max_total_points:
+                    result.add(
+                        file,
+                        f"{mpath}.points",
+                        f"milestone points ({points}) exceeds total achievable points ({max_total_points})",
+                    )
+                prev_points = points
+
+            items_map = entry.get("items")
+            if not isinstance(items_map, dict) or not items_map:
+                result.add(file, f"{mpath}.items", "expected a non-empty mapping of item_key -> quantity")
+            else:
+                _check_item_quantity_map(
+                    items_map,
+                    item_keys=item_keys,
+                    result=result,
+                    file=file,
+                    path=f"{mpath}.items",
                 )
 
     return result

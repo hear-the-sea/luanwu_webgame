@@ -246,7 +246,7 @@ def test_apply_building_upgrade_locked_commits_one_level_cost_events_and_prestig
     events = set(
         ResourceEvent.objects.filter(
             manor=manor,
-            reason=ResourceEvent.Reason.UPGRADE_COST,
+            reason=ResourceEvent.Reason.BUILDING_UPGRADE,
         ).values_list("resource_type", "delta", "note")
     )
     assert events == {(resource, -amount, building.building_type.name) for resource, amount in costs.items()}
@@ -347,7 +347,7 @@ def test_apply_building_upgrade_locked_rejects_stale_quote_before_writes(
     ) == before
     assert not ResourceEvent.objects.filter(
         manor=manor,
-        reason=ResourceEvent.Reason.UPGRADE_COST,
+        reason=ResourceEvent.Reason.BUILDING_UPGRADE,
     ).exists()
 
 
@@ -408,7 +408,7 @@ def test_apply_building_upgrade_locked_rolls_back_resources_events_prestige_leve
     ) == before
     assert not ResourceEvent.objects.filter(
         manor=manor,
-        reason=ResourceEvent.Reason.UPGRADE_COST,
+        reason=ResourceEvent.Reason.BUILDING_UPGRADE,
     ).exists()
     assert cache.get(cache_key) == "must-survive-rollback"
     cache.delete(cache_key)
@@ -457,7 +457,7 @@ def test_start_upgrade_matches_quote_cost_and_duration(
     assert set(
         ResourceEvent.objects.filter(
             manor=manor,
-            reason=ResourceEvent.Reason.UPGRADE_COST,
+            reason=ResourceEvent.Reason.BUILDING_UPGRADE,
         ).values_list("resource_type", "delta")
     ) == {(resource, -amount) for resource, amount in costs.items()}
     schedule.assert_called_once()

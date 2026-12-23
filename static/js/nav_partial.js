@@ -509,8 +509,7 @@
   }
 
   function updatePageMeta(nextDocument) {
-    const nextTitle = typeof nextDocument.title === "string" ? nextDocument.title.trim() : "";
-    document.title = nextTitle || DEFAULT_PAGE_TITLE;
+    document.title = DEFAULT_PAGE_TITLE;
 
     const nextCsrfMeta = nextDocument.querySelector('meta[name="csrf-token"]');
     const currentCsrfMeta = document.querySelector('meta[name="csrf-token"]');

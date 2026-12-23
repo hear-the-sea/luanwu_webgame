@@ -1,6 +1,5 @@
 {% extends "base.html" %}
 {% load static %}
-{% block title %}{% if creating %}输入门客信息{% else %}姓名与形象{% endif %}{% endblock %}
 {% block extra_head %}<link rel="stylesheet" href="{% static 'css/guest-detail.css' %}"><link rel="stylesheet" href="{% static 'css/custom-guest.css' %}">{% endblock %}
 {% block content %}
 <section class="dashboard guest-detail custom-appearance guest-interface-page" aria-label="门客形象设置，可滚动浏览" tabindex="0">

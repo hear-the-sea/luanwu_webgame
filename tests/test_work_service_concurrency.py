@@ -406,8 +406,8 @@ def test_assign_guest_to_work_rejects_when_same_work_template_is_busy(django_use
     ("tier", "expected_cost"),
     (
         (WorkTemplate.Tier.JUNIOR, 10),
-        (WorkTemplate.Tier.INTERMEDIATE, 20),
-        (WorkTemplate.Tier.SENIOR, 30),
+        (WorkTemplate.Tier.INTERMEDIATE, 15),
+        (WorkTemplate.Tier.SENIOR, 20),
     ),
 )
 def test_assign_guest_to_work_consumes_tier_action_points(django_user_model, tier, expected_cost):

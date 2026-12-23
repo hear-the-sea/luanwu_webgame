@@ -26,7 +26,7 @@ from django.utils.decorators import method_decorator
 from django.utils.html import format_html
 from django.views.decorators.cache import never_cache
 from django.views.decorators.debug import sensitive_post_parameters
-from django.views.generic import CreateView, TemplateView, View
+from django.views.generic import CreateView, RedirectView, View
 
 from core.config import ANTI_ALT, SECURITY
 from core.utils.cache_lock import release_cache_key_if_owner
@@ -965,8 +965,11 @@ class VerifyEmailView(View):
         return redirect("home")
 
 
-class ProfileView(LoginRequiredMixin, TemplateView):
-    template_name = "accounts/profile.html"
+class ProfileView(LoginRequiredMixin, RedirectView):
+    """兼容旧版账号资料入口，统一跳转至设置页（包含账号信息、绑定邮箱与改密入口）。"""
+
+    pattern_name = "gameplay:settings"
+    permanent = False
 
 
 APPEAL_IP_LIMIT = max(1, int(getattr(settings, "ANTI_ALT_APPEAL_IP_LIMIT", 10)))

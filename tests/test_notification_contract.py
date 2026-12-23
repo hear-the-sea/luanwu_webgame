@@ -20,7 +20,7 @@ def test_base_exposes_authentication_state_and_loads_notifications_for_authentic
     authenticated_client,
 ):
     anonymous_response = client.get(reverse("accounts:login"))
-    authenticated_response = authenticated_client.get(reverse("accounts:profile"))
+    authenticated_response = authenticated_client.get(reverse("gameplay:settings"))
 
     assert anonymous_response.status_code == 200
     assert authenticated_response.status_code == 200

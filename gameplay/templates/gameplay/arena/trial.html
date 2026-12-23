@@ -3,16 +3,32 @@
 
 {% block extra_head %}
 {{ block.super }}
-<link rel="stylesheet" href="{% static 'css/arena-trial.css' %}?v=20261206-4">
+<link rel="stylesheet" href="{% static 'css/arena-trial.css' %}?v=20261222-1">
 {% endblock %}
 
 {% block arena_body %}
 <div class="arena-trial">
+    <section class="at-theme-strip" aria-label="本期演武秘境主题与快捷扫荡">
+        <div class="at-theme-main">
+            <span class="at-theme-badge">本期主题 · {{ trial_cycle.theme_name }}</span>
+            {% if trial_cycle.affix_summary %}
+            <span class="at-theme-copy">{{ trial_cycle.affix_summary }}</span>
+            {% endif %}
+            <span class="at-theme-meta">第 {{ ranking_rounds_min_floor|default:26 }}-{{ total_floors }} 层核心竞速 · 前 {{ max_reward_rank|default:50 }} 名发奖</span>
+        </div>
+        {% if sweep_plan and sweep_plan.can_sweep %}
+        <form method="post" action="{% url 'gameplay:arena_trial_sweep' %}" class="at-sweep-form">
+            {% csrf_token %}
+            <button type="submit" class="at-sweep-btn" title="按历史第 {{ sweep_plan.prev_highest }} 层进度半价扫荡（每层 {{ sweep_plan.ap_per_floor }} 行动力）">一键扫荡 F{{ sweep_plan.from_floor }}~F{{ sweep_plan.to_floor }}（-{{ sweep_plan.ap_cost }}行动力）</button>
+        </form>
+        {% endif %}
+    </section>
+
     <div class="at-split">
         <section class="tw-panel at-board-panel">
             <div class="tw-panel-header at-panel-header-row">
                 <span>本服双周竞速榜</span>
-                <span class="at-header-meta">通关第 {{ ranking_min_floor|default:30 }} 层上榜 · 截止 {{ trial_cycle.ends_at|date:"m-d H:i" }}</span>
+                <span class="at-header-meta">通关第 {{ ranking_min_floor|default:30 }} 层上榜（前 {{ max_reward_rank|default:50 }} 名发奖）· 截止 {{ trial_cycle.ends_at|date:"m-d H:i" }}</span>
             </div>
             <div class="tw-panel-content at-panel-table-body">
                 {% if leaderboard_rows %}
@@ -23,7 +39,7 @@
                                 <th class="at-col-rank text-center">名次</th>
                                 <th class="at-col-manor">庄园</th>
                                 <th class="at-col-floor-num text-center">最高层</th>
-                                <th class="at-col-rounds text-center">累计回合</th>
+                                <th class="at-col-rounds text-center" title="仅统计第 {{ ranking_rounds_min_floor|default:26 }}~{{ total_floors }} 层累计最佳回合">核心回合</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -49,6 +65,18 @@
                 </div>
                 {% else %}
                 <div class="at-empty-note">本期暂无人通关第 {{ ranking_min_floor|default:30 }} 层。</div>
+                {% endif %}
+                {% if my_ranking_summary %}
+                <div class="at-my-rank-bar">
+                    <span>我的进度：<strong>第 {{ my_ranking_summary.highest_cleared_floor }} 层</strong></span>
+                    {% if my_ranking_summary.qualified and my_ranking_summary.rank %}
+                    <span>核心回合（F{{ ranking_rounds_min_floor|default:26 }}+）：<strong>{{ my_ranking_summary.total_clear_rounds }}</strong> · 当前 <strong>第 {{ my_ranking_summary.rank }} 名</strong></span>
+                    {% elif my_ranking_summary.total_clear_rounds %}
+                    <span>核心回合（F{{ ranking_rounds_min_floor|default:26 }}+）：<strong>{{ my_ranking_summary.total_clear_rounds }}</strong> · 通关第 {{ ranking_min_floor|default:30 }} 层入榜</span>
+                    {% else %}
+                    <span>通关第 {{ ranking_min_floor|default:30 }} 层计入双周竞速榜</span>
+                    {% endif %}
+                </div>
                 {% endif %}
             </div>
         </section>
@@ -164,7 +192,7 @@
             <div class="at-wave-list">
                 {% for wave in target_waves %}
                 <div class="at-wave-row">
-                    <span class="at-wave-label"><strong>{% if required_teams > 1 %}第 {{ forloop.counter }} 阵{% else %}守军阵容{% endif %} · {{ wave.name }}</strong><span class="text-text-muted">（等级 {{ wave.level }}）</span></span>
+                    <span class="at-wave-label"><strong>{% if required_teams > 1 %}第 {{ forloop.counter }} 阵{% else %}守军阵容{% endif %} · {{ wave.name }}</strong><span class="text-text-muted">（等级 {{ wave.level }}）</span>{% for tag in wave.trait_tags %}<span class="at-wave-trait">{{ tag }}</span>{% endfor %}</span>
                     <div class="at-enemy-list">
                         {% for enemy in wave.enemies %}
                         <span class="at-enemy-chip">
@@ -207,17 +235,17 @@
                     <span id="trial-selection-status" class="at-status-note"></span>
                 </div>
 
-                {% for team_no in team_slots %}
-                <div class="at-team-block trial-team-box" data-team-index="{{ team_no }}">
+                {% for slot in team_slot_rows %}
+                <div class="at-team-block trial-team-box" data-team-index="{{ slot.team_no }}" data-wave-priority="{{ slot.priority_order }}" data-preferred-archetype="{{ slot.preferred_archetype }}">
                     <div class="at-team-head">
-                        <span>{% if required_teams > 1 %}第 {{ team_no }} 阵门客（每队最多 {{ max_guests_per_team }} 名，跨队不重复）{% else %}出战门客（最多 {{ max_guests_per_team }} 名）{% endif %}</span>
-                        <span class="at-badge at-badge-meta trial-team-count" data-team-count="{{ team_no }}">0 / {{ max_guests_per_team }}</span>
+                        <span>{% if required_teams > 1 %}第 {{ slot.team_no }} 阵门客（每队最多 {{ max_guests_per_team }} 名，跨队不重复）{% else %}出战门客（最多 {{ max_guests_per_team }} 名）{% endif %}</span>
+                        <span class="at-badge at-badge-meta trial-team-count" data-team-count="{{ slot.team_no }}">0 / {{ max_guests_per_team }}</span>
                     </div>
                     <div class="at-guest-scroll">
                         <div class="tw-raid-guest-grid">
                             {% for guest in available_guests %}
                             <label class="tw-raid-guest-option">
-                                <input type="checkbox" name="team_{{ team_no }}_guests" value="{{ guest.id }}" class="trial-guest-checkbox" data-team="{{ team_no }}" data-guest-id="{{ guest.id }}">
+                                <input type="checkbox" name="team_{{ slot.team_no }}_guests" value="{{ guest.id }}" class="trial-guest-checkbox" data-team="{{ slot.team_no }}" data-guest-id="{{ guest.id }}" data-archetype="{{ guest.archetype|default:'' }}">
                                 <span class="tw-raid-guest-card">
                                     <span class="tw-guest-avatar">
                                         {% if guest.avatar_url %}
@@ -242,7 +270,7 @@
                 {% endfor %}
 
                 <div class="at-submit-row">
-                    <span class="at-submit-hint text-text-muted">提示：每次挑战消耗 {{ trial_action_point_cost|default:10 }} 行动力（当前 {{ current_action_points|default:0 }}）；重打已通关层数可刷新最低回合数（通关第 {{ ranking_min_floor|default:30 }} 层后计入双周竞速榜），不重复发首通奖励。</span>
+                    <span class="at-submit-hint text-text-muted">提示：每次挑战消耗 {{ trial_action_point_cost|default:10 }} 行动力（当前 {{ current_action_points|default:0 }}）；重打已通关层数可刷新最低回合数（通关第 {{ ranking_min_floor|default:30 }} 层入榜，仅统计第 {{ ranking_rounds_min_floor|default:26 }}~{{ total_floors }} 层核心回合，前 {{ max_reward_rank|default:50 }} 名发奖），不重复发首通奖励。</span>
                     <button type="submit" class="at-submit-btn">{% if target_floor_row.cleared %}重战第 {{ target_floor }} 层{% else %}挑战第 {{ target_floor }} 层{% endif %}（-{{ trial_action_point_cost|default:10 }}行动力）</button>
                 </div>
             </form>
@@ -282,5 +310,5 @@
 
 {% block arena_scripts %}
 <script src="{% static 'js/arena-scroll-memory.js' %}?v=20261206-2"></script>
-<script src="{% static 'js/arena-trial.js' %}?v=20261206-3"></script>
+<script src="{% static 'js/arena-trial.js' %}?v=20261222-1"></script>
 {% endblock %}

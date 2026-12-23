@@ -2,7 +2,12 @@
 
 from __future__ import annotations
 
-from .activities import validate_arena_ladder, validate_arena_trial, validate_guild_weekly_boss
+from .activities import (
+    validate_arena_ladder,
+    validate_arena_trial,
+    validate_daily_checklist,
+    validate_guild_weekly_boss,
+)
 from .base import ValidationError, ValidationResult
 from .gear import (
     validate_forge_blueprints,
@@ -70,6 +75,7 @@ __all__ = [
     "validate_arena_coop_rules",
     "validate_arena_ladder",
     "validate_arena_trial",
+    "validate_daily_checklist",
     "validate_arena_rewards",
     "validate_trade_market_rules",
     "validate_warehouse_production",

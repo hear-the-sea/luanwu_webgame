@@ -26,7 +26,7 @@ from .views.arena_ladder import (
     arena_ladder_sync_lineup_view,
 )
 from .views.arena_ring import ArenaRingEventDetailView, ArenaRingInspectionView, ArenaRingsView, arena_ring_action_view
-from .views.arena_trial import ArenaTrialView, arena_trial_challenge_view
+from .views.arena_trial import ArenaTrialView, arena_trial_challenge_view, arena_trial_sweep_view
 from .views.buildings import (
     RepairCityDefenseView,
     UpgradeBuildingView,
@@ -35,6 +35,11 @@ from .views.buildings import (
     speedup_building_upgrade_view,
 )
 from .views.core import DashboardView, GuideView, RankingView, SettingsView, relocate_manor_view, rename_manor_view
+from .views.daily_checklist import (
+    DailyChecklistView,
+    claim_all_daily_checklist_milestones_view,
+    claim_daily_checklist_milestone_view,
+)
 from .views.inventory import (
     RecruitmentHallView,
     WarehouseView,
@@ -180,6 +185,7 @@ urlpatterns = [
     path("arena/ladder/challenge/", arena_ladder_challenge_view, name="arena_ladder_challenge"),
     path("arena/trial/", ArenaTrialView.as_view(), name="arena_trial"),
     path("arena/trial/challenge/", arena_trial_challenge_view, name="arena_trial_challenge"),
+    path("arena/trial/sweep/", arena_trial_sweep_view, name="arena_trial_sweep"),
     path("arena/rings/events/<int:tenure_id>/", ArenaRingEventDetailView.as_view(), name="arena_ring_event_detail"),
     path(
         "arena/rings/inspections/<int:inspection_id>/", ArenaRingInspectionView.as_view(), name="arena_ring_inspection"
@@ -222,6 +228,13 @@ urlpatterns = [
     path("warehouse/move-to-warehouse/<int:pk>/", move_item_to_warehouse_view, name="move_to_warehouse"),
     path("luanwu-shop/", LuanwuShopView.as_view(), name="luanwu_shop"),
     path("luanwu-shop/purchase/", purchase_luanwu_shop_item_view, name="purchase_luanwu_shop_item"),
+    path("daily-checklist/", DailyChecklistView.as_view(), name="daily_checklist"),
+    path("daily-checklist/claim/", claim_daily_checklist_milestone_view, name="claim_daily_checklist_milestone"),
+    path(
+        "daily-checklist/claim-all/",
+        claim_all_daily_checklist_milestones_view,
+        name="claim_all_daily_checklist_milestones",
+    ),
     path("recruitment/", RecruitmentHallView.as_view(), name="recruitment_hall"),
     path("api/recruitment/refresh/", refresh_recruitment_hall_api, name="refresh_recruitment_hall_api"),
     path("building/<int:pk>/upgrade/", UpgradeBuildingView.as_view(), name="upgrade_building"),

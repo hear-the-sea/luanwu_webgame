@@ -32,8 +32,10 @@ from guests.guest_rules import compute_guest_attack_attribute_component
 from guests.models import Guest
 
 from .trial_rules import (
+    compute_trial_ranking_rounds,
     get_trial_floor_config,
     get_trial_ranking_min_floor,
+    get_trial_sweep_config,
     get_trial_theme_config,
     load_arena_trial_rules,
     merge_trial_combat_modifiers,
@@ -163,7 +165,7 @@ def settle_due_arena_trial_cycles(*, now: datetime | None = None) -> int:
                     key=lambda p: (
                         -int(p.highest_cleared_floor),
                         int(p.total_clear_rounds),
-                        p.best_cleared_at is not None,
+                        p.best_cleared_at is None,
                         p.best_cleared_at or _MIN_AWARE_DATETIME,
                         int(p.manor_id),
                     ),
@@ -459,6 +461,158 @@ def _grant_trial_first_clear_rewards(
     return {"arena_coins": coins, "silver": silver, "bound_items": bound_items}
 
 
+def resolve_trial_sweep_plan(
+    manor: Manor,
+    *,
+    cycle: ArenaTrialCycle,
+    rules: dict[str, Any],
+    current_highest_cleared: int,
+) -> dict[str, Any]:
+    """只读计算当前庄园基于历史最近一期进度的一键扫荡方案，绝不写库。"""
+    total_floors = len(rules.get("floors") or []) or 35
+    sweep_max_floor, sweep_offset_floors, ap_per_floor = get_trial_sweep_config(rules=rules)
+    prev_progress = (
+        ArenaTrialProgress.objects.filter(
+            manor=manor,
+            highest_cleared_floor__gt=0,
+            cycle__starts_at__lt=cycle.starts_at,
+        )
+        .order_by("-cycle__starts_at", "-id")
+        .only("highest_cleared_floor")
+        .first()
+    )
+    prev_highest = int(prev_progress.highest_cleared_floor) if prev_progress is not None else 0
+    sweep_target = min(total_floors, sweep_max_floor, max(0, prev_highest - sweep_offset_floors))
+    cleared_now = max(0, int(current_highest_cleared))
+    floors_count = max(0, sweep_target - cleared_now)
+    return {
+        "can_sweep": floors_count > 0,
+        "prev_highest": prev_highest,
+        "from_floor": cleared_now + 1 if floors_count > 0 else 0,
+        "to_floor": sweep_target if floors_count > 0 else cleared_now,
+        "floors_count": floors_count,
+        "ap_cost": floors_count * ap_per_floor,
+        "ap_per_floor": ap_per_floor,
+        "sweep_max_floor": sweep_max_floor,
+        "sweep_offset_floors": sweep_offset_floors,
+    }
+
+
+def sweep_arena_trial_floors(
+    *,
+    manor: Manor,
+    now: datetime | None = None,
+    cycle: ArenaTrialCycle | None = None,
+) -> dict[str, Any]:
+    """按历史最近一期进度一键扫荡低层，折扣消耗行动力并合并发放所有未领首通奖励。"""
+    current_now = now or timezone.now()
+    resolved_cycle = cycle if cycle is not None else get_or_create_active_trial_cycle(now=current_now)
+    if resolved_cycle.status != ArenaTrialCycle.Status.ACTIVE or resolved_cycle.ends_at <= current_now:
+        raise ArenaGuestSelectionError("当前演武秘境周期已结算或已截止，请刷新页面后挑战新周期")
+    rules = resolved_cycle.rules_snapshot or load_arena_trial_rules()
+
+    with transaction.atomic():
+        locked_manor = Manor.objects.select_for_update().get(pk=manor.pk)
+        if not ArenaTrialCycle.objects.filter(
+            pk=resolved_cycle.pk,
+            status=ArenaTrialCycle.Status.ACTIVE,
+            ends_at__gt=current_now,
+        ).exists():
+            raise ArenaGuestSelectionError("当前演武秘境周期已结算或已截止，请刷新页面后挑战新周期")
+        locked_progress = _get_or_create_locked_progress(resolved_cycle, locked_manor)
+
+        plan = resolve_trial_sweep_plan(
+            locked_manor,
+            cycle=resolved_cycle,
+            rules=rules,
+            current_highest_cleared=int(locked_progress.highest_cleared_floor),
+        )
+        if not plan["can_sweep"]:
+            raise ArenaGuestSelectionError("当前没有可一键扫荡的低层关卡")
+
+        from_floor = int(plan["from_floor"])
+        to_floor = int(plan["to_floor"])
+        ap_cost = int(plan["ap_cost"])
+        insufficient_msg = f"行动力不足（一键扫荡第 {from_floor}~{to_floor} 层需要 {ap_cost} 点行动力）"
+        consume_action_points(
+            locked_manor,
+            ap_cost,
+            now=current_now,
+            insufficient_message=insufficient_msg,
+        )
+        manor.action_points = locked_manor.action_points
+        manor.action_points_updated_at = locked_manor.action_points_updated_at
+
+        claimed_set = {int(x) for x in (locked_progress.claimed_floors or [])}
+        total_coins = 0
+        total_silver = 0
+        merged_items: dict[str, int] = {}
+        swept_floors = list(range(from_floor, to_floor + 1))
+
+        for floor_no in swept_floors:
+            if floor_no in claimed_set:
+                continue
+            claimed_set.add(floor_no)
+            floor_cfg = get_trial_floor_config(floor_no, rules=rules) or {}
+            reward_cfg = dict(floor_cfg.get("first_clear_rewards") or {})
+            total_coins += max(0, int(reward_cfg.get("arena_coins") or 0))
+            total_silver += max(0, int(reward_cfg.get("silver") or 0))
+            for item_key, qty in _filter_existing_bound_items(reward_cfg.get("bound_items")).items():
+                merged_items[item_key] = merged_items.get(item_key, 0) + int(qty)
+
+        if total_coins > 0:
+            Manor.objects.filter(pk=locked_manor.pk).update(arena_coins=F("arena_coins") + total_coins)
+            locked_manor.arena_coins = int(locked_manor.arena_coins) + total_coins
+        attachments: dict[str, Any] = {}
+        if total_silver > 0:
+            attachments["resources"] = {"silver": total_silver}
+        if merged_items:
+            attachments["bound_items"] = merged_items
+        if attachments:
+            body_parts: list[str] = []
+            if total_coins > 0:
+                body_parts.append(f"角斗币×{total_coins}（已直接入账）")
+            if total_silver > 0:
+                body_parts.append(f"银两×{total_silver:,}（见附件）")
+            if merged_items:
+                item_names = resolve_item_display_names_by_keys(merged_items.keys())
+                item_desc = "、".join(f"{item_names.get(k, '未知物品')}×{v}" for k, v in merged_items.items())
+                body_parts.append(f"绑定道具：{item_desc}")
+            create_message(
+                manor=locked_manor,
+                kind=Message.Kind.REWARD,
+                title=f"演武秘境第 {from_floor}~{to_floor} 层扫荡首通奖励",
+                body=f"已完成演武秘境第 {from_floor}~{to_floor} 层一键扫荡：{'，'.join(body_parts)}。请点击下方按钮领取附件。",
+                attachments=attachments,
+            )
+
+        locked_progress.highest_cleared_floor = max(int(locked_progress.highest_cleared_floor), to_floor)
+        locked_progress.claimed_floors = sorted(claimed_set)
+        locked_progress.best_cleared_at = current_now
+        locked_progress.total_clear_rounds = compute_trial_ranking_rounds(
+            locked_progress.floor_best_rounds,
+            rules=rules,
+        )
+        locked_progress.save(
+            update_fields=[
+                "highest_cleared_floor",
+                "claimed_floors",
+                "best_cleared_at",
+                "total_clear_rounds",
+            ]
+        )
+
+    return {
+        "from_floor": from_floor,
+        "to_floor": to_floor,
+        "swept_count": len(swept_floors),
+        "ap_cost": ap_cost,
+        "arena_coins": total_coins,
+        "silver": total_silver,
+        "bound_items": merged_items,
+    }
+
+
 def challenge_arena_trial_floor(
     *,
     manor: Manor,
@@ -475,6 +629,8 @@ def challenge_arena_trial_floor(
 
     current_now = now or timezone.now()
     resolved_cycle = cycle if cycle is not None else get_or_create_active_trial_cycle(now=current_now)
+    if resolved_cycle.status != ArenaTrialCycle.Status.ACTIVE or resolved_cycle.ends_at <= current_now:
+        raise ArenaGuestSelectionError("当前演武秘境周期已结算或已截止，请刷新页面后挑战新周期")
     rules = resolved_cycle.rules_snapshot or load_arena_trial_rules()
     floor_cfg = get_trial_floor_config(floor, rules=rules)
     if floor_cfg is None:
@@ -575,8 +731,9 @@ def challenge_arena_trial_floor(
         if not ArenaTrialCycle.objects.filter(
             pk=resolved_cycle.pk,
             status=ArenaTrialCycle.Status.ACTIVE,
+            ends_at__gt=current_now,
         ).exists():
-            raise ArenaGuestSelectionError("当前演武秘境周期已结算，请刷新页面后挑战新周期")
+            raise ArenaGuestSelectionError("当前演武秘境周期已结算或已截止，请刷新页面后挑战新周期")
         locked_progress = _get_or_create_locked_progress(resolved_cycle, locked_manor)
 
         max_unlocked = min(total_floors, locked_progress.highest_cleared_floor + 1)
@@ -616,7 +773,7 @@ def challenge_arena_trial_floor(
                     improved_from = int(prev_best)
                 best_rounds_map[floor_key] = total_rounds
             locked_progress.floor_best_rounds = best_rounds_map
-            locked_progress.total_clear_rounds = sum(int(v) for v in best_rounds_map.values())
+            locked_progress.total_clear_rounds = compute_trial_ranking_rounds(best_rounds_map, rules=rules)
             if floor > locked_progress.highest_cleared_floor:
                 locked_progress.highest_cleared_floor = floor
                 locked_progress.best_cleared_at = current_now

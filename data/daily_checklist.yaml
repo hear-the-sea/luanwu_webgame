@@ -1,0 +1,75 @@
+# 每日必做与活跃度奖励配置（按服务器自然日 00:00 重置）
+# tasks:
+#   - key: 内部判定标识（需与 gameplay.services.daily_checklist 统计器对应）
+#   - title: 展示名称
+#   - summary: 规则与判定说明
+#   - action_label: 跳转按钮文案
+#   - target_count: 每日目标次数
+#   - points_per_unit: 每完成 1 次获得的活跃度（最高计入 target_count 次）
+# milestones:
+#   - key: 档位唯一标识
+#   - points: 所需活跃度门槛（严格递增）
+#   - label: 档位展示名称
+#   - items: 发放道具映射（统一发放为绑定物品，不可交易）
+
+tasks:
+  - key: guest_recruitment
+    title: 门客招募
+    summary: 在聚贤庄参与村募、乡试、会试或殿试均计入（无需录用门客）
+    action_label: 去聚贤庄
+    target_count: 3
+    points_per_unit: 10
+
+  - key: arena_ladder
+    title: 群雄逐鹿
+    summary: 主动发起天梯挑战即可计数，胜负皆算，复仇战同样计入
+    action_label: 去挑战
+    target_count: 3
+    points_per_unit: 10
+
+  - key: personal_mission
+    title: 个人任务
+    summary: 出发执行任意个人任务或帮会个人任务均计入今日次数
+    action_label: 去做任务
+    target_count: 3
+    points_per_unit: 10
+
+  - key: work
+    title: 门客打工
+    summary: 安排门客出门打工即计数（中途召回不影响）
+    action_label: 去打工
+    target_count: 2
+    points_per_unit: 10
+
+  - key: technology_upgrade
+    title: 建筑/科技升级
+    summary: 今日开始任意建筑或科技升级（中途取消不影响），或已有在建/在研、全部满级均自动达成
+    action_label: 去升级
+    target_count: 1
+    points_per_unit: 20
+
+  - key: resource_node
+    title: 资源点占领
+    summary: 出征野外资源点或正驻守即达成（中途撤退不影响，不含增援）
+    action_label: 去占领
+    target_count: 1
+    points_per_unit: 10
+
+milestones:
+  - key: activity_50
+    points: 50
+    label: 50 活跃度
+    items:
+      fangdajing: 1
+
+  - key: activity_80
+    points: 80
+    label: 80 活跃度
+    items:
+      recruitment_speedup_card: 1
+
+  - key: activity_100
+    points: 100
+    label: 100 活跃度
+    items:
+      chunqiu_coin: 1

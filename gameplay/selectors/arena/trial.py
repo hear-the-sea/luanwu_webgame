@@ -4,22 +4,30 @@ from __future__ import annotations
 
 from typing import Any
 
-from django.db.models import Max
+from django.db.models import F, Max, Q
 from django.utils import timezone
 
 from battle.models import TroopTemplate
-from gameplay.models import ArenaTrialAttempt, ArenaTrialProgress, Manor
+from gameplay.models import ArenaTrialAttempt, ArenaTrialProgress, BotProfile, Manor
 from gameplay.selectors.arena.common import build_common_context, build_summary_metrics
 from gameplay.services.action_points import get_current_action_points
-from gameplay.services.arena.trial_core import ARENA_TRIAL_ACTION_POINT_COST, get_active_trial_cycle_for_read
+from gameplay.services.arena.trial_core import (
+    ARENA_TRIAL_ACTION_POINT_COST,
+    get_active_trial_cycle_for_read,
+    resolve_trial_sweep_plan,
+)
 from gameplay.services.arena.trial_rules import (
     get_trial_floor_config,
     get_trial_ranking_min_floor,
+    get_trial_ranking_rounds_min_floor,
     get_trial_theme_config,
     load_arena_trial_rules,
+    merge_trial_combat_modifiers,
 )
 from gameplay.utils.template_loader import resolve_item_display_names_by_keys
 from guests.models import Guest, GuestTemplate
+
+ARENA_TRIAL_LEADERBOARD_DISPLAY_LIMIT = 50
 
 
 def _safe_avatar_url(template: Any) -> str:
@@ -64,6 +72,54 @@ def _format_reward_summary(
         if int(qty or 0) > 0:
             parts.append(f"{item_names.get(key, '未知物品')}×{int(qty)}")
     return parts
+
+
+def _build_wave_tactical_meta(
+    theme_cfg: dict[str, Any],
+    floor_cfg: dict[str, Any],
+    wave_cfg: dict[str, Any],
+) -> tuple[list[str], str, float]:
+    """根据合并守军词缀计算定性战术标签、推荐我方门客类型与波次压力分（不暴露具体倍率百分比）。"""
+    _atk_bonuses, def_scales, def_troops = merge_trial_combat_modifiers(theme_cfg, floor_cfg, wave_cfg)
+    defense = float(def_scales.get("defense", 1.0))
+    intellect = float(def_scales.get("intellect", 1.0))
+    agility = float(def_scales.get("agility", 1.0))
+    force = float(def_scales.get("force", 1.0))
+
+    trait_tags: list[str] = []
+    if defense >= 2.0:
+        trait_tags.append("超高物防")
+    elif defense >= 1.18:
+        trait_tags.append("重甲防御")
+    if intellect >= 2.0:
+        trait_tags.append("超高法抗")
+    elif intellect >= 1.18:
+        trait_tags.append("高法抗")
+    if agility >= 1.3:
+        trait_tags.append("极速先手")
+    elif agility >= 1.15:
+        trait_tags.append("抢速先攻")
+    if force >= 1.3:
+        trait_tags.append("重击爆发")
+
+    preferred_archetype = "any"
+    if defense >= 2.0 and intellect < 1.5:
+        preferred_archetype = "civil"
+    elif intellect >= 2.0 and defense < 1.5:
+        preferred_archetype = "military"
+
+    enemy_level = max(1, int(wave_cfg.get("enemy_level") or 1))
+    stat_scale = max(0.1, float(wave_cfg.get("stat_scale") or 1.0))
+    wave_guests = wave_cfg.get("guests") or []
+    guest_count = max(1, len(wave_guests))
+    has_boss = any(isinstance(g, dict) and bool(g.get("is_boss")) for g in wave_guests)
+    troop_weight = min(2.0, sum(def_troops.values()) / 40.0)
+    capped_scale_weight = (min(1.4, defense) + min(1.4, intellect) + min(1.4, agility) + min(1.4, force)) / 4.0
+    boss_mult = 1.25 if has_boss else 1.0
+    difficulty_score = (
+        enemy_level * stat_scale * (guest_count + troop_weight) * max(0.8, capped_scale_weight) * boss_mult
+    )
+    return trait_tags, preferred_archetype, round(difficulty_score, 2)
 
 
 def get_arena_trial_page_context(
@@ -167,8 +223,8 @@ def get_arena_trial_page_context(
         else {}
     )
 
-    target_waves_display = []
-    for wave in target_floor_cfg.get("waves") or []:
+    target_waves_display: list[dict[str, Any]] = []
+    for wave_idx, wave in enumerate(target_floor_cfg.get("waves") or [], start=1):
         enemies: list[dict[str, str]] = []
         for entry in wave.get("guests") or []:
             if isinstance(entry, dict):
@@ -181,12 +237,37 @@ def get_arena_trial_page_context(
             for k, v in (wave.get("defender_troops") or {}).items()
             if int(v or 0) > 0
         ]
+        trait_tags, preferred_archetype, difficulty_score = _build_wave_tactical_meta(
+            trial_theme_cfg, target_floor_cfg, wave
+        )
         target_waves_display.append(
             {
+                "team_no": wave_idx,
                 "name": str(wave.get("name") or "守关阵容"),
                 "enemies": enemies,
                 "defender_troops": defender_troops,
                 "level": int(wave.get("enemy_level") or 1),
+                "trait_tags": trait_tags,
+                "preferred_archetype": preferred_archetype,
+                "difficulty_score": difficulty_score,
+            }
+        )
+
+    ranked_wave_indices = sorted(
+        range(len(target_waves_display)),
+        key=lambda idx: (-float(target_waves_display[idx]["difficulty_score"]), idx),
+    )
+    priority_by_idx = {idx: order for order, idx in enumerate(ranked_wave_indices, start=1)}
+    team_slot_rows = []
+    for team_no in range(1, required_teams + 1):
+        wave_idx = team_no - 1
+        wave_info = target_waves_display[wave_idx] if wave_idx < len(target_waves_display) else {}
+        team_slot_rows.append(
+            {
+                "team_no": team_no,
+                "wave_name": str(wave_info.get("name") or f"第 {team_no} 阵"),
+                "preferred_archetype": str(wave_info.get("preferred_archetype") or "any"),
+                "priority_order": int(priority_by_idx.get(wave_idx, team_no)),
             }
         )
 
@@ -232,18 +313,27 @@ def get_arena_trial_page_context(
     available_guests = list(Guest.objects.filter(manor=manor).select_related("template").order_by("-level", "id"))
 
     ranking_min_floor = get_trial_ranking_min_floor(rules=rules)
-    leaderboard_qs = (
+    ranking_rounds_min_floor = get_trial_ranking_rounds_min_floor(rules=rules)
+    qualified_base_qs = (
         ArenaTrialProgress.objects.filter(
             cycle=cycle,
             highest_cleared_floor__gte=ranking_min_floor,
             manor__bot_profile__isnull=True,
         )
-        .select_related("manor__user")
-        .order_by("-highest_cleared_floor", "total_clear_rounds", "best_cleared_at", "manor_id")[:20]
+        if cycle_persisted
+        else ArenaTrialProgress.objects.none()
+    )
+    leaderboard_qs = (
+        qualified_base_qs.select_related("manor__user").order_by(
+            "-highest_cleared_floor",
+            "total_clear_rounds",
+            F("best_cleared_at").asc(nulls_last=True),
+            "manor_id",
+        )[:ARENA_TRIAL_LEADERBOARD_DISPLAY_LIMIT]
         if cycle_persisted
         else []
     )
-    leaderboard_rows = [
+    leaderboard_rows: list[dict[str, Any]] = [
         {
             "rank": idx,
             "manor_name": row.manor.name,
@@ -255,10 +345,37 @@ def get_arena_trial_page_context(
         for idx, row in enumerate(leaderboard_qs, start=1)
     ]
 
+    my_rank: int | None = None
+    my_rounds = int(progress.total_clear_rounds) if progress is not None else 0
+    if progress is not None and highest_cleared >= ranking_min_floor:
+        for row in leaderboard_rows:
+            if row["is_me"]:
+                my_rank = int(row["rank"])
+                break
+        if my_rank is None and cycle_persisted and not BotProfile.objects.filter(manor_id=manor.pk).exists():
+            same_floor_same_rounds = Q(highest_cleared_floor=highest_cleared, total_clear_rounds=my_rounds)
+            if progress.best_cleared_at is not None:
+                tie_ahead_q = same_floor_same_rounds & (
+                    Q(best_cleared_at__lt=progress.best_cleared_at)
+                    | Q(best_cleared_at=progress.best_cleared_at, manor_id__lt=manor.pk)
+                )
+            else:
+                tie_ahead_q = same_floor_same_rounds & (
+                    Q(best_cleared_at__isnull=False) | Q(best_cleared_at__isnull=True, manor_id__lt=manor.pk)
+                )
+            ahead_count = qualified_base_qs.filter(
+                Q(highest_cleared_floor__gt=highest_cleared)
+                | Q(highest_cleared_floor=highest_cleared, total_clear_rounds__lt=my_rounds)
+                | tie_ahead_q
+            ).count()
+            my_rank = ahead_count + 1
+
     ranking_tiers = []
+    max_reward_rank = 0
     for tier in rules.get("ranking_rewards") or []:
         min_rank = int(tier.get("min_rank") or 1)
         max_rank = int(tier.get("max_rank") or min_rank)
+        max_reward_rank = max(max_reward_rank, max_rank)
         label = f"第 {min_rank} 名" if min_rank == max_rank else f"第 {min_rank}-{max_rank} 名"
         ranking_tiers.append(
             {
@@ -267,6 +384,20 @@ def get_arena_trial_page_context(
                 "rewards": _format_reward_summary(tier, item_names),
             }
         )
+
+    sweep_plan = resolve_trial_sweep_plan(
+        manor,
+        cycle=cycle,
+        rules=rules,
+        current_highest_cleared=highest_cleared,
+    )
+    my_ranking_summary = {
+        "highest_cleared_floor": highest_cleared,
+        "total_clear_rounds": my_rounds,
+        "qualified": highest_cleared >= ranking_min_floor,
+        "rank": my_rank,
+        "in_reward_zone": my_rank is not None and max_reward_rank > 0 and my_rank <= max_reward_rank,
+    }
 
     current_action_points = get_current_action_points(manor, now=current_now)
     context = build_common_context(manor)
@@ -285,6 +416,7 @@ def get_arena_trial_page_context(
             "target_waves": target_waves_display,
             "required_teams": required_teams,
             "team_slots": list(range(1, required_teams + 1)),
+            "team_slot_rows": team_slot_rows,
             "max_guests_per_team": target_max_guests,
             "default_max_guests_per_team": default_max_guests_per_team,
             "trial_action_point_cost": ARENA_TRIAL_ACTION_POINT_COST,
@@ -293,6 +425,10 @@ def get_arena_trial_page_context(
             "available_guests": available_guests,
             "leaderboard_rows": leaderboard_rows,
             "ranking_min_floor": ranking_min_floor,
+            "ranking_rounds_min_floor": ranking_rounds_min_floor,
+            "max_reward_rank": max_reward_rank or ARENA_TRIAL_LEADERBOARD_DISPLAY_LIMIT,
+            "my_ranking_summary": my_ranking_summary,
+            "sweep_plan": sweep_plan,
             "ranking_tiers": ranking_tiers,
             "trial_summary_metrics": build_summary_metrics(
                 ("本期主题", cycle.theme_name),

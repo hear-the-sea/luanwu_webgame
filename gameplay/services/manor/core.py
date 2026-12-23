@@ -383,7 +383,7 @@ def _consume_building_upgrade_quote_locked(
         manor,
         dict(quote.resource_cost),
         quote.building_name,
-        ResourceEvent.Reason.UPGRADE_COST,
+        ResourceEvent.Reason.BUILDING_UPGRADE,
         sync_production=sync_production,
     )
 
@@ -795,7 +795,7 @@ def cancel_building_upgrade(manor: Manor, building_id: int) -> bool:
                 locked_manor,
                 refund_resources,
                 note=f"取消升级{building.building_type.name}退还80%",
-                reason=ResourceEvent.Reason.UPGRADE_COST,
+                reason=ResourceEvent.Reason.BUILDING_UPGRADE,
                 sync_production=True,
             )
 

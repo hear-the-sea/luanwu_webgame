@@ -129,10 +129,12 @@ class TestWorkViews:
         response = client.get(reverse("gameplay:work") + "?tier=senior")
 
         assert response.status_code == 200
-        assert response.context["works"][0].action_point_cost == 30
+        assert response.context["works"][0].action_point_cost == 20
+        assert response.context["works"][0].reward_chest_name == "打工宝箱（大）"
         body = response.content.decode("utf-8")
         assert "行动力" in body
-        assert "30 点" in body
+        assert "20 点" in body
+        assert "打工宝箱（大）" in body
 
     def test_work_page_uses_explicit_read_helper(self, manor_with_user, monkeypatch):
         manor, client = manor_with_user

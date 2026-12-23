@@ -17,6 +17,108 @@
   overflow: hidden;
 }
 
+.arena-trial .at-theme-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 8px 12px;
+  border: 1px solid var(--border-light);
+  border-left: 3px solid #C9A23F;
+  border-radius: 4px;
+  background: #FAF4E6;
+  font-size: 13.5px;
+  line-height: 1.45;
+  min-width: 0;
+}
+
+.arena-trial .at-theme-main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  min-width: 0;
+  flex: 1 1 240px;
+}
+
+.arena-trial .at-theme-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 3px;
+  background: rgba(139, 69, 19, 0.12);
+  color: #6E3B10;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.arena-trial .at-theme-copy {
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
+.arena-trial .at-theme-meta {
+  color: var(--text-muted);
+  font-size: 12.5px;
+}
+
+.arena-trial .at-sweep-form {
+  margin: 0;
+  flex-shrink: 0;
+}
+
+.arena-trial .at-sweep-btn {
+  padding: 5px 12px;
+  border: none;
+  border-radius: 4px;
+  background: #8B4513;
+  color: #FFF8E7;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.35;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.15s ease;
+}
+
+.arena-trial .at-sweep-btn:hover {
+  background: #73380E;
+}
+
+.arena-trial .at-my-rank-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 10px;
+  padding: 7px 12px;
+  border-top: 1px solid rgba(139, 69, 19, 0.14);
+  background: #FAF4E6;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.arena-trial .at-wave-label {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+}
+
+.arena-trial .at-wave-trait {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 3px;
+  background: rgba(178, 34, 34, 0.09);
+  color: #9B1C1C;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
 .arena-trial .at-table-wrap {
   width: 100%;
   max-width: 100%;
@@ -747,6 +849,22 @@
   .arena-trial {
     --at-avatar-size: 32px;
     gap: 10px;
+  }
+
+  .arena-trial .at-theme-strip {
+    padding: 8px 10px;
+    font-size: 13px;
+  }
+
+  .arena-trial .at-sweep-form,
+  .arena-trial .at-sweep-btn {
+    width: 100%;
+    white-space: normal;
+  }
+
+  .arena-trial .at-my-rank-bar {
+    padding: 6px 10px;
+    font-size: 12.5px;
   }
 
   .arena-trial .tw-panel-header {
