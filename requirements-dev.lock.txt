@@ -78,7 +78,7 @@ sqlparse==0.5.3
 Twisted[tls]==25.5.0
 txaio==25.9.2
 types-PyYAML==6.0.12.20250915
-typing_extensions==4.15.0
+typing_extensions==4.16.0
 tzdata==2025.2
 uritemplate==4.2.0
 vine==5.1.0
